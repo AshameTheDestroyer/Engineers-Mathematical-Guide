@@ -16,6 +16,10 @@ export class Course {
   description: LocalString
 
   @Column()
+  @ApiProperty({ required: false })
+  detailedDescription?: LocalString;
+
+  @Column()
   @ApiProperty()
   image: string
   

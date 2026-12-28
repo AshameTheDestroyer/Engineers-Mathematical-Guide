@@ -23,6 +23,7 @@ type BackendCourse = {
     id: string;
     title: LocalString;
     description: LocalString;
+    detailedDescription?: LocalString;
     image?: string;
     enrollmentCount?: number;
     ratingsCount?: number;
@@ -82,6 +83,7 @@ type BackendUser = {
     surname?: LocalString;
     bio?: LocalString;
     country: string;
+    city?: string;
     profileImage?: string;
     coverImage?: string;
     XP?: number;
@@ -364,7 +366,8 @@ export async function FetchCourse(
     return {
         ...ToCourse(course, tags),
         modules: chapters.map((chapter) => chapter.id),
-        "detailed-description": Text(course.description),
+        "detailed-description":
+            Text(course.detailedDescription) || Text(course.description),
         prerequisites: course.prerequisites ?? [],
         postrequisites: course.postrequisites ?? [],
         "exam-xp": exam?.quizXP ?? 0,
@@ -610,7 +613,7 @@ async function ToDetailedUser(
         ...ToUser(user),
         banner: ImageURL("user", user.coverImage),
         specialization: user.specialization || undefined,
-        city: "",
+        city: user.city ?? "",
         biography: Text(user.bio),
         role: user.role == "admin" ? RoleEnum.admin : RoleEnum.user,
         xp: Math.max(0, Math.round(user.XP ?? 0)),

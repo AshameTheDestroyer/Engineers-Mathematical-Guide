@@ -47,6 +47,10 @@ export class User {
   @Column()
   @ApiProperty()
   country: string;
+
+  @Column()
+  @ApiProperty({ required: false })
+  city?: string;
   
   @Column()
   salt!: string;

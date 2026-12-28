@@ -27,6 +27,19 @@ export class CreateCourseDto {
         return value;
     })
     description: LocalString
+
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => LocalString)
+    @ApiProperty({ required: false, example:{"ar":"مرحبا","en":"Hello"}})
+    @Transform(({ value }) => {
+        if(typeof value=='string') {
+            value = JSON.parse(value);
+            value = new LocalString(value.en,value.ar);
+        }
+        return value;
+    })
+    detailedDescription?: LocalString;
     
     @IsArray()
     @IsOptional()
