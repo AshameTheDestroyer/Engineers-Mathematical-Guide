@@ -129,7 +129,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   private view(enrollment: UserEnrolledCourse, exam: ExamAttempt) {
-    return { courseId: enrollment.courseId, ...exam };
+    const result = exam.result && !exam.result.passed ? { ...exam.result, solutions: [] } : exam.result;
+    return { courseId: enrollment.courseId, ...exam, result };
   }
 
   async findExam(userId: string) {
@@ -212,7 +213,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (current?.id !== exam.chapterId) throw new ConflictException('Progress has already changed');
 
     const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
-    const result = { ...gradeExam(questions, exam.answers), solutions: questions.map(correctOptions) };
+    const graded = gradeExam(questions, exam.answers);
+    const result = { ...graded, solutions: graded.passed ? questions.map(correctOptions) : [] };
     const changes: Record<string, unknown> = { 'exam.result': result };
     let grades = enrollment.grades ?? {};
     let finishedCourse = false;

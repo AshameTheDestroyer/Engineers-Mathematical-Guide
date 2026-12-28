@@ -332,7 +332,11 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                     </div>
                     <ButtonBox className="w-full">
                         <Button
-                            className="flex-[0.4]"
+                            className={
+                                examinationInformation?.result?.passed
+                                    ? "flex-[0.4]"
+                                    : "flex-1"
+                            }
                             onClick={(_e) => TerminateExamination()}
                         >
                             <Locale>
@@ -343,19 +347,21 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                                 }
                             </Locale>
                         </Button>
-                        <Button
-                            className="flex-1"
-                            variant="primary"
-                            onClick={(_e) => CheckMyAnswers()}
-                        >
-                            <Locale>
-                                {
-                                    locales.lessons.examination.modals[
-                                        "result-display"
-                                    ].buttons["check-my-answers"]
-                                }
-                            </Locale>
-                        </Button>
+                        {examinationInformation?.result?.passed && (
+                            <Button
+                                className="flex-1"
+                                variant="primary"
+                                onClick={(_e) => CheckMyAnswers()}
+                            >
+                                <Locale>
+                                    {
+                                        locales.lessons.examination.modals[
+                                            "result-display"
+                                        ].buttons["check-my-answers"]
+                                    }
+                                </Locale>
+                            </Button>
+                        )}
                     </ButtonBox>
                 </Flexbox>
             </>

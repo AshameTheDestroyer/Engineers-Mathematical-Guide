@@ -187,6 +187,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     const showCorrectAnswers =
         isExaminationDue &&
         examinationInformation.finalized &&
+        examinationInformation.result?.passed == true &&
         examinationInformation["check-my-answers"];
 
     return (
