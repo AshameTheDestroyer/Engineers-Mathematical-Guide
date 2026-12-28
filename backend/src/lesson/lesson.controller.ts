@@ -20,7 +20,7 @@ export class LessonController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @UsePipes(ValidationPipe)
   async create(@Body() createLessonDto: CreateLessonDto) : Promise<Lesson> {
-    return await this.lessonService.create(createLessonDto);
+    return await this.lessonService.createInChapter(createLessonDto);
   }
 
   @Get()
@@ -53,7 +53,8 @@ export class LessonController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @UsePipes(ValidationPipe)
   async update(@Param('id') id: string, @Body() updateLessonDto: UpdateLessonDto) : Promise<Lesson> {
-    return await this.lessonService.update(id, updateLessonDto);
+    const { chapterId: _chapterId, ...changes } = updateLessonDto;
+    return await this.lessonService.update(id, changes);
   }
 
   @Delete(':id')

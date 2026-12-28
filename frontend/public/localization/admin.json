@@ -1,0 +1,218 @@
+{
+    "create": {
+        "en": "Create",
+        "ar": "إنشاء"
+    },
+    "edit": {
+        "en": "Edit",
+        "ar": "تعديل"
+    },
+    "delete": {
+        "en": "Delete",
+        "ar": "حذف"
+    },
+    "save": {
+        "en": "Save",
+        "ar": "حفظ"
+    },
+    "cancel": {
+        "en": "Cancel",
+        "ar": "إلغاء"
+    },
+    "actions": {
+        "en": "Actions",
+        "ar": "الإجراءات"
+    },
+    "confirm-delete": {
+        "en": "Delete this item? This cannot be undone.",
+        "ar": "هل تريد حذف هذا العنصر؟ لا يمكن التراجع عن ذلك."
+    },
+    "loading": {
+        "en": "Loading...",
+        "ar": "جارٍ التحميل"
+    },
+    "english": {
+        "en": "English",
+        "ar": "الإنجليزية"
+    },
+    "arabic": {
+        "en": "Arabic",
+        "ar": "العربية"
+    },
+    "title": {
+        "en": "Title",
+        "ar": "العنوان"
+    },
+    "description": {
+        "en": "Description",
+        "ar": "الوصف"
+    },
+    "detailed-description": {
+        "en": "Detailed description",
+        "ar": "الوصف المفصل"
+    },
+    "image": {
+        "en": "Image",
+        "ar": "الصورة"
+    },
+    "remove-image": {
+        "en": "Remove image",
+        "ar": "إزالة الصورة"
+    },
+    "tags": {
+        "en": "Tags (comma separated)",
+        "ar": "الوسوم (مفصولة بفواصل)"
+    },
+    "prerequisites": {
+        "en": "Prerequisites",
+        "ar": "المتطلبات السابقة"
+    },
+    "postrequisites": {
+        "en": "Postrequisites",
+        "ar": "المتطلبات اللاحقة"
+    },
+    "courses": {
+        "en": "Courses",
+        "ar": "المقررات"
+    },
+    "related-courses": {
+        "en": "Related courses",
+        "ar": "المقررات ذات الصلة"
+    },
+    "equation": {
+        "en": "Equation",
+        "ar": "المعادلة"
+    },
+    "discoverer": {
+        "en": "Discoverer",
+        "ar": "المكتشف"
+    },
+    "level": {
+        "en": "Level",
+        "ar": "المستوى"
+    },
+    "username": {
+        "en": "Username",
+        "ar": "اسم المستخدم"
+    },
+    "email": {
+        "en": "Email",
+        "ar": "البريد الإلكتروني"
+    },
+    "password": {
+        "en": "Password",
+        "ar": "كلمة المرور"
+    },
+    "new-password": {
+        "en": "New password (optional)",
+        "ar": "كلمة مرور جديدة (اختياري)"
+    },
+    "name": {
+        "en": "Name",
+        "ar": "الاسم"
+    },
+    "surname": {
+        "en": "Surname",
+        "ar": "اسم العائلة"
+    },
+    "bio": {
+        "en": "Biography",
+        "ar": "النبذة"
+    },
+    "phone": {
+        "en": "Phone number",
+        "ar": "رقم الهاتف"
+    },
+    "country": {
+        "en": "Country",
+        "ar": "البلد"
+    },
+    "city": {
+        "en": "City",
+        "ar": "المدينة"
+    },
+    "gender": {
+        "en": "Gender",
+        "ar": "الجنس"
+    },
+    "role": {
+        "en": "Role",
+        "ar": "الدور"
+    },
+    "avatar": {
+        "en": "Avatar",
+        "ar": "الصورة الشخصية"
+    },
+    "banner": {
+        "en": "Banner",
+        "ar": "صورة الغلاف"
+    },
+    "content": {
+        "en": "Content",
+        "ar": "المحتوى"
+    },
+    "modules": {
+        "en": "Modules",
+        "ar": "الوحدات"
+    },
+    "lessons": {
+        "en": "Lessons",
+        "ar": "الدروس"
+    },
+    "questions": {
+        "en": "Questions",
+        "ar": "الأسئلة"
+    },
+    "quiz-duration": {
+        "en": "Exam duration (minutes, 0 for none)",
+        "ar": "مدة الامتحان (بالدقائق، 0 لعدم وجوده)"
+    },
+    "quiz-xp": {
+        "en": "Exam XP",
+        "ar": "نقاط خبرة الامتحان"
+    },
+    "type": {
+        "en": "Type",
+        "ar": "النوع"
+    },
+    "video": {
+        "en": "Video URL",
+        "ar": "رابط الفيديو"
+    },
+    "duration": {
+        "en": "Duration",
+        "ar": "المدة"
+    },
+    "xp": {
+        "en": "XP",
+        "ar": "نقاط الخبرة"
+    },
+    "question": {
+        "en": "Question",
+        "ar": "السؤال"
+    },
+    "options": {
+        "en": "Options (one per line)",
+        "ar": "الخيارات (خيار في كل سطر)"
+    },
+    "answers": {
+        "en": "Correct option numbers (e.g. 1,3)",
+        "ar": "أرقام الخيارات الصحيحة (مثل 1,3)"
+    },
+    "back": {
+        "en": "Back",
+        "ar": "رجوع"
+    },
+    "empty": {
+        "en": "Nothing here yet.",
+        "ar": "لا يوجد شيء هنا بعد."
+    },
+    "invalid-options": {
+        "en": "Enter 2 to 4 options and at least one valid correct option number.",
+        "ar": "أدخل من 2 إلى 4 خيارات ورقم خيار صحيح واحد على الأقل."
+    },
+    "invalid-video": {
+        "en": "Video lessons need a valid URL.",
+        "ar": "تحتاج دروس الفيديو إلى رابط صالح."
+    }
+}

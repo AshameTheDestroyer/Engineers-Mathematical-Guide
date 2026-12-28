@@ -7,6 +7,7 @@ import { CoursesTag } from './entities/courses-tag.entity';
 import { Course } from 'src/course/entities/course.entity';
 import { Tag } from 'src/tags/entities/tag.entity';
 import { TagsService } from 'src/tags/tags.service';
+import { SetCourseTagsDto } from './dto/set-course-tags.dto';
 
 @Controller('courses-tags')
 export class CoursesTagsController {
@@ -25,6 +26,13 @@ export class CoursesTagsController {
   async create(@Body() createCoursesTagDto: CreateCoursesTagDto) : Promise<CoursesTag> {
     await this.tagsService.changeTagCounter(createCoursesTagDto.tagId,1);
     return await this.coursesTagsService.create(createCoursesTagDto);
+  }
+
+  @Patch('to-course/:id')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Replace The Tags Of A Course' })
+  async setForCourse(@Param('id') id: string, @Body() dto: SetCourseTagsDto) {
+    return await this.coursesTagsService.setForCourse(id, dto.tags);
   }
 
   @Get()

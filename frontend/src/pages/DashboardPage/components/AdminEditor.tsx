@@ -1,0 +1,706 @@
+import { queryClient } from "@/contexts";
+import { AppImage } from "@/services/AppImage";
+import { Modal } from "@/components/Modal/Modal";
+import { Input } from "@/components/Input/Input";
+import { Button } from "@/components/Button/Button";
+import { Typography } from "@/components/Typography/Typography";
+import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
+import {
+    FC,
+    ReactNode,
+    useEffect,
+    useState,
+    FormEvent,
+    Dispatch,
+    SetStateAction,
+} from "react";
+import {
+    AdminDelete,
+    AdminGet,
+    AdminList,
+    AdminRecord,
+    AdminSave,
+    Bilingual,
+    ErrorMessage,
+    ToBilingual,
+    UploadImage,
+} from "@/services/Admin";
+
+import locales from "@localization/admin.json";
+
+export type AdminLabel = keyof typeof locales;
+type Values = Record<string, any>;
+
+type FieldBase = {
+    name: string;
+    label: AdminLabel;
+    required?: boolean;
+    only?: "create" | "edit";
+};
+
+export type AdminField = FieldBase &
+    (
+        | { kind: "localized"; multiline?: boolean }
+        | {
+              kind: "text";
+              type?: "text" | "email" | "password";
+              multiline?: boolean;
+          }
+        | { kind: "number"; min?: number; max?: number }
+        | { kind: "select"; options: Array<string> }
+        | { kind: "image" }
+        | { kind: "tags" }
+        | { kind: "courses" }
+        | { kind: "lines" }
+    );
+
+export type AdminResource = {
+    resource: string;
+    fields: Array<AdminField>;
+    defaults?: Values;
+    load?: (id: string) => Promise<AdminRecord>;
+    save?: (id: string | undefined, data: Values) => Promise<unknown>;
+    fixed?: Values;
+};
+
+export function useAdminLocale() {
+    const { language, GetLocale } = useLocalization();
+    return (key: AdminLabel) => GetLocale(locales[key], language);
+}
+
+export const controlClassName =
+    "border-tertiary-light-active focus:border-tertiary-normal-active w-full rounded-xl border-2 bg-transparent px-4 py-2 outline-none";
+
+export const Field: FC<{
+    label: string;
+    htmlFor?: string;
+    children: ReactNode;
+}> = ({ label, htmlFor, children }) => (
+    <div className="flex flex-col gap-1">
+        <label className="font-bold" htmlFor={htmlFor}>
+            {label}
+        </label>
+        {children}
+    </div>
+);
+
+export const AdminModal: FC<{
+    title: string;
+    isOpen: boolean;
+    setIsOpen: Dispatch<SetStateAction<boolean>>;
+    children: ReactNode;
+}> = ({ title, isOpen, setIsOpen, children }) => {
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+        const OnKeyDown = (e: KeyboardEvent) => {
+            if (e.key == "Escape") {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener("keydown", OnKeyDown);
+        return () => document.removeEventListener("keydown", OnKeyDown);
+    }, [isOpen]);
+
+    return (
+        <Modal
+            className="bg-background-light max-h-[90dvh] w-[min(48rem,94vw)] gap-4 max-sm:p-4"
+            hasCloseButton
+            isOpen={isOpen}
+            setIsOpen={setIsOpen}
+            closeButtonProps={{ isSquare: true }}
+        >
+            <Typography variant="h2" className="pe-12 text-2xl font-bold">
+                {title}
+            </Typography>
+            <div className="overflow-y-auto px-1 pb-1 pt-3">{children}</div>
+        </Modal>
+    );
+};
+
+export const BilingualField: FC<{
+    name: string;
+    label: string;
+    value: Bilingual;
+    required?: boolean;
+    multiline?: boolean;
+    rows?: number;
+    onChange: (value: Bilingual) => void;
+}> = ({ name, label, value, required, multiline, rows = 3, onChange }) => {
+    const T = useAdminLocale();
+    return (
+        <div className="grid gap-3 md:grid-cols-2">
+            {(["en", "ar"] as const).map((language) => {
+                const id = `${name}-${language}`;
+                const fieldLabel = `${label} (${T(language == "en" ? "english" : "arabic")})`;
+                const isRequired = required && language == "en";
+                const dir = language == "ar" ? "rtl" : "ltr";
+                const Change = (text: string) =>
+                    onChange({ ...value, [language]: text });
+                return multiline ? (
+                    <Field
+                        key={language}
+                        label={fieldLabel + (isRequired ? " *" : "")}
+                        htmlFor={`input-${id}`}
+                    >
+                        <textarea
+                            id={`input-${id}`}
+                            className={controlClassName}
+                            dir={dir}
+                            rows={rows}
+                            required={isRequired}
+                            value={value[language]}
+                            onChange={(e) => Change(e.target.value)}
+                        />
+                    </Field>
+                ) : (
+                    <Input
+                        key={language}
+                        name={id}
+                        label={fieldLabel}
+                        dir={dir}
+                        required={isRequired}
+                        functionallyRequired={isRequired}
+                        value={value[language]}
+                        onChange={(e) => Change(e.target.value)}
+                    />
+                );
+            })}
+        </div>
+    );
+};
+
+const SplitTags = (text: string) => text.split(/[,،]/).map((tag) => tag.trim());
+
+function InitialValue(field: AdminField, value: any) {
+    switch (field.kind) {
+        case "localized":
+            return ToBilingual(value);
+        case "tags": {
+            const tags: Array<Bilingual> = (value ?? []).map(ToBilingual);
+            return {
+                en: tags.map((tag) => tag.en).join(", "),
+                ar: tags.some((tag) => tag.ar)
+                    ? tags.map((tag) => tag.ar).join(", ")
+                    : "",
+            };
+        }
+        case "lines":
+            return (value ?? []).join("\n");
+        case "courses":
+            return value ?? [];
+        case "number":
+            return value ?? field.min ?? 0;
+        case "select":
+            return value ?? field.options[0];
+        default:
+            return value ?? "";
+    }
+}
+
+function FinalValue(field: AdminField, value: any) {
+    switch (field.kind) {
+        case "tags": {
+            const en = SplitTags(value.en);
+            const ar = SplitTags(value.ar);
+            return en
+                .map((tag, i) => ({ en: tag, ar: ar[i] ?? "" }))
+                .filter((tag) => tag.en);
+        }
+        case "lines":
+            return String(value)
+                .split("\n")
+                .map((line) => line.trim())
+                .filter(Boolean);
+        case "number":
+            return Number(value);
+        default:
+            return value;
+    }
+}
+
+const CoursesField: FC<{
+    label: string;
+    value: Array<string>;
+    exclude?: string;
+    onChange: (value: Array<string>) => void;
+}> = ({ label, value, exclude, onChange }) => {
+    const { language } = useLocalization();
+    const [courses, setCourses] = useState<Array<AdminRecord>>([]);
+    useEffect(() => {
+        AdminList("courses").then(setCourses).catch(console.error);
+    }, []);
+    return (
+        <Field label={label}>
+            <div
+                className={`${controlClassName} grid max-h-40 gap-1 overflow-y-auto sm:grid-cols-2`}
+            >
+                {courses
+                    .filter((course) => course.id != exclude)
+                    .map((course) => {
+                        const title = ToBilingual(course.title);
+                        return (
+                            <label key={course.id} className="flex gap-2">
+                                <input
+                                    type="checkbox"
+                                    checked={value.includes(course.id)}
+                                    onChange={(e) =>
+                                        onChange(
+                                            e.target.checked
+                                                ? [...value, course.id]
+                                                : value.filter(
+                                                      (id) => id != course.id
+                                                  )
+                                        )
+                                    }
+                                />
+                                {title[language as "en" | "ar"] || title.en}
+                            </label>
+                        );
+                    })}
+            </div>
+        </Field>
+    );
+};
+
+const ImageField: FC<{
+    name: string;
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    onError: (message: string) => void;
+    setBusy: (busy: boolean) => void;
+}> = ({ name, label, value, onChange, onError, setBusy }) => {
+    const T = useAdminLocale();
+    return (
+        <Field label={label} htmlFor={`input-${name}`}>
+            <div className="flex flex-wrap items-center gap-3">
+                {value && (
+                    <img
+                        className="h-16 w-24 rounded-lg object-cover"
+                        src={AppImage(value)}
+                        alt={label}
+                    />
+                )}
+                <input
+                    id={`input-${name}`}
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file == null) {
+                            return;
+                        }
+                        setBusy(true);
+                        try {
+                            onChange(await UploadImage(file));
+                        } catch (error) {
+                            onError(ErrorMessage(error));
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                />
+                {value && (
+                    <Button
+                        type="button"
+                        thickness="thin"
+                        onClick={() => onChange("")}
+                    >
+                        {T("remove-image")}
+                    </Button>
+                )}
+            </div>
+        </Field>
+    );
+};
+
+export const AdminForm: FC<{
+    config: AdminResource;
+    id?: string;
+    onDone: () => void;
+}> = ({ config, id, onDone }) => {
+    const T = useAdminLocale();
+    const mode = id == null ? "create" : "edit";
+    const fields = config.fields.filter(
+        (field) => field.only == null || field.only == mode
+    );
+    const [values, setValues] = useState<Values>();
+    const [error, setError] = useState<string>();
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        const Fill = (record: Values) =>
+            active &&
+            setValues(
+                Object.fromEntries(
+                    fields.map((field) => [
+                        field.name,
+                        InitialValue(field, record[field.name]),
+                    ])
+                )
+            );
+        if (id == null) {
+            Fill(config.defaults ?? {});
+        } else {
+            (config.load?.(id) ?? AdminGet(`/${config.resource}/${id}`))
+                .then(Fill)
+                .catch((e) => active && setError(ErrorMessage(e)));
+        }
+        return () => {
+            active = false;
+        };
+    }, [id]);
+
+    const Set = (name: string, value: unknown) =>
+        setValues((current) => ({ ...current, [name]: value }));
+
+    async function Submit(e: FormEvent) {
+        e.preventDefault();
+        if (values == null || busy) {
+            return;
+        }
+        setBusy(true);
+        setError(undefined);
+        try {
+            const data: Values = {
+                ...(id == null ? config.fixed : {}),
+                ...Object.fromEntries(
+                    fields.map((field) => [
+                        field.name,
+                        FinalValue(field, values[field.name]),
+                    ])
+                ),
+            };
+            await (config.save?.(id, data) ??
+                AdminSave(config.resource, id, data));
+            await queryClient.invalidateQueries();
+            onDone();
+        } catch (e) {
+            setError(ErrorMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const errorText = error && (
+        <p role="alert" className="text-vibrant-red-normal font-bold">
+            {error}
+        </p>
+    );
+
+    if (values == null) {
+        return errorText || <p>{T("loading")}</p>;
+    }
+
+    return (
+        <form className="flex flex-col gap-4" onSubmit={Submit}>
+            {fields.map((field) => {
+                const value = values[field.name];
+                const label = T(field.label);
+                const Change = (next: unknown) => Set(field.name, next);
+                switch (field.kind) {
+                    case "localized":
+                        return (
+                            <BilingualField
+                                key={field.name}
+                                name={field.name}
+                                label={label}
+                                value={value}
+                                required={field.required}
+                                multiline={field.multiline}
+                                onChange={Change}
+                            />
+                        );
+                    case "tags":
+                        return (
+                            <BilingualField
+                                key={field.name}
+                                name={field.name}
+                                label={label}
+                                value={value}
+                                onChange={Change}
+                            />
+                        );
+                    case "select":
+                        return (
+                            <Field
+                                key={field.name}
+                                label={label}
+                                htmlFor={`input-${field.name}`}
+                            >
+                                <select
+                                    id={`input-${field.name}`}
+                                    className={`${controlClassName} bg-background-light`}
+                                    value={value}
+                                    onChange={(e) => Change(e.target.value)}
+                                >
+                                    {field.options.map((option) => (
+                                        <option key={option} value={option}>
+                                            {option.toTitleCase()}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Field>
+                        );
+                    case "image":
+                        return (
+                            <ImageField
+                                key={field.name}
+                                name={field.name}
+                                label={label}
+                                value={value}
+                                onChange={Change}
+                                onError={setError}
+                                setBusy={setBusy}
+                            />
+                        );
+                    case "courses":
+                        return (
+                            <CoursesField
+                                key={field.name}
+                                label={label}
+                                value={value}
+                                exclude={
+                                    config.resource == "courses"
+                                        ? id
+                                        : undefined
+                                }
+                                onChange={Change}
+                            />
+                        );
+                    case "number":
+                        return (
+                            <Input
+                                key={field.name}
+                                name={field.name}
+                                type="number"
+                                label={label}
+                                min={field.min}
+                                max={field.max}
+                                step={1}
+                                required
+                                functionallyRequired
+                                value={value}
+                                onChange={(e) => Change(e.target.value)}
+                            />
+                        );
+                    case "lines":
+                        return (
+                            <Field
+                                key={field.name}
+                                label={label}
+                                htmlFor={`input-${field.name}`}
+                            >
+                                <textarea
+                                    id={`input-${field.name}`}
+                                    className={controlClassName}
+                                    rows={4}
+                                    required={field.required}
+                                    value={value}
+                                    onChange={(e) => Change(e.target.value)}
+                                />
+                            </Field>
+                        );
+                    default:
+                        return field.multiline ? (
+                            <Field
+                                key={field.name}
+                                label={label}
+                                htmlFor={`input-${field.name}`}
+                            >
+                                <textarea
+                                    id={`input-${field.name}`}
+                                    className={controlClassName}
+                                    rows={3}
+                                    required={field.required}
+                                    value={value}
+                                    onChange={(e) => Change(e.target.value)}
+                                />
+                            </Field>
+                        ) : (
+                            <Input
+                                key={field.name}
+                                name={field.name}
+                                type={field.type ?? "text"}
+                                label={label}
+                                required={field.required}
+                                functionallyRequired={field.required}
+                                autoComplete={
+                                    field.type == "password"
+                                        ? "new-password"
+                                        : "off"
+                                }
+                                value={value}
+                                onChange={(e) => Change(e.target.value)}
+                            />
+                        );
+                }
+            })}
+            {errorText}
+            <div className="flex justify-end gap-3">
+                <Button type="button" onClick={onDone}>
+                    {T("cancel")}
+                </Button>
+                <Button type="submit" variant="primary" disabled={busy}>
+                    {T("save")}
+                </Button>
+            </div>
+        </form>
+    );
+};
+
+export const DeleteConfirmation: FC<{
+    resource: string;
+    id: string;
+    name?: string;
+    onDone: () => void;
+}> = ({ resource, id, name, onDone }) => {
+    const T = useAdminLocale();
+    const [error, setError] = useState<string>();
+    const [busy, setBusy] = useState(false);
+    return (
+        <div className="flex flex-col gap-4">
+            {name && <p className="font-bold">{name}</p>}
+            <p>{T("confirm-delete")}</p>
+            {error && (
+                <p role="alert" className="text-vibrant-red-normal font-bold">
+                    {error}
+                </p>
+            )}
+            <div className="flex justify-end gap-3">
+                <Button type="button" onClick={onDone}>
+                    {T("cancel")}
+                </Button>
+                <Button
+                    type="button"
+                    variant="error"
+                    disabled={busy}
+                    onClick={async () => {
+                        setBusy(true);
+                        try {
+                            await AdminDelete(resource, id);
+                            await queryClient.invalidateQueries();
+                            onDone();
+                        } catch (e) {
+                            setError(ErrorMessage(e));
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                >
+                    {T("delete")}
+                </Button>
+            </div>
+        </div>
+    );
+};
+
+type Action<T> =
+    | { kind: "create" }
+    | { kind: "edit"; id: string; datum: T }
+    | { kind: "delete"; id: string; datum: T }
+    | { kind: "extra"; id: string; datum: T };
+
+export function useAdminControls<T>(
+    config: AdminResource,
+    options: {
+        GetID?: (datum: T) => string | Promise<string>;
+        extra?: {
+            label: AdminLabel;
+            Render: (id: string, datum: T) => ReactNode;
+        };
+        canDelete?: (datum: T) => boolean;
+    } = {}
+) {
+    const T = useAdminLocale();
+    const [action, setAction] = useState<Action<T>>();
+    const Close = () => setAction(undefined);
+
+    async function Open(kind: "edit" | "delete" | "extra", datum: T) {
+        const id = await (options.GetID?.(datum) ?? (datum as any).id);
+        setAction({ kind, id, datum });
+    }
+
+    const createButton = (
+        <Button variant="primary" onClick={() => setAction({ kind: "create" })}>
+            {T("create")}
+        </Button>
+    );
+
+    const actions = {
+        title: T("actions"),
+        Render: (datum: T) => (
+            <div className="flex gap-2">
+                <Button
+                    thickness="thin"
+                    variant="information"
+                    onClick={() => Open("edit", datum)}
+                >
+                    {T("edit")}
+                </Button>
+                {options.extra && (
+                    <Button
+                        thickness="thin"
+                        variant="secondary"
+                        onClick={() => Open("extra", datum)}
+                    >
+                        {T(options.extra.label)}
+                    </Button>
+                )}
+                {(options.canDelete?.(datum) ?? true) && (
+                    <Button
+                        thickness="thin"
+                        variant="error"
+                        onClick={() => Open("delete", datum)}
+                    >
+                        {T("delete")}
+                    </Button>
+                )}
+            </div>
+        ),
+    };
+
+    const modal = (
+        <AdminModal
+            title={
+                action == null
+                    ? ""
+                    : action.kind == "extra"
+                      ? T(options.extra!.label)
+                      : T(action.kind)
+            }
+            isOpen={action != null}
+            setIsOpen={(open) => !open && Close()}
+        >
+            {action?.kind == "create" && (
+                <AdminForm config={config} onDone={Close} />
+            )}
+            {action?.kind == "edit" && (
+                <AdminForm
+                    key={action.id}
+                    config={config}
+                    id={action.id}
+                    onDone={Close}
+                />
+            )}
+            {action?.kind == "delete" && (
+                <DeleteConfirmation
+                    resource={config.resource}
+                    id={action.id}
+                    name={
+                        (action.datum as any).title ??
+                        (action.datum as any).username
+                    }
+                    onDone={Close}
+                />
+            )}
+            {action?.kind == "extra" &&
+                options.extra?.Render(action.id, action.datum)}
+        </AdminModal>
+    );
+
+    return { createButton, actions, modal };
+}

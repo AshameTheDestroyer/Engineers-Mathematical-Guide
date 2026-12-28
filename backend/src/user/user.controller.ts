@@ -1,11 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Patch, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Req, Res } from '@nestjs/common';
+import { AdminCreateUserDto, AdminUpdateUserDto } from './dto/admin-user.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { toPublicUser, UserService } from './user.service';
-import { AuthRequest } from 'src/utils/types';
+import { AuthRequest, UserRole } from 'src/utils/types';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Response } from 'express';
 import { sendUpload } from 'src/config/multer.config';
-import { AdminOnly, assertOwner, Authenticated } from 'src/auth/access';
+import { AdminOnly, Authenticated, currentUserId } from 'src/auth/access';
 
 @Controller('user')
 export class UserController {
@@ -16,6 +17,13 @@ export class UserController {
   @ApiOperation({ summary: 'List Users' })
   async findAll() {
     return await this.userService.findAll();
+  }
+
+  @Post()
+  @AdminOnly()
+  @ApiOperation({ summary: 'Create User' })
+  async create(@Body() dto: AdminCreateUserDto) {
+    return await this.userService.adminCreateUser(dto);
   }
 
   @Get('profile')
@@ -53,10 +61,34 @@ export class UserController {
     return toPublicUser(await this.userService.findOneByIdOrUsername(userId));
   }
 
+  @Get(':id/admin')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Find User As Admin' })
+  async findOneAsAdmin(@Param('id') id: string) {
+    return await this.userService.findOneById(id);
+  }
+
+  @Patch(':id')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Update User' })
+  async update(
+    @Param('id') id: string,
+    @Body() dto: AdminUpdateUserDto,
+    @Req() request: AuthRequest,
+  ) {
+    if (id === currentUserId(request) && dto.role && dto.role !== UserRole.ADMIN) {
+      throw new BadRequestException('You cannot remove your own admin role');
+    }
+    return await this.userService.adminUpdateUser(id, dto);
+  }
+
   @Delete(':id')
   @Authenticated()
   async remove(@Param('id') userId: string, @Req() request: AuthRequest) {
-    assertOwner(request, userId);
+    if (currentUserId(request) !== String(userId)) {
+      const caller = await this.userService.findOneById(request.userId);
+      if (caller.role !== UserRole.ADMIN) throw new ForbiddenException();
+    }
     return await this.userService.deleteUser(userId);
   }
 }

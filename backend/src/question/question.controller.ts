@@ -33,6 +33,14 @@ export class QuestionController {
     return { ...page, data: page.data.map(toPublicQuestion) };
   }
 
+  @Get(':id')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Find Question With Its Answer' })
+  @ApiResponse({ status: 200, type: Question })
+  async findOne(@Param('id') id: string): Promise<Question> {
+    return await this.questionService.findOne(id);
+  }
+
   @Patch(':id')
   @AdminOnly()
   @ApiOperation({ summary: 'Update Question' })

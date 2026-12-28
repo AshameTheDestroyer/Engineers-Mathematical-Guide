@@ -5,7 +5,9 @@ import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { UserService } from 'src/user/user.service';
 import { isObjectId } from 'src/utils/object-id';
-import { MongoRepository } from 'typeorm';
+import { DeepPartial, MongoRepository } from 'typeorm';
+import { deleteUpload } from 'src/config/multer.config';
+import { checkImageName, collectionOf, defined } from 'src/utils/collections';
 import { LearningTrack } from './entities/learning-track.entity';
 
 @Injectable()
@@ -17,6 +19,38 @@ export class LearningTrackService extends BaseService<LearningTrack> {
     private readonly userService: UserService,
   ) {
     super(learningTrackRepo, queryBuilder);
+  }
+
+  async create(dto: DeepPartial<LearningTrack>): Promise<LearningTrack> {
+    return await super.create({
+      detailedDescription: { en: '', ar: '' },
+      tags: [],
+      courses: [],
+      ...defined(dto),
+      image: checkImageName(dto.image),
+      averageRate: 0,
+      ratingsCount: 0,
+      specializedCount: 0,
+    });
+  }
+
+  async update(id: string, dto: DeepPartial<LearningTrack>): Promise<LearningTrack> {
+    if (dto.image !== undefined) {
+      dto.image = checkImageName(dto.image);
+      const track = await this.findOne(id);
+      if (track.image && track.image !== dto.image) deleteUpload(track.image);
+    }
+    return await super.update(id, dto);
+  }
+
+  async remove(id: string): Promise<boolean> {
+    const track = await this.findOne(id);
+    await collectionOf(this.learningTrackRepo, 'users').updateMany(
+      { specialization: track.id.toHexString() },
+      { $set: { specialization: null } },
+    );
+    deleteUpload(track.image);
+    return await super.remove(id);
   }
 
   async findUsers(id: string) {

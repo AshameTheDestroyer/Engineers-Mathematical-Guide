@@ -20,6 +20,8 @@ import { isObjectId, toObjectId } from 'src/utils/object-id';
 import { UserRole } from 'src/utils/types';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { UserBookmarkedCourse } from 'src/user-bookmarked-courses/entities/user-bookmarked-course.entity';
+import { checkImageName, collectionOf, objectIds } from 'src/utils/collections';
+import { AdminCreateUserDto, AdminUpdateUserDto } from './dto/admin-user.dto';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 
 export type SafeUser = Omit<User, 'password' | 'salt' | 'validatePassword' | 'awardedChapters'>;
@@ -191,6 +193,41 @@ export class UserService {
     return await this.findOneById(user.id);
   }
 
+  async adminCreateUser({ city, role, ...dto }: AdminCreateUserDto): Promise<SafeUser> {
+    const user = await this.createUser({
+      ...dto,
+      profileImage: checkImageName(dto.profileImage),
+      coverImage: checkImageName(dto.coverImage),
+    });
+    await this.userRepo.updateOne(
+      { _id: user.id },
+      { $set: { city: city?.trim() ?? '', role: role ?? UserRole.USER } },
+    );
+    return await this.findOneById(user.id);
+  }
+
+  async adminUpdateUser(userId: string, dto: AdminUpdateUserDto): Promise<SafeUser> {
+    const { email, password, role, profileImage, coverImage, ...profile } = dto;
+    const user = await this.findEntity(userId);
+    const changes: Partial<User> = {};
+    if (email !== undefined && email !== user.email) {
+      if (await this.userRepo.findOneBy({ email })) throw new ConflictException('The Email Used Before');
+      changes.email = email;
+    }
+    if (role !== undefined) changes.role = role;
+    if (profileImage !== undefined) changes.profileImage = checkImageName(profileImage);
+    if (coverImage !== undefined) changes.coverImage = checkImageName(coverImage);
+    await this.updateProfile(user.id, profile);
+    if (Object.keys(changes).length > 0) {
+      await this.userRepo.updateOne({ _id: user.id }, { $set: changes });
+    }
+    for (const key of ['profileImage', 'coverImage'] as const) {
+      if (changes[key] !== undefined && changes[key] !== user[key]) deleteUpload(user[key]);
+    }
+    if (password !== undefined) await this.updateUserPassword(user.id, password);
+    return await this.findOneById(user.id);
+  }
+
   async findBySpecialization(specialization: string): Promise<PublicUser[]> {
     const users = await this.userRepo.find({ where: { specialization } });
     return users.map(toPublicUser);
@@ -210,6 +247,52 @@ export class UserService {
 
   async deleteUser(userId: ObjectId | string) {
     const user = await this.findEntity(userId);
+    const id = user.id.toHexString();
+    const collection = (name: string) => collectionOf(this.userRepo, name);
+    const enrolled = await this.enrolledRepo.find({ where: { userId: id } });
+    await collection('courses').updateMany(
+      { _id: { $in: objectIds(enrolled.map((e) => e.courseId)) }, enrollmentCount: { $gt: 0 } },
+      { $inc: { enrollmentCount: -1 } },
+    );
+    const ratings = await collection('course-ratings').find({ userId: id }).toArray();
+    for (const rating of ratings) {
+      const [courseId] = objectIds([rating.courseId]);
+      const course = courseId && (await collection('courses').findOne({ _id: courseId }));
+      if (!course) continue;
+      const ratingsSum = Math.max(0, (course.ratingsSum ?? 0) - rating.rating);
+      const ratingsCount = Math.max(0, (course.ratingsCount ?? 0) - 1);
+      await collection('courses').updateOne(
+        { _id: course._id },
+        {
+          $set: {
+            ratingsSum,
+            ratingsCount,
+            ratingsTotalNumber: ratingsCount,
+            averageRate: ratingsCount ? ratingsSum / ratingsCount : 0,
+          },
+        },
+      );
+    }
+    for (const name of [
+      'users-enrolled-courses',
+      'users-bookmarked-courses',
+      'users-passed-courses',
+      'course-ratings',
+      'last-month-activity',
+    ]) {
+      await collection(name).deleteMany({ userId: id });
+    }
+    const follows = await collection('followers').find({ $or: [{ follower: id }, { followee: id }] }).toArray();
+    for (const follow of follows) {
+      await this.updateFollowerCount(follow.follower, follow.followee, -1);
+    }
+    await collection('followers').deleteMany({ $or: [{ follower: id }, { followee: id }] });
+    if (isObjectId(user.specialization)) {
+      await collection('learning-tracks').updateOne(
+        { _id: new ObjectId(user.specialization), specializedCount: { $gt: 0 } },
+        { $inc: { specializedCount: -1 } },
+      );
+    }
     deleteUpload(user.profileImage);
     deleteUpload(user.coverImage);
     await this.userRepo.remove(user);

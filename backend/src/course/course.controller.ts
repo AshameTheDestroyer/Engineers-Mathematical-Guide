@@ -10,6 +10,7 @@ import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { multerConfig, sendUpload } from 'src/config/multer.config';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
+import { checkImageName } from 'src/utils/collections';
 
 @Controller('courses')
 export class CourseController {
@@ -28,7 +29,7 @@ export class CourseController {
     @Body() createCourseDto: CreateCourseDto,
     @UploadedFile() file: Express.Multer.File
   ) : Promise<Course> {
-    const image = file?.filename || "";
+    const image = file?.filename || checkImageName(createCourseDto.image);
     return await this.courseService.create({
       ...createCourseDto,
       image,
@@ -93,10 +94,10 @@ export class CourseController {
     @Body() updateCourseDto: UpdateCourseDto,
     @UploadedFile() file: Express.Multer.File
   ) : Promise<Course | null> {
-    const { image: _ignored, ...changes } = updateCourseDto;
+    const { image, ...changes } = updateCourseDto;
     return await this.courseService.update(id, {
       ...changes,
-      ...(file ? { image: file.filename } : {}),
+      ...(file ? { image: file.filename } : image !== undefined ? { image: checkImageName(image) } : {}),
     });
   }
   

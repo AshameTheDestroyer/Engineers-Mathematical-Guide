@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator";
+import { IsArray, IsOptional, ValidateNested } from "class-validator";
 import { LocalString } from "src/utils/local-string";
 
 export class CreateCourseDto {
@@ -54,10 +54,10 @@ export class CreateCourseDto {
     postrequisites: string[]
     
     @IsArray()
-    @IsNotEmpty()
-    @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
+    @IsOptional()
+    @ApiProperty({required:false, example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
     @Transform(({ value }) => (value == null ? value : [value].flat()))
-    chapters: string[]
+    chapters?: string[]
 
     @IsOptional()
     @ApiProperty({ 

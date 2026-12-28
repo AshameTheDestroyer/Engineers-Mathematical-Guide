@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
-import { IsEnum, IsNotEmpty, IsNumber, IsString, ValidateNested } from "class-validator"
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { LocalString } from "src/utils/local-string"
 import { LessonType } from "src/utils/types"
 
@@ -15,10 +15,14 @@ export class CreateLessonDto {
     @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
     content: LocalString
     
-    @IsNotEmpty()
     @IsString()
     @ApiProperty()
     video: string
+
+    @IsOptional()
+    @IsString()
+    @ApiProperty({ required: false })
+    chapterId?: string
     
     @IsNotEmpty()
     @IsNumber()
