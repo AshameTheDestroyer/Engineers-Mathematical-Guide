@@ -15,6 +15,25 @@ describe('LastMonthActivitiesService', () => {
     });
     await expect(service.findLatest('u')).resolves.toEqual({ XP: 10 });
   });
+
+  it('awards a chapter only once', async () => {
+    const awarded: string[] = [];
+    const user = { id: 'a'.repeat(24), streak: 0 };
+    const users = {
+      findOneBy: async () => user,
+      updateOne: async (filter: any, update: any) => {
+        if (!filter.awardedChapters) return { modifiedCount: 1 };
+        const chapter = filter.awardedChapters.$ne;
+        if (awarded.includes(chapter)) return { modifiedCount: 0 };
+        awarded.push(update.$push.awardedChapters);
+        return { modifiedCount: 1 };
+      },
+    };
+    const repo = { save: async (doc) => doc, find: async () => [] };
+    const service = new LastMonthActivitiesService(repo as any, users as any);
+    await expect(service.award(user.id, 'c', 10)).resolves.toBe(10);
+    await expect(service.award(user.id, 'c', 10)).resolves.toBe(0);
+  });
 });
 
 describe('nextStreak', () => {

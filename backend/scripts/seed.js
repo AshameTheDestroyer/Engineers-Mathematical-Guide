@@ -282,6 +282,12 @@ async function main() {
     }
   }
 
+  for (const user of docs.users) {
+    user.awardedChapters = docs['users-enrolled-courses']
+      .filter((e) => e.userId === user._id.toHexString())
+      .flatMap((e) => Object.keys(e.grades));
+  }
+
   for (const [key, grade] of passed) {
     const [username, courseKey] = key.split('|');
     docs['users-passed-courses'].push({

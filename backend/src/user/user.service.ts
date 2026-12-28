@@ -22,17 +22,24 @@ import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enro
 import { UserBookmarkedCourse } from 'src/user-bookmarked-courses/entities/user-bookmarked-course.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 
-export type SafeUser = Omit<User, 'password' | 'salt' | 'validatePassword'>;
+export type SafeUser = Omit<User, 'password' | 'salt' | 'validatePassword' | 'awardedChapters'>;
 export type PublicUser = Omit<SafeUser, 'email' | 'phoneNumber' | 'settings'>;
 
 export function toSafeUser(user: User): SafeUser {
-  const { password, salt, ...safe } = user;
+  const { password, salt, awardedChapters, ...safe } = user;
   return { ...safe, role: user.role ?? UserRole.USER };
 }
 
 export function toPublicUser(user: User | SafeUser): PublicUser {
-  const { password, salt, email, phoneNumber, settings, ...publicUser } =
-    user as User;
+  const {
+    password,
+    salt,
+    email,
+    phoneNumber,
+    settings,
+    awardedChapters,
+    ...publicUser
+  } = user as User;
   return { ...publicUser, role: user.role ?? UserRole.USER };
 }
 

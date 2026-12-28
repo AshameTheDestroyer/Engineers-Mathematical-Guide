@@ -230,7 +230,16 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       const latest = await this.requireExam(userId);
       return this.view(latest.enrollment, latest.exam);
     }
-    if (result.passed) await this.activitiesService.award(userId, result.XP);
+    if (result.passed) {
+      const earned = await this.activitiesService.award(userId, exam.chapterId, result.XP);
+      if (earned !== result.XP) {
+        result.XP = earned;
+        await this.userEnrolledCourseRepo.updateOne(
+          { _id: enrollment.id, 'exam.chapterId': exam.chapterId } as any,
+          { $set: { 'exam.result.XP': earned } },
+        );
+      }
+    }
     if (finishedCourse) await this.recordPassedCourse(enrollment, grades);
     return this.view(enrollment, { ...exam, result });
   }

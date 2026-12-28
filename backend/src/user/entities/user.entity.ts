@@ -105,6 +105,9 @@ export class User {
   @Column()
   settings?: UserSettings;
 
+  @Column()
+  awardedChapters?: string[];
+
   async validatePassword(password: string): Promise<boolean> {
     const hash = await bcryptjs.hash(password, this.salt);
     return this.password === hash;

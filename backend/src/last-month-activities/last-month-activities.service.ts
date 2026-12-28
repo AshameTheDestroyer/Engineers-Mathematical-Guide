@@ -45,17 +45,24 @@ export class LastMonthActivitiesService {
   }
 
   /** Adds earned XP to the user and keeps their day streak current. */
-  async award(userId: string, XP: number, now = new Date()) {
+  async award(userId: string, chapterId: string, XP: number, now = new Date()) {
     const user = await this.userRepo.findOneBy({ _id: new ObjectId(userId) });
-    if (!user) return;
+    if (!user) return 0;
     const last = await this.findLatest(userId);
-    await this.record(userId, XP, now);
-    await this.userRepo.updateOne(
-      { _id: user.id },
+    const streak = nextStreak(user.streak ?? 0, last?.date, now);
+    const awarded = await this.userRepo.updateOne(
+      { _id: user.id, awardedChapters: { $ne: chapterId } } as any,
       {
         $inc: { XP },
-        $set: { streak: nextStreak(user.streak ?? 0, last?.date, now) },
-      },
+        $push: { awardedChapters: chapterId },
+        $set: { streak },
+      } as any,
     );
+    const earned = awarded.modifiedCount > 0 ? XP : 0;
+    if (awarded.modifiedCount === 0) {
+      await this.userRepo.updateOne({ _id: user.id }, { $set: { streak } });
+    }
+    await this.record(userId, earned, now);
+    return earned;
   }
 }
