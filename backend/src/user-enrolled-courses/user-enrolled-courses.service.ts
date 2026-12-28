@@ -16,6 +16,7 @@ import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 import { correctOptions, gradeExam, sanitizeAnswer } from 'src/question/exam-grading';
+import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
 import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
 import { CompleteLessonDto, StartExamDto, UpdateExamDto } from './dto/progress.dto';
@@ -45,6 +46,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     @InjectRepository(Lesson) private lessonRepo: MongoRepository<Lesson>,
     @InjectRepository(Question) private questionRepo: MongoRepository<Question>,
     @InjectRepository(UserPassedCourse) private passedRepo: MongoRepository<UserPassedCourse>,
+    private readonly activitiesService: LastMonthActivitiesService,
   ) {
     super(userEnrolledCourseRepo,userEnrolledCourse)
   }
@@ -228,6 +230,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       const latest = await this.requireExam(userId);
       return this.view(latest.enrollment, latest.exam);
     }
+    if (result.passed) await this.activitiesService.award(userId, result.XP);
     if (finishedCourse) await this.recordPassedCourse(enrollment, grades);
     return this.view(enrollment, { ...exam, result });
   }

@@ -74,6 +74,7 @@ async function main() {
     'users-enrolled-courses': [],
     'users-bookmarked-courses': [],
     'users-passed-courses': [],
+    'last-month-activity': [],
   };
 
   const password = process.env.SEED_PASSWORD || 'mathware123';
@@ -119,6 +120,17 @@ async function main() {
         ? ref('learning-track', user.specialization)
         : null,
     });
+  }
+
+  for (const user of users) {
+    if (user['day-streak'] > 0) {
+      docs['last-month-activity'].push({
+        _id: idFor('activity', user.username),
+        userId: ref('user', user.username),
+        XP: 0,
+        date: new Date(),
+      });
+    }
   }
 
   const tagCounts = new Map();
