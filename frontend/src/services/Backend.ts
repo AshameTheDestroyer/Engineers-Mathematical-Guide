@@ -1069,3 +1069,40 @@ export async function ChangePassword(
         newPassword,
     });
 }
+
+export type RecentActivity = {
+    id: string;
+    username: string;
+    name: string;
+    chapter?: string;
+    course?: string;
+    xp: number;
+    date: string;
+};
+
+export async function FetchRecentActivity(): Promise<Array<RecentActivity>> {
+    const activities = await Get<
+        Array<{
+            id: string;
+            username: string;
+            name?: LocalString;
+            surname?: LocalString;
+            chapter?: LocalString;
+            course?: LocalString;
+            XP?: number;
+            date: string;
+        }>
+    >("/last-month-activities/recent");
+    return activities.map((activity) => ({
+        id: activity.id,
+        username: activity.username,
+        name:
+            [Text(activity.name), Text(activity.surname)]
+                .filter(Boolean)
+                .join(" ") || activity.username,
+        chapter: Text(activity.chapter) || undefined,
+        course: Text(activity.course) || undefined,
+        xp: activity.XP ?? 0,
+        date: activity.date,
+    }));
+}

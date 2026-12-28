@@ -315,6 +315,17 @@ async function main() {
       .flatMap((e) => Object.keys(e.grades));
   }
 
+  docs['last-month-activity'].forEach((activity, i) => {
+    const user = docs.users.find((u) => u._id.toHexString() === activity.userId);
+    const chapterKey = user.awardedChapters.at(-1);
+    const chapter = chapterKey && docs.chapters.find((c) => c._id.toHexString() === chapterKey);
+    if (chapter) {
+      activity.chapterId = chapterKey;
+      activity.XP = chapter.quizXP;
+    }
+    activity.date = new Date(Date.now() - i * 37 * 60 * 1000);
+  });
+
   for (const [key, grade] of passed) {
     const [username, courseKey] = key.split('|');
     docs['users-passed-courses'].push({

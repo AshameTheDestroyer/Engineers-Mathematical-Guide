@@ -1,6 +1,6 @@
 import { Controller, Get, Req } from '@nestjs/common';
 import { ApiOperation } from '@nestjs/swagger';
-import { Authenticated, currentUserId } from 'src/auth/access';
+import { AdminOnly, Authenticated, currentUserId } from 'src/auth/access';
 import { AuthRequest } from 'src/utils/types';
 import { LastMonthActivitiesService } from './last-month-activities.service';
 
@@ -15,5 +15,12 @@ export class LastMonthActivitiesController {
   @ApiOperation({ summary: 'Find My Activity For The Last 30 Days' })
   findMine(@Req() request: AuthRequest) {
     return this.lastMonthActivitiesService.findForUser(currentUserId(request));
+  }
+
+  @Get('recent')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Find Recent Activity Of All Users' })
+  findRecent() {
+    return this.lastMonthActivitiesService.findRecent();
   }
 }

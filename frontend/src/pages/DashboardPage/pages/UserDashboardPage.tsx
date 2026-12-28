@@ -11,6 +11,7 @@ import { ProfileAvatar } from "@/pages/ApplicationPage/components/ProfileAvatar"
 import { DayStreakBadge } from "@/pages/ApplicationPage/components/DayStreakBadge";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
+import { RecentActivity } from "../components/RecentActivity";
 import { useAdminControls } from "../components/AdminEditor";
 import { UserResource } from "../components/AdminResources";
 import { useMain } from "@/contexts";
@@ -44,7 +45,7 @@ export const UserDashboardPage: FC = () => {
 
             <Table
                 actions={admin.actions}
-                className="max-h-[calc(100dvh-15rem)] grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
+                className="max-h-[calc(100dvh-32rem)] min-h-64 grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
                 {...usersQuery}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
@@ -120,6 +121,8 @@ export const UserDashboardPage: FC = () => {
                     }
                 }}
             />
+
+            <RecentActivity />
 
             {admin.modal}
         </Flexbox>
