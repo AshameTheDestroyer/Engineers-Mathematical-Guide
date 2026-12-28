@@ -1059,3 +1059,13 @@ export async function SaveCourseRating(
 export async function RemoveCourseRating(id: string) {
     await HTTPManager.delete(`/course-rating/${id}`);
 }
+
+export async function ChangePassword(
+    currentPassword: string,
+    newPassword: string
+) {
+    await HTTPManager.post("/auth/change-password", {
+        currentPassword,
+        newPassword,
+    });
+}

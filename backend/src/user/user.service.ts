@@ -120,6 +120,11 @@ export class UserService {
     return toSafeUser(user);
   }
 
+  async checkPassword(userId: ObjectId, password: string): Promise<boolean> {
+    const user = await this.findEntity(userId);
+    return await user.validatePassword(password);
+  }
+
   async createUser(createUserDTO: CreateUserDTO): Promise<User> {
     try {
       const salt = await bcryptjs.genSalt(10);

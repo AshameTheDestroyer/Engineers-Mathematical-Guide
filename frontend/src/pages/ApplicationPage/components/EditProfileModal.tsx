@@ -1,4 +1,4 @@
-import { Dispatch, FC, SetStateAction, useEffect } from "react";
+import { Dispatch, FC, SetStateAction, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { RefreshUserData } from "@/contexts";
 import { Modal } from "@/components/Modal/Modal";
@@ -10,7 +10,12 @@ import {
     PersonalInformationForm,
 } from "@/pages/RegistrationPage/components/PersonalInformationForm";
 
+import { ChangePasswordForm } from "./ChangePasswordForm";
+import { Button } from "@/components/Button/Button";
+import { Locale } from "@/components/Locale/Locale";
+
 import countries from "@json/countries.json";
+import passwordLocales from "@localization/change_password.json";
 
 export type EditProfileModalProps = {
     user: DetailedUserDTO;
@@ -27,12 +32,14 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
     const { profileID } =
         useParams<keyof typeof APPLICATION_ROUTES.base.routes>();
     const mutation = useUpdateProfileMutation();
+    const [isChangingPassword, setIsChangingPassword] = useState(false);
 
     useEffect(() => {
         if (!isOpen) {
             return;
         }
         mutation.reset();
+        setIsChangingPassword(false);
         const OnKeyDown = (e: KeyboardEvent) => {
             if (e.key == "Escape") {
                 setIsOpen(false);
@@ -65,32 +72,46 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
 
     return (
         <Modal
-            className="bg-background-light w-[min(40rem,92vw)] max-sm:p-4"
+            className="bg-background-light max-h-[94dvh] w-[min(40rem,92vw)] overflow-y-auto max-sm:p-4"
             hasCloseButton
             isOpen={isOpen}
             setIsOpen={setIsOpen}
             closeButtonProps={{ isSquare: true }}
         >
-            <PersonalInformationForm
-                profile={{
-                    username: user.username,
-                    name: user.name,
-                    surname: user.surname ?? "",
-                    gender: user.gender,
-                    country,
-                    "phone-number": user["phone-number"],
-                    city: user.city,
-                    biography: user.biography,
-                }}
-                SubmitData={SubmitData}
-                mutationProps={Object.pick(
-                    mutation,
-                    "reset",
-                    "isError",
-                    "isPending",
-                    "isSuccess"
-                )}
-            />
+            {isChangingPassword ? (
+                <ChangePasswordForm
+                    onBack={() => setIsChangingPassword(false)}
+                />
+            ) : (
+                <>
+                    <PersonalInformationForm
+                        profile={{
+                            username: user.username,
+                            name: user.name,
+                            surname: user.surname ?? "",
+                            gender: user.gender,
+                            country,
+                            "phone-number": user["phone-number"],
+                            city: user.city,
+                            biography: user.biography,
+                        }}
+                        SubmitData={SubmitData}
+                        mutationProps={Object.pick(
+                            mutation,
+                            "reset",
+                            "isError",
+                            "isPending",
+                            "isSuccess"
+                        )}
+                    />
+                    <Button
+                        className="mt-4 self-start"
+                        onClick={() => setIsChangingPassword(true)}
+                    >
+                        <Locale>{passwordLocales.title}</Locale>
+                    </Button>
+                </>
+            )}
         </Modal>
     );
 };

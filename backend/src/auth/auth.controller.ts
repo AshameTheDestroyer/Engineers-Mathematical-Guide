@@ -20,6 +20,8 @@ import { LoginDTO } from './dto/login.dto';
 import { SignUpDTO } from './dto/signup.dto';
 import { ResetPasswordGuard } from './guards/resetPassword.guard';
 import { EditPasswordDTO } from './dto/editPassword.dto';
+import { ChangePasswordDTO } from './dto/changePassword.dto';
+import { Authenticated } from './access';
 import { ForgotPasswordDTO } from './dto/forgotPassword.dto';
 import { AuthRequest } from 'src/utils/types';
 import { ObjectId } from 'typeorm';
@@ -65,6 +67,23 @@ export class AuthController {
     return await this.authService.signUp({...signUpDTO,profileImage,coverImage});
   }
   
+  @Post('change-password')
+  @Authenticated()
+  @ApiOperation({ summary: 'Change Password' })
+  @ApiBody({ type: ChangePasswordDTO })
+  @ApiResponse({ status: 200, description: 'Password Updated' })
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @Body() info: ChangePasswordDTO,
+    @Req() request: AuthRequest,
+  ): Promise<{ message: string }> {
+    return await this.authService.changePassword(
+      request.userId,
+      info.currentPassword,
+      info.newPassword,
+    );
+  }
+
   @Post('forgot-password')
   @ApiOperation({ summary: 'Forgot Password' })
   @ApiBody({type: ForgotPasswordDTO})

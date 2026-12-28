@@ -1,4 +1,4 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { LoginDTO } from './dto/login.dto';
 import { JwtService } from '@nestjs/jwt';
@@ -91,6 +91,18 @@ export class AuthService {
     await this.mailService.sendEmail(sendEmailDTO);
 
     return response;
+  }
+
+  async changePassword(
+    userId: ObjectId,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    if (!(await this.userService.checkPassword(userId, currentPassword))) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    await this.userService.updateUserPassword(userId, newPassword);
+    return { message: 'Password Successfully Updated.' };
   }
 
   async resetPassword(
