@@ -8,6 +8,8 @@ import { useLocalization } from "../LocalizationProvider/LocalizationProvider";
 
 import arrow_icon from "@icons/direction_arrow.svg";
 
+import arabic_labels from "@localization/breadcrumbs.json";
+
 export type BreadcrumbsProps = ChildlessComponentProps<HTMLDivElement> & {
     length?: number;
     Renders?: (path: string | undefined) => string | undefined;
@@ -23,7 +25,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
     const location = useLocation();
     const paths = location.pathname == "/" ? [] : location.pathname.split("/");
 
-    const { direction } = useLocalization();
+    const { direction, language } = useLocalization();
     const [, Refresh] = useReducer((count: number) => count + 1, 0);
     useEffect(() => SubscribeToTitles(Refresh), []);
 
@@ -77,7 +79,16 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
             return direction == "ltr" ? "/" : "\\";
         }
 
-        return GetKnownTitle(path) ?? Renders?.(path) ?? path?.toTitleCase();
+        const known = GetKnownTitle(path);
+        if (known != null) {
+            return known;
+        }
+        const labels: Record<string, string> = arabic_labels;
+        const isUsername = paths[1] == "profile" && path != "profile";
+        if (language == "ar" && !isUsername && Object.hasOwn(labels, path)) {
+            return labels[path];
+        }
+        return Renders?.(path) ?? path?.toTitleCase();
     }
 
     return (

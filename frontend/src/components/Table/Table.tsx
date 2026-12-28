@@ -20,6 +20,8 @@ import {
     useEffect,
 } from "react";
 
+import arabic_headers from "@localization/table_headers.json";
+
 export type TableProps<T extends Record<string, any>> = QueryProps<
     Array<T> | undefined
 > & {
@@ -78,7 +80,8 @@ export const Table = <T extends Record<string, any>>({
     const INDEX_KEY = "$i$";
     const ACTIONS_KEY = "$actions$";
 
-    const { direction } = useLocalization();
+    const { direction, language } = useLocalization();
+    const headers: Record<string, string> = arabic_headers;
     const { isDarkThemed } = useThemeMode();
 
     const keys = useMemo(
@@ -173,7 +176,9 @@ export const Table = <T extends Record<string, any>>({
                         ? ""
                         : key == ACTIONS_KEY
                           ? actions?.title
-                          : key.toTitleCase("id")}
+                          : language == "ar" && Object.hasOwn(headers, key)
+                            ? headers[key]
+                            : key.toTitleCase("id")}
                 </Table.Cell>
             ))}
             {data.map((datum, i) =>
