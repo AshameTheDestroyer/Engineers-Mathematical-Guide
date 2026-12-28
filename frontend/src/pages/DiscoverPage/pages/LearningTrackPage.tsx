@@ -1,6 +1,8 @@
 import { FC } from "react";
 import { useMain } from "@/contexts";
-import { ResolveCourseID } from "@/services/Backend";
+import { SetSpecialization } from "@/services/Backend";
+import { useUserAction } from "@/hooks/useUserAction";
+import { useGetCoursesByIDs } from "@/services/Courses/useGetCoursesByIDs";
 import { twJoin } from "tailwind-merge";
 import { Title } from "@/components/Title/Title";
 import { Button } from "@/components/Button/Button";
@@ -40,10 +42,15 @@ export const LearningTrackPage: FC = () => {
         enabled: learningTrack != null,
     });
 
+    const { data: courses } = useGetCoursesByIDs(learningTrack?.courses ?? [], {
+        enabled: learningTrack != null,
+    });
+
     const { myUser } = useMain();
+    const { isPending, Run } = useUserAction();
 
     const haveISpecialized =
-        learningTrackID != null && myUser?.specialization == learningTrackID;
+        learningTrack != null && myUser?.specialization == learningTrack.id;
 
     const similarLearningTracksQuery = useGetSimilarLearningTracks(
         learningTrack,
@@ -83,6 +90,15 @@ export const LearningTrackPage: FC = () => {
                     >
                         <Button
                             thickness="thick"
+                            disabled={isPending}
+                            onClick={(_e) =>
+                                Run(() =>
+                                    SetSpecialization(
+                                        learningTrack.id,
+                                        !haveISpecialized
+                                    )
+                                )
+                            }
                             variant={haveISpecialized ? "default" : "warning"}
                             icon={
                                 haveISpecialized
@@ -106,7 +122,10 @@ export const LearningTrackPage: FC = () => {
                                 onClick={(_e) =>
                                     Navigate(
                                         DISCOVER_ROUTES.base.routes.learningTrackIDCourses.MapVariables(
-                                            { learningTrackID }
+                                            {
+                                                learningTrackID:
+                                                    learningTrack.id,
+                                            }
                                         )
                                     )
                                 }
@@ -149,15 +168,10 @@ export const LearningTrackPage: FC = () => {
                             {locales.profile.courses.title}
                         </Locale>
                         <BorderedList
-                            list={learningTrack.courses.map((courseID) => ({
-                                title: courseID.toTitleCase(
-                                    "i",
-                                    "ii",
-                                    "iii",
-                                    "ai"
-                                ),
+                            list={(courses ?? []).map((course) => ({
+                                title: course.title,
                                 path: DISCOVER_ROUTES.base.routes.courseID.MapVariable(
-                                    ResolveCourseID(courseID)
+                                    course.id
                                 ),
                             }))}
                         />

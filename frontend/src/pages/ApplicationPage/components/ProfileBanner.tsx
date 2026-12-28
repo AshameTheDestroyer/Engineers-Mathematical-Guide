@@ -11,7 +11,8 @@ import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
 import { DetailedUserDTO, RoleEnum } from "@/schemas/UserSchema";
 import { DropDownList } from "@/components/DropDownList/DropDownList";
-import { FC, Ref, useImperativeHandle, useMemo, useRef } from "react";
+import { EditProfileModal } from "./EditProfileModal";
+import { FC, Ref, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useScreenSize } from "@/components/ScreenSizeProvider/ScreenSizeProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
@@ -41,6 +42,7 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
     const { myUser } = useMain();
     const { isPending, Run } = useUserAction();
     const doIFollow = myUser?.followees.includes(user.username);
+    const [isEditing, setIsEditing] = useState(false);
 
     const bannerHue = useMemo(
         () => (user?.username.hash() ?? 0) % 360,
@@ -52,7 +54,7 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
             <Button
                 thickness="thick"
                 variant="primary"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(_e) => setIsEditing(true)}
             >
                 <Locale>{locales.buttons["edit-profile"]}</Locale>
             </Button>
@@ -141,6 +143,13 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
                 }}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/75 to-100%" />
+            {myUser?.username == user.username && (
+                <EditProfileModal
+                    user={myUser}
+                    isOpen={isEditing}
+                    setIsOpen={setIsEditing}
+                />
+            )}
         </figure>
     );
 };

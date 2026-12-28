@@ -12,6 +12,8 @@ import { User } from './entities/user.entity';
 import { MongoRepository } from 'typeorm';
 import * as bcryptjs from 'bcryptjs';
 import { CreateUserDTO } from './dto/createUser.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { LocalString } from 'src/utils/local-string';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { isObjectId, toObjectId } from 'src/utils/object-id';
@@ -114,6 +116,53 @@ export class UserService {
       Logger.warn(error);
       throw new InternalServerErrorException();
     }
+  }
+
+  async updateProfile(
+    userId: ObjectId | string,
+    dto: UpdateProfileDto,
+  ): Promise<SafeUser> {
+    const user = await this.findEntity(userId);
+    if (dto.username !== undefined && dto.username !== user.username) {
+      if (await this.userRepo.findOneBy({ username: dto.username }))
+        throw new ConflictException('The Username Used Before');
+    }
+
+    const changes: Partial<User> = {};
+    if (dto.username !== undefined) changes.username = dto.username;
+    if (dto.phoneNumber !== undefined) changes.phoneNumber = dto.phoneNumber;
+    if (dto.country !== undefined) changes.country = dto.country;
+    if (dto.type !== undefined) changes.type = dto.type;
+    for (const key of ['name', 'surname', 'bio'] as const) {
+      const value = dto[key];
+      if (value === undefined) continue;
+      const merged: LocalString = { ...user[key] };
+      if (value.en !== undefined) merged.en = value.en;
+      if (value.ar !== undefined) merged.ar = value.ar;
+      changes[key] = merged;
+    }
+
+    if (Object.keys(changes).length > 0) {
+      await this.userRepo.updateOne({ _id: user.id }, { $set: changes });
+    }
+    return await this.findOneById(user.id);
+  }
+
+  async findBySpecialization(specialization: string): Promise<PublicUser[]> {
+    const users = await this.userRepo.find({ where: { specialization } });
+    return users.map(toPublicUser);
+  }
+
+  async setSpecialization(
+    userId: ObjectId | string,
+    specialization: string | null,
+  ): Promise<SafeUser> {
+    const user = await this.findEntity(userId);
+    await this.userRepo.updateOne(
+      { _id: user.id },
+      { $set: { specialization } },
+    );
+    return await this.findOneById(user.id);
   }
 
   async deleteUser(userId: ObjectId | string) {

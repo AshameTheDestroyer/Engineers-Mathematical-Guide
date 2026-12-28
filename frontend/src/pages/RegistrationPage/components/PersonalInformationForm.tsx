@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { Link } from "react-router-dom";
 import { Form } from "@/components/Form/Form";
 import { FC, useEffect, useState } from "react";
@@ -18,13 +19,28 @@ import {
 } from "@/schemas/SignupSchema";
 
 import locales from "@localization/signup_page.json";
+import profile_locales from "@localization/profile_page.json";
+
+const EditProfileSchema = SignupStepSchemas["personal-information"].extend({
+    surname: z.preprocess(
+        (value) => (value == "" ? undefined : value),
+        SignupStepSchemas["personal-information"].shape.surname
+    ),
+    biography: z.string().max(500).optional(),
+});
+
+export type PersonalInformationDTO = SignupStepsDTO["personal-information"] & {
+    biography?: string;
+};
 
 export type PersonalInformationFormProps = {
     mutationProps: MutationProps;
-    SubmitData: (data: SignupStepsDTO["personal-information"]) => void;
+    profile?: PersonalInformationDTO;
+    SubmitData: (data: PersonalInformationDTO) => void;
 };
 
 export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
+    profile,
     SubmitData,
     mutationProps,
 }) => {
@@ -37,10 +53,15 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
         setValue,
         handleSubmit,
         formState: { errors },
-    } = useSchematicForm(SignupStepSchemas["personal-information"]);
+    } = useSchematicForm<PersonalInformationDTO>(
+        profile == null
+            ? SignupStepSchemas["personal-information"]
+            : (EditProfileSchema as unknown as z.ZodSchema<PersonalInformationDTO>),
+        { defaultValues: profile }
+    );
 
     useEffect(() => {
-        if (country == null) {
+        if (country == null || country.name == profile?.country) {
             return;
         }
 
@@ -53,40 +74,50 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
             onSubmit={handleSubmit(SubmitData)}
             title={
                 <Locale variant="h1" className="text-xl font-bold">
-                    {locales.title["personal-information"]}
+                    {profile == null
+                        ? locales.title["personal-information"]
+                        : profile_locales.buttons["edit-profile"]}
                 </Locale>
             }
             buttons={
                 <>
-                    <Button type="reset" onClick={(_e) => reset()}>
-                        <Locale>{locales.buttons.clear}</Locale>
-                    </Button>
+                    {profile == null && (
+                        <Button type="reset" onClick={(_e) => reset()}>
+                            <Locale>{locales.buttons.clear}</Locale>
+                        </Button>
+                    )}
                     <StateButton
                         type="submit"
                         variant="primary"
                         {...mutationProps}
                     >
-                        <Locale>{locales.buttons.finish}</Locale>
+                        <Locale>
+                            {profile == null
+                                ? locales.buttons.finish
+                                : profile_locales.buttons.save}
+                        </Locale>
                     </StateButton>
                 </>
             }
             lastOptions={
-                <RichText
-                    variant="p"
-                    ExtractedTextRenders={(text) => (
-                        <Link
-                            className="text-primary-normal underline"
-                            to={`${REGISTRATION_ROUTES.base.routes.signup.absolute}?step=credentials`}
-                        >
-                            {text}
-                        </Link>
-                    )}
-                >
-                    {GetLocale(
-                        locales["last-option"]["personal-information"],
-                        language
-                    )}
-                </RichText>
+                profile != null ? undefined : (
+                    <RichText
+                        variant="p"
+                        ExtractedTextRenders={(text) => (
+                            <Link
+                                className="text-primary-normal underline"
+                                to={`${REGISTRATION_ROUTES.base.routes.signup.absolute}?step=credentials`}
+                            >
+                                {text}
+                            </Link>
+                        )}
+                    >
+                        {GetLocale(
+                            locales["last-option"]["personal-information"],
+                            language
+                        )}
+                    </RichText>
+                )
             }
         >
             <Input
@@ -153,6 +184,7 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
             <Select
                 required
                 {...register("gender")}
+                value={profile?.gender}
                 options={Object.getEnumValues(GenderEnum)}
                 label={<Locale>{locales.inputs.gender.label}</Locale>}
                 RendersOptions={(option) =>
@@ -168,6 +200,7 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
                 required
                 autoComplete="off"
                 {...register("country")}
+                initialCountry={profile?.country}
                 onCountryChange={setCountry}
                 label={<Locale>{locales.inputs.country.label}</Locale>}
                 errorMessage={GetErrorLocale(
@@ -176,6 +209,19 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
                     language
                 )}
             />
+            {profile != null && (
+                <Input
+                    className="col-span-full"
+                    autoComplete="off"
+                    maxLength={500}
+                    {...register("biography")}
+                    label={
+                        <Locale gender={profile.gender}>
+                            {profile_locales.information.biography}
+                        </Locale>
+                    }
+                />
+            )}
         </Form>
     );
 };

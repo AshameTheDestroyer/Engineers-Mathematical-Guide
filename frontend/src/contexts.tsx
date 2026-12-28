@@ -7,6 +7,9 @@ import { GET_USER_BY_ID_KEY } from "./services/Users/useGetUserByID";
 import { GET_USERS_BY_IDS_KEY } from "./services/Users/useGetUsersByIDs";
 import { GET_COURSE_BY_ID_KEY } from "./services/Courses/useGetCourseByID";
 import { GET_ENROLLMENT_BY_ID_KEY } from "./services/Enrollments/useGetEnrollmentByID";
+import { GET_LEARNING_TRACK_BY_ID_KEY } from "./services/LearningTracks/useGetLearningTrackByID";
+import { GET_LEARNING_TRACKS_KEY } from "./services/LearningTracks/useGetLearningTracks";
+import { GET_SPECIALIZED_USERS_KEY } from "./services/LearningTracks/useGetSpecializedUsers";
 import { ComposeProviders } from "./functions/ComposeProviders";
 import { MathJaxContext as MathJaxProvider } from "better-react-mathjax";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -51,6 +54,9 @@ export async function RefreshUserData() {
             GET_USERS_BY_IDS_KEY,
             GET_ENROLLMENT_BY_ID_KEY,
             GET_COURSE_BY_ID_KEY,
+            GET_LEARNING_TRACK_BY_ID_KEY,
+            GET_LEARNING_TRACKS_KEY,
+            GET_SPECIALIZED_USERS_KEY,
         ].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
     );
 }

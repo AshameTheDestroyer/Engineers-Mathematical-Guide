@@ -19,6 +19,7 @@ import { BaseModule } from './base/base.module';
 import { CoursesTagsModule } from './courses-tags/courses-tags.module';
 import { ChapterModule } from './chapter/chapter.module';
 import { MathEquationModule } from './math-equation/math-equation.module';
+import { LearningTrackModule } from './learning-track/learning-track.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { MathEquationModule } from './math-equation/math-equation.module';
     CoursesTagsModule,
     ChapterModule,
     MathEquationModule,
+    LearningTrackModule,
   ],
 })
 export class AppModule implements OnModuleInit, OnApplicationBootstrap{

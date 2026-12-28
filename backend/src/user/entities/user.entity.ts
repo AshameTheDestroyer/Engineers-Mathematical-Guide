@@ -87,6 +87,10 @@ export class User {
   @ApiProperty({ enum: UserRole })
   role?: UserRole;
 
+  @Column({ nullable: true })
+  @ApiProperty({ required: false, nullable: true })
+  specialization?: string | null;
+
   async validatePassword(password: string): Promise<boolean> {
     const hash = await bcryptjs.hash(password, this.salt);
     return this.password === hash;

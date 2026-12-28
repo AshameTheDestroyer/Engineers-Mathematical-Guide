@@ -13,7 +13,7 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'ut
 const text = (en) => ({ en: en ?? '' });
 
 // Deterministic ids keep links stable across reseeds. The frontend mirrors this
-// in src/services/Backend.ts for sample screens that still reference course slugs.
+// in src/services/Backend.ts so older slug links still resolve.
 function idFor(kind, key) {
   const input = `${kind}:${key}`;
   let hex = '';
@@ -53,6 +53,8 @@ async function main() {
   const users = read('detailed_users.dummy.json');
   const enrollments = read('enrollments.dummy.json');
   const equations = read('detailed_math_equations.dummy.json');
+  const tracks = read('detailed_learning_tracks.dummy.json');
+  const trackKeys = new Set(tracks.map((t) => t.id));
 
   const courseKeys = new Set(courses.map((c) => c.id));
   const userKeys = new Set(users.map((u) => u.username));
@@ -67,6 +69,7 @@ async function main() {
     tags: [],
     'courses-tags': [],
     'math-equations': [],
+    'learning-tracks': [],
     followers: [],
     'users-enrolled-courses': [],
     'users-bookmarked-courses': [],
@@ -112,6 +115,9 @@ async function main() {
       lastSeen: new Date(),
       type: user.gender,
       role: user.role === 'admin' ? 'admin' : 'user',
+      specialization: trackKeys.has(user.specialization)
+        ? ref('learning-track', user.specialization)
+        : null,
     });
   }
 
@@ -280,6 +286,21 @@ async function main() {
       discoverer: text(equation.discoverer),
       relatedCourses: courseRefs(equation['related-courses']),
       level: equation.level,
+    });
+  }
+
+  for (const track of tracks) {
+    docs['learning-tracks'].push({
+      _id: idFor('learning-track', track.id),
+      title: text(track.title),
+      description: text(track.description),
+      detailedDescription: text(track['detailed-description']),
+      image: upload(track.image),
+      averageRate: track.rating || 0,
+      ratingsCount: track['rating-count'] || 0,
+      specializedCount: track['specialized-count'] || 0,
+      tags: track.tags || [],
+      courses: courseRefs(track.courses),
     });
   }
 

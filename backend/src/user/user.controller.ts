@@ -1,4 +1,5 @@
-import { Controller, Delete, Get, Param, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Req, Res } from '@nestjs/common';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { toPublicUser, UserService } from './user.service';
 import { AuthRequest } from 'src/utils/types';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -21,6 +22,16 @@ export class UserController {
   @Authenticated()
   async getMyProfile(@Req() request: AuthRequest) {
     return await this.userService.findOneById(request.userId);
+  }
+
+  @Patch('profile')
+  @Authenticated()
+  @ApiOperation({ summary: 'Update My Profile' })
+  async updateMyProfile(
+    @Req() request: AuthRequest,
+    @Body() updateProfileDto: UpdateProfileDto,
+  ) {
+    return await this.userService.updateProfile(request.userId, updateProfileDto);
   }
 
   @Get('images/:filename')

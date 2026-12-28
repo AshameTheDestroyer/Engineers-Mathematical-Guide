@@ -8,7 +8,8 @@ import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { EnrollmentDTO } from "@/schemas/EnrollmentSchema";
 import { DetailedUserDTO, RoleEnum, UserDTO } from "@/schemas/UserSchema";
-import { GenderEnum } from "@/schemas/SignupSchema";
+import { GenderEnum, Gender } from "@/schemas/SignupSchema";
+import { DetailedLearningTrackDTO } from "@/schemas/LearningTrackSchema";
 import {
     DetailedMathEquationDTO,
     MathEquationLevelEnum,
@@ -77,6 +78,20 @@ type BackendUser = {
     streak?: number;
     type: "male" | "female";
     role?: "user" | "admin";
+    specialization?: string | null;
+};
+
+type BackendLearningTrack = {
+    id: string;
+    title: LocalString;
+    description: LocalString;
+    detailedDescription: LocalString;
+    image?: string;
+    averageRate?: number;
+    ratingsCount?: number;
+    specializedCount?: number;
+    tags?: Array<string>;
+    courses?: Array<string>;
 };
 
 type BackendEnrollment = {
@@ -114,11 +129,11 @@ export const IsObjectID = (id: string | undefined): id is string =>
     id != null && /^[a-f0-9]{24}$/i.test(id);
 
 /** Mirrors the deterministic ids written by backend/scripts/seed.js. */
-export function ResolveCourseID(id: string): string {
+function ResolveID(kind: string, id: string): string {
     if (IsObjectID(id)) {
         return id;
     }
-    const input = `course:${id}`;
+    const input = `${kind}:${id}`;
     let hex = "";
     for (let seed = 1; seed <= 3; seed++) {
         let hash = (0x811c9dc5 ^ Math.imul(seed, 0x9e3779b1)) >>> 0;
@@ -129,6 +144,8 @@ export function ResolveCourseID(id: string): string {
     }
     return hex;
 }
+
+export const ResolveCourseID = (id: string) => ResolveID("course", id);
 
 const titles = new Map<string, string>();
 const titleListeners = new Set<() => void>();
@@ -160,7 +177,10 @@ function Text(value: LocalString): string {
     return value[language] || value.en || value.ar || "";
 }
 
-function ImageURL(resource: "courses" | "user", filename?: string) {
+function ImageURL(
+    resource: "courses" | "user" | "learning-tracks",
+    filename?: string
+) {
     return filename
         ? `${EnvironmentVariables.BACKEND_API_URL}/${resource}/images/${encodeURIComponent(filename)}`
         : undefined;
@@ -563,6 +583,7 @@ async function ToDetailedUser(
     return {
         ...ToUser(user),
         banner: ImageURL("user", user.coverImage),
+        specialization: user.specialization || undefined,
         city: "",
         biography: Text(user.bio),
         role: user.role == "admin" ? RoleEnum.admin : RoleEnum.user,
@@ -639,6 +660,95 @@ export async function ToggleFollow(username: string) {
         `/user/${encodeURIComponent(username)}`
     );
     await HTTPManager.post("/followers", { followee: user.id });
+}
+
+export type ProfileChanges = {
+    username: string;
+    name: string;
+    surname?: string;
+    gender: Gender;
+    country: string;
+    "phone-number": string;
+    biography?: string;
+};
+
+function LocalizedText(value: string) {
+    if (value == "") {
+        return { en: "", ar: "" };
+    }
+    const language = LocalStorageManager.Instance.items.language;
+    return language == "ar" ? { ar: value } : { en: value };
+}
+
+export async function UpdateProfile(changes: ProfileChanges) {
+    await HTTPManager.patch("/user/profile", {
+        username: changes.username,
+        name: LocalizedText(changes.name),
+        surname: LocalizedText(changes.surname ?? ""),
+        bio: LocalizedText(changes.biography ?? ""),
+        phoneNumber: changes["phone-number"],
+        country: changes.country,
+        type: changes.gender,
+    });
+}
+
+/* Learning tracks */
+
+function ToLearningTrack(
+    track: BackendLearningTrack
+): DetailedLearningTrackDTO {
+    const courses = track.courses ?? [];
+    return {
+        id: track.id,
+        image: ImageURL("learning-tracks", track.image),
+        title: Remember(track.id, Text(track.title)),
+        description: Text(track.description),
+        "detailed-description":
+            Text(track.detailedDescription) || Text(track.description),
+        rating: Math.min(5, Math.max(0, track.averageRate ?? 0)),
+        "rating-count": Math.max(0, Math.round(track.ratingsCount ?? 0)),
+        "courses-count": courses.length,
+        "specialized-count": Math.max(
+            0,
+            Math.round(track.specializedCount ?? 0)
+        ),
+        tags: track.tags ?? [],
+        courses,
+    };
+}
+
+export async function FetchLearningTracks() {
+    return (await GetAll<BackendLearningTrack>("learning-tracks")).map(
+        ToLearningTrack
+    );
+}
+
+export async function FetchLearningTrack(id: string | undefined) {
+    if (id == null) {
+        return undefined;
+    }
+    const track = await GetOne<BackendLearningTrack>(
+        "learning-tracks",
+        ResolveID("learning-track", id)
+    );
+    return track == null ? undefined : ToLearningTrack(track);
+}
+
+export async function FetchSpecializedUsers(id: string | undefined) {
+    if (!IsObjectID(id)) {
+        return [];
+    }
+    const users = await Get<Array<BackendUser>>(`/learning-tracks/${id}/users`);
+    return await Promise.all(users.map((user) => ToDetailedUser(user, false)));
+}
+
+export async function SetSpecialization(id: string, isSpecialized: boolean) {
+    const path = `/learning-tracks/${id}/specialization`;
+    if (isSpecialized) {
+        await HTTPManager.post(path);
+    } else {
+        await HTTPManager.delete(path);
+    }
 }
 
 /* Enrollments, bookmarks and progress */

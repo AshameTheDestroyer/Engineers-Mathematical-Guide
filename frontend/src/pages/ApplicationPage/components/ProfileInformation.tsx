@@ -15,6 +15,7 @@ import { Typography } from "@/components/Typography/Typography";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useScreenSize } from "@/components/ScreenSizeProvider/ScreenSizeProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
+import { useGetLearningTrackByID } from "@/services/LearningTracks/useGetLearningTrackByID";
 
 import user_icon from "@icons/user.svg";
 import phone_icon from "@icons/phone.svg";
@@ -66,20 +67,25 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
         " " +
         GetGenderedLocale(locales.information.xp, language, user.gender);
 
+    const { data: specialization } = useGetLearningTrackByID(
+        user.specialization,
+        { enabled: user.specialization != null }
+    );
+
     const location = [user.city, user.country].filter(Boolean).join(" - ");
 
     const informationData = [
-        ...(user.specialization == null
+        ...(specialization == null
             ? []
             : [
                   {
                       className: "bg-primary-normal",
                       icon: graduation_cap_icon,
-                      text: user.specialization.toTitleCase("ai"),
+                      text: specialization.title,
                       onClick: () =>
                           Navigate(
                               DISCOVER_ROUTES.base.routes.learningTrackID.MapVariable(
-                                  user.specialization!
+                                  specialization.id
                               )
                           ),
                   },
