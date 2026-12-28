@@ -24,6 +24,10 @@ export class Question {
   answer: string[]
 
   @Column()
+  @ApiProperty({ required: false })
+  explanation?: LocalString
+
+  @Column()
   @ApiProperty()
   XP: number
   
