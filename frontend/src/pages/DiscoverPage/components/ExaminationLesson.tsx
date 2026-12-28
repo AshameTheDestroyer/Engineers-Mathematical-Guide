@@ -71,8 +71,24 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         examinationInformation?.["last-tab"] ?? +queryParams.tab
     );
 
+    const [isStarting, setIsStarting] = useState(false);
+
+    const [loadedExam, setLoadedExam] = useState<string>();
+    const examKey =
+        examinationInformation?.moduleID == moduleID
+            ? examinationInformation["finishes-at"]
+            : undefined;
+    if (examKey != loadedExam) {
+        setLoadedExam(examKey);
+        if (examKey != null) {
+            setTab(examinationInformation!["last-tab"]);
+        }
+    }
+
     useEffect(() => {
-        StoreTab(tab);
+        if (examKey != null) {
+            StoreTab(tab);
+        }
         setQueryParams((queryParams) => ({
             ...queryParams,
             tab: `${tab + 1}`,
@@ -171,6 +187,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     const showCorrectAnswers =
         isExaminationDue &&
         examinationInformation.finalized &&
+        examinationInformation.result?.passed == true &&
         examinationInformation["check-my-answers"];
 
     return (
@@ -219,43 +236,29 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         title={GetGenderedLocale(
                             locales.lessons.examination.disclaimer.title,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         )}
                         paragraph={GetGenderedLocale(
                             locales.lessons.examination.disclaimer.paragraph,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         ).replace(/\*\*([^\*]+)\*\*/g, (text) =>
                             text.startsWith("**#") ? `**${lesson.time}**` : text
                         )}
                         buttons={
                             <Button
                                 thickness="thick"
-                                onClick={(_e) =>
-                                    StartExamination({
-                                        courseID,
-                                        lessonID,
-                                        moduleID,
-                                        "last-tab": 0,
-                                        finalized: false,
-                                        "check-my-answers": false,
-                                        "finishes-at": new Date(
-                                            Date.now() + lesson.time * 60 * 1000
-                                        ).toISOString(),
-                                        "chosen-answers": lesson.questions.map(
-                                            (question) => {
-                                                switch (question.type) {
-                                                    case QuestionTypeEnum.choose:
-                                                        return undefined;
-                                                    case QuestionTypeEnum.select:
-                                                        return [];
-                                                }
-                                            }
-                                        ),
-                                    })
+                                disabled={
+                                    isStarting || enrollment != "enrolled"
                                 }
+                                onClick={(_e) => {
+                                    setIsStarting(true);
+                                    StartExamination(courseID, moduleID)
+                                        .catch(console.error)
+                                        .finally(() => setIsStarting(false));
+                                }}
                             >
-                                <Locale gender={myUser!.gender}>
+                                <Locale gender={myUser?.gender ?? "male"}>
                                     {
                                         locales.lessons.examination.disclaimer
                                             .buttons.proceed
@@ -272,12 +275,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         title={GetGenderedLocale(
                             locales.lessons.examination["times-up"].title,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         )}
                         paragraph={GetGenderedLocale(
                             locales.lessons.examination["times-up"].paragraph,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         ).replace(/\*\*([^\*]+)\*\*/g, (text) =>
                             text.startsWith("**#") ? `**${lesson.time}**` : text
                         )}
@@ -288,7 +291,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                     TerminateExamination(), setTimer(Infinity)
                                 )}
                             >
-                                <Locale gender={myUser!.gender}>
+                                <Locale gender={myUser?.gender ?? "male"}>
                                     {
                                         locales.lessons.examination["times-up"]
                                             .buttons.reset
@@ -304,12 +307,17 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         direction="column"
                     >
                         {(() => {
-                            switch (lesson.questions[tab].type) {
+                            const question = lesson.questions[tab];
+                            const solution =
+                                examinationInformation.result?.solutions[tab] ??
+                                [];
+                            switch (question?.type) {
                                 case QuestionTypeEnum.choose:
                                     return (
                                         <QuestionContainer
                                             index={tab + 1}
-                                            {...lesson.questions[tab]}
+                                            {...question}
+                                            answer={solution[0]}
                                             showCorrectAnswers={
                                                 showCorrectAnswers
                                             }
@@ -327,7 +335,8 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                     return (
                                         <QuestionContainer
                                             index={tab + 1}
-                                            {...lesson.questions[tab]}
+                                            {...question}
+                                            answers={solution}
                                             showCorrectAnswers={
                                                 showCorrectAnswers
                                             }
@@ -344,7 +353,10 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             }
                         })()}
                         <Flexbox
-                            className="mt-auto"
+                            className={twJoin(
+                                "mt-auto",
+                                lesson.questions.length == 0 && "hidden"
+                            )}
                             placeContent="space-between"
                         >
                             <Button
@@ -407,9 +419,10 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                     thickness="thick"
                     variant={enrollment == "passed" ? "success" : "default"}
                     disabled={
-                        (timer == 0 && examinationInformation != null) ||
-                        enrollment != "enrolled" ||
-                        !isExaminationFinished
+                        !showCorrectAnswers &&
+                        ((timer == 0 && examinationInformation != null) ||
+                            enrollment != "enrolled" ||
+                            !isExaminationFinished)
                     }
                     tabIndex={
                         (timer == 0 && examinationInformation != null) ||

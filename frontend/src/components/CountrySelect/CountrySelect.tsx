@@ -7,6 +7,7 @@ import countries from "@json/countries.json";
 import countries_locales from "@localization/countries.json";
 
 export type CountrySelectProps = {
+    initialCountry?: string;
     onCountryChange?: (country: Country) => void;
 } & Omit<SelectProps<EnumValues>, "rendersOptions" | "options">;
 
@@ -15,6 +16,7 @@ export const CountrySelect: FC<CountrySelectProps> = ({
     ref,
     onChange,
     className,
+    initialCountry,
     onCountryChange,
     doesHaveOverflowScroll = true,
     ...props
@@ -58,6 +60,11 @@ export const CountrySelect: FC<CountrySelectProps> = ({
                 className
             )}
             options={options as unknown as EnumValues}
+            value={
+                countries.find(
+                    (country) => country.name == initialCountry
+                ) as unknown as EnumValues[number]
+            }
             doesHaveOverflowScroll={doesHaveOverflowScroll}
             MapOptions={
                 mapOptions as unknown as SelectProps<EnumValues>["MapOptions"]

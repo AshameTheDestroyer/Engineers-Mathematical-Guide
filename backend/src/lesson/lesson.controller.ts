@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
 import { LessonService } from './lesson.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
@@ -12,13 +13,14 @@ export class LessonController {
   constructor(private readonly lessonService: LessonService) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create Lesson' })
   @ApiBody({type: CreateLessonDto})
   @ApiResponse({ status: 201, description: 'Lesson Created',type:Lesson })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @UsePipes(ValidationPipe)
   async create(@Body() createLessonDto: CreateLessonDto) : Promise<Lesson> {
-    return await this.lessonService.create(createLessonDto);
+    return await this.lessonService.createInChapter(createLessonDto);
   }
 
   @Get()
@@ -44,16 +46,19 @@ export class LessonController {
   }
 
   @Patch(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Update Lesson' })
   @ApiBody({type: UpdateLessonDto})
   @ApiResponse({ status: 201, description: 'Lesson Updated',type:Lesson })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @UsePipes(ValidationPipe)
   async update(@Param('id') id: string, @Body() updateLessonDto: UpdateLessonDto) : Promise<Lesson> {
-    return await this.lessonService.update(id, updateLessonDto);
+    const { chapterId: _chapterId, ...changes } = updateLessonDto;
+    return await this.lessonService.update(id, changes);
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete Lesson' })
   @ApiParam({
     name: 'id',

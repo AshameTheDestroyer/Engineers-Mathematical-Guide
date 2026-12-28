@@ -9,7 +9,7 @@ describe('MailerController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MailerController],
       providers: [MailerService],
-    }).compile();
+    }).useMocker(() => ({})).compile();
 
     controller = module.get<MailerController>(MailerController);
   });

@@ -7,9 +7,14 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AuthRequest } from 'src/utils/types';
-import { ObjectId } from 'typeorm';
+import { isObjectId } from 'src/utils/object-id';
+import { ObjectId } from 'mongodb';
 
-export type jwtPayload = { userId: string; username: string };
+export type jwtPayload = {
+  userId: string;
+  username: string;
+  resetPassword?: boolean;
+};
 
 @Injectable()
 export class AuthorizedGuard implements CanActivate {
@@ -29,6 +34,10 @@ export class AuthorizedGuard implements CanActivate {
         secret: this.configService.get<string>('JWT_SECRET'),
       });
 
+      if (payload.resetPassword || !isObjectId(payload.userId)) {
+        throw new UnauthorizedException();
+      }
+
       // We're assigning the payload to the request object here
       request.userId = new ObjectId(payload.userId);
       request.username = payload.username;
@@ -39,7 +48,7 @@ export class AuthorizedGuard implements CanActivate {
   }
 
   private extractTokenFromHeader(request: AuthRequest): string | undefined {
-    const [type, token] = request.headers.authorization?.split(':') ?? [];
+    const [type, token] = request.headers.authorization?.split(' ') ?? [];
     return type === 'Bearer' ? token : undefined;
   }
 }

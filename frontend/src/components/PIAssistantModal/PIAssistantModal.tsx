@@ -1,3 +1,4 @@
+import { AppImage } from "@/services/AppImage";
 import { useMain } from "@/contexts";
 import { Image } from "../Image/Image";
 import { Locale } from "../Locale/Locale";
@@ -16,9 +17,10 @@ import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { SearchResultDisplay } from "../SearchResultDisplay/SearchResultDisplay";
 
 import pi_icon from "@icons/pi.svg";
-import pi_image from "@images/pi.png";
 
 import locales from "@localization/pi_assistant_modal.json";
+
+const pi_image = AppImage("pi.png");
 
 export type PIAssistantModalProps = ModalProps;
 
@@ -65,6 +67,14 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
     }: {
         message: (typeof messages)[number];
     }) {
+        if (message.error != null) {
+            return (
+                <Locale className="message text-red-500" variant="p">
+                    {locales.errors[message.error]}
+                </Locale>
+            );
+        }
+
         const fallback = (item: string) => {
             try {
                 const child = item
@@ -72,6 +82,10 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
                     .replace('"children": ', "")
                     .trimAll()
                     ?.slice(1, -1);
+
+                if (child == null) {
+                    throw new Error();
+                }
 
                 return (
                     <Markdown element="p" props={{ className: "message" }}>

@@ -1,7 +1,8 @@
-import { ConflictException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DeepPartial, MongoRepository, ObjectLiteral } from 'typeorm';
 import { PaginatedResult, QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
-import { ObjectId } from 'mongodb';
+import { toObjectId } from 'src/utils/object-id';
+import { withBothLanguages } from 'src/utils/localize';
 
 @Injectable()
 export class BaseService<Repo extends ObjectLiteral> {
@@ -11,56 +12,46 @@ export class BaseService<Repo extends ObjectLiteral> {
   ) {}
 
   async create(createDto: DeepPartial<Repo>) : Promise<Repo> {
-    try {
-      const prevDoc = await this.repository.find(createDto);
-      if(prevDoc.length>0) throw new ConflictException("The Document Has Been Inserted Before");
-      return await this.repository.save(createDto);
-    } catch(error) {
-      Logger.warn(error);
+    const { id, _id, ...data } = createDto as any;
+    return (await this.repository.save(withBothLanguages(data))) as Repo;
+  }
+
+  async createUnique(createDto: DeepPartial<Repo>, keys: (keyof Repo)[]) : Promise<Repo> {
+    const where: any = {};
+    for (const key of keys) where[key] = (createDto as any)[key];
+    if (await this.repository.findOneBy(where)) {
       throw new ConflictException("The Document Has Been Inserted Before");
     }
+    return await this.create(createDto);
   }
 
   async findAll(options?: QueryOptions<Repo>) : Promise<PaginatedResult<Repo>> {
-    try {
-      return await this.queryBuilder.buildQuery(options || {});
-    } catch (error) {
-      Logger.warn(error);
-      throw new InternalServerErrorException();
-    }
+    return await this.queryBuilder.buildQuery(options || {});
   }
 
   async findOne(id: string) : Promise<Repo> {
-    try {
-      const doc = await this.repository.findOneBy({_id: new ObjectId(id)});
-      if(!doc) throw new ConflictException()
-      return doc;
-    } catch(error) {
-      Logger.warn(error);
-      throw new ConflictException('There is No Document')
-    }
+    const doc = await this.repository.findOneBy({_id: toObjectId(id)});
+    if(!doc) throw new NotFoundException('There is No Document');
+    return doc;
   }
 
   async update(id: string, updateDto: DeepPartial<Repo>) : Promise<Repo> {
-    try {
-      await this.repository.update(id,updateDto as any);
-      return await this.findOne(id);
-    } catch (error) {
-      Logger.warn(error);
-      throw new InternalServerErrorException();
+    await this.findOne(id);
+    const { id: _ignoredId, _id, ...data } = updateDto as any;
+    const changes = Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined),
+    );
+    if (Object.keys(changes).length > 0) {
+      await this.repository.updateOne({ _id: toObjectId(id) }, { $set: withBothLanguages(changes) });
     }
+    return await this.findOne(id);
   }
   
   async remove(id: string) : Promise<boolean> {
-    try {
-      await this.findOne(id);
-      if((await this.repository.findOneAndDelete({_id: new ObjectId(id)})) !== null)
-        return true;
-      throw new ConflictException()
-    }
-    catch(error) {
-      Logger.warn(error);
-      throw new ConflictException("There Is No Element")
-    }
+    await this.findOne(id);
+    const result = await this.repository.deleteOne({_id: toObjectId(id)});
+    if (result.deletedCount > 0) return true;
+    Logger.warn(`Could not remove ${id}`);
+    throw new ConflictException("There Is No Element")
   }
 }

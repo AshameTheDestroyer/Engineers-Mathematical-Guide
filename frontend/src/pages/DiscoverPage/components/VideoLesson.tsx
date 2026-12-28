@@ -18,9 +18,14 @@ import locales from "@localization/modules_page.json";
 export type VideoLessonProps = {
     lesson: LessonDTO & { type: LessonTypeEnum.video };
     enrollment: "passed" | "enrolled" | "unenrolled";
+    onComplete?: () => void;
 };
 
-export const VideoLesson: FC<VideoLessonProps> = ({ lesson, enrollment }) => {
+export const VideoLesson: FC<VideoLessonProps> = ({
+    lesson,
+    enrollment,
+    onComplete,
+}) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
 
@@ -89,6 +94,7 @@ export const VideoLesson: FC<VideoLessonProps> = ({ lesson, enrollment }) => {
                     thickness="thick"
                     variant={enrollment == "passed" ? "success" : "default"}
                     disabled={enrollment != "enrolled"}
+                    onClick={(_e) => onComplete?.()}
                     tabIndex={enrollment != "enrolled" ? 0 : -1}
                     icon={{
                         placement: "right",

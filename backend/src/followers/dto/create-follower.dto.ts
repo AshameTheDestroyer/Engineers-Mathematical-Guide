@@ -1,14 +1,13 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsString } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsMongoId, IsOptional } from "class-validator";
 
 export class CreateFollowerDto {
-    @IsNotEmpty()
-    @IsString()
-    @ApiProperty()
-    follower: string
+    @IsOptional()
+    @IsMongoId()
+    @ApiPropertyOptional()
+    follower?: string
 
-    @IsNotEmpty()
-    @IsString()
+    @IsMongoId()
     @ApiProperty()
     followee: string
 }

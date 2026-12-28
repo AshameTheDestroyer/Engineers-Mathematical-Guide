@@ -10,7 +10,7 @@ export class MathEquation {
 
     @Column()
     @ApiProperty()
-    title: string
+    title: LocalString
     
     @Column()
     @ApiProperty()

@@ -8,6 +8,9 @@ import { MathEquationSchema } from "@/schemas/MathEquationSchema";
 import { useGetMathEquations } from "@/services/MathEquations/useGetMathEquations";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
+import { useAdminControls } from "../components/AdminEditor";
+import { MathEquationResource } from "../components/AdminResources";
+
 import locales from "@localization/math_equation_dashboard_page.json";
 import { MathExpression } from "@/components/MathExpression/MathExpression";
 import { LevelTag } from "@/pages/DiscoverPage/components/LevelTag";
@@ -20,9 +23,12 @@ export const MathEquationDashboardPage: FC = () => {
 
     const mathEquationsQuery = useGetMathEquations(debouncedSearchQuery);
 
+    const admin = useAdminControls(MathEquationResource);
+
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
             <SearchHeader
+                buttons={admin.createButton}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 title={GetLocale(locales.title, language)}
@@ -30,6 +36,7 @@ export const MathEquationDashboardPage: FC = () => {
             />
 
             <Table
+                actions={admin.actions}
                 className="max-h-[calc(100dvh-15rem)] grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
                 {...mathEquationsQuery}
                 searchQuery={searchQuery}
@@ -78,6 +85,8 @@ export const MathEquationDashboardPage: FC = () => {
                     }
                 }}
             />
+
+            {admin.modal}
         </Flexbox>
     );
 };

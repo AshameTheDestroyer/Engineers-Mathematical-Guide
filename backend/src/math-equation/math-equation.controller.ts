@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
 import { MathEquationService } from './math-equation.service';
 import { CreateMathEquationDto } from './dto/create-math-equation.dto';
@@ -14,6 +15,7 @@ export class MathEquationController {
   constructor(private readonly mathEquationService: MathEquationService) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create MathEquation' })
   @ApiBody({type: CreateMathEquationDto})
   @ApiResponse({ status: 201, description: 'MathEquation Created',type:MathEquation })
@@ -46,6 +48,7 @@ export class MathEquationController {
   }
 
   @Patch(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Update MathEquation' })
   @ApiBody({type: UpdateMathEquationDto})
   @ApiResponse({ status: 201, description: 'MathEquation Updated',type:Chapter })
@@ -56,6 +59,7 @@ export class MathEquationController {
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete MathEquation' })
   @ApiParam({
     name: 'id',

@@ -1,6 +1,6 @@
 import { FC } from "react";
 import { Table } from "@/components/Table/Table";
-import { UserSchema } from "@/schemas/UserSchema";
+import { UserDTO, UserSchema } from "@/schemas/UserSchema";
 import { ZodGetKeys } from "@/functions/Zod.GetKeys";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { SearchHeader } from "@/components/SearchHeader";
@@ -10,6 +10,12 @@ import { GenderBadge } from "@/pages/ApplicationPage/components/GenderBadge";
 import { ProfileAvatar } from "@/pages/ApplicationPage/components/ProfileAvatar";
 import { DayStreakBadge } from "@/pages/ApplicationPage/components/DayStreakBadge";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
+
+import { RecentActivity } from "../components/RecentActivity";
+import { useAdminControls } from "../components/AdminEditor";
+import { UserResource } from "../components/AdminResources";
+import { useMain } from "@/contexts";
+import { FindUserID } from "@/services/Admin";
 
 import locales from "@localization/user_dashboard_page.json";
 
@@ -21,9 +27,16 @@ export const UserDashboardPage: FC = () => {
 
     const usersQuery = useGetUsers(debouncedSearchQuery);
 
+    const { myUser } = useMain();
+    const admin = useAdminControls<UserDTO>(UserResource, {
+        GetID: (user) => FindUserID(user.username),
+        canDelete: (user) => user.username != myUser?.username,
+    });
+
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
             <SearchHeader
+                buttons={admin.createButton}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 title={GetLocale(locales.title, language)}
@@ -31,7 +44,8 @@ export const UserDashboardPage: FC = () => {
             />
 
             <Table
-                className="max-h-[calc(100dvh-15rem)] grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
+                actions={admin.actions}
+                className="max-h-[calc(100dvh-32rem)] min-h-64 grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
                 {...usersQuery}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
@@ -107,6 +121,10 @@ export const UserDashboardPage: FC = () => {
                     }
                 }}
             />
+
+            <RecentActivity />
+
+            {admin.modal}
         </Flexbox>
     );
 };

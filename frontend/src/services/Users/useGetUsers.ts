@@ -1,3 +1,4 @@
+import { FetchUsers } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { UserDTO, UserSchema } from "@/schemas/UserSchema";
 import { CreateFilterFunction } from "@/functions/CreateFilterFunction";
@@ -5,8 +6,6 @@ import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import users_dummy_data from "@data/users.dummy.json";
 
 export const GET_USERS_KEY = "get-users";
 
@@ -26,8 +25,8 @@ export const useGetUsers = <
     useSchematicQuery<TUsesSuspense, UserDTO, Array<UserDTO>, TTransformFnData>(
         {
             schema: UserSchema,
-            queryFn: () =>
-                (users_dummy_data as Array<UserDTO>).filter(
+            queryFn: async () =>
+                (await FetchUsers()).filter(
                     CreateFilterFunction<UserDTO>(searchQuery, {
                         gender: (user, term) =>
                             user.gender.toLowerCase() == term,

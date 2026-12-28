@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { LoginDTO } from './dto/login.dto';
 import { JwtService } from '@nestjs/jwt';
@@ -7,8 +7,17 @@ import { ConfigService } from '@nestjs/config';
 import { SendEmailDTO } from '../mailer/dto/sendEmailDTO.dto';
 import { SignUpDTO } from './dto/signup.dto';
 import { ObjectId } from 'typeorm';
-import * as fs from 'fs'
-import * as path from 'path'
+import * as fs from 'fs';
+import * as path from 'path';
+
+const escapeHtml = (value: string) =>
+  value.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        char
+      ]!,
+  );
 
 @Injectable()
 export class AuthService {
@@ -24,7 +33,7 @@ export class AuthService {
       secret: this.configService.get<string>('JWT_SECRET'),
       expiresIn,
     };
-    return `Bearer:${await this.jwtService.signAsync(payload, options)}`;
+    return await this.jwtService.signAsync(payload, options);
   }
 
   async logIn(loginDTO: LoginDTO): Promise<{ accessToken: string }> {
@@ -40,12 +49,17 @@ export class AuthService {
     return { accessToken: await this.assignToken(payload, '7d') };
   }
 
-  async forgetPassword(email: string): Promise<{message:string}> {
-    const user = await this.userService.findOneByEmail(
-      String(email),
-      '',
-      false,
-    );
+  async forgetPassword(email: string): Promise<{ message: string }> {
+    const response = {
+      message: 'Reset Link Has Been Sent To Your Email Check It Out',
+    };
+    let user;
+    try {
+      user = await this.userService.findOneByEmail(String(email), '', false);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) return response;
+      throw error;
+    }
     const payload = { userId: user.id, resetPassword: true };
 
     // assign token
@@ -53,12 +67,15 @@ export class AuthService {
 
     // link for reset password page
     const link = `${this.configService.get<string>('FRONT_END_DOMAINE')}/reset-password/${token}`;
-    
-    const htmlTemplate = fs.readFileSync(path.join(__dirname, '../../template/reset-password.html'), 'utf8');
+
+    const htmlTemplate = fs.readFileSync(
+      path.resolve(process.cwd(), 'template', 'reset-password.html'),
+      'utf8',
+    );
 
     const personalizedHtml = htmlTemplate
-      .replace(/{userName}/g, user.username)
-      .replace(/{resetLink}/g, link)
+      .replace(/{userName}/g, () => escapeHtml(user.username))
+      .replace(/{resetLink}/g, () => link)
       .replace(/{currentYear}/g, new Date().getFullYear().toString())
       .replace(/{companyWebsite}/g, 'https://mathware.com/')
       .replace(/{privacyPolicy}/g, 'https://mathware.com/privacy')
@@ -69,11 +86,23 @@ export class AuthService {
       recipient: { name: user.username, address: user.email },
       subject: 'Reset Password',
       html: personalizedHtml,
-      link
+      link,
     };
     await this.mailService.sendEmail(sendEmailDTO);
 
-    return {message:'Reset Link Has Been Sent To Your Email Check It Out'};
+    return response;
+  }
+
+  async changePassword(
+    userId: ObjectId,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    if (!(await this.userService.checkPassword(userId, currentPassword))) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    await this.userService.updateUserPassword(userId, newPassword);
+    return { message: 'Password Successfully Updated.' };
   }
 
   async resetPassword(

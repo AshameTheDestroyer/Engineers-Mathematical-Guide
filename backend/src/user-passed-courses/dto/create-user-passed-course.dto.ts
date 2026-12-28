@@ -1,26 +1,24 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsNumber, IsString } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsMongoId, IsNumber, IsOptional, IsString, Max, Min } from "class-validator";
 
 export class CreateUserPassedCourseDto {
-    @IsNotEmpty()
-    @ApiProperty()
-    @IsString()
-    userId: string;
+    @IsOptional()
+    @ApiPropertyOptional()
+    @IsMongoId()
+    userId?: string;
 
-    @IsNotEmpty()
     @ApiProperty()
-    @IsString()
+    @IsMongoId()
     courseId: string;
     
-    @IsNotEmpty()
     @ApiProperty()
     @IsNumber()
+    @Min(0)
+    @Max(100)
     grade: number;
     
-    @IsNotEmpty()
-    @ApiProperty()
+    @IsOptional()
+    @ApiPropertyOptional()
     @IsString()
-    certificateLink: string;
-
-    gradedDate: Date = new Date();
+    certificateLink?: string;
 }

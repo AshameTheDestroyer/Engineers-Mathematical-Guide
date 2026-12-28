@@ -25,10 +25,11 @@ export const QuestionSchema = z.intersection(
                 errorMap: () => ({ message: "required" }),
             }),
             answer: z
-                .number({ required_error: "required" })
+                .number()
                 .int("integer")
                 .min(0, "minimum")
-                .max(3, "maximum"),
+                .max(3, "maximum")
+                .optional(),
         }),
         z.object({
             type: z.nativeEnum(Object.pick(QuestionTypeEnum, "select"), {
@@ -42,7 +43,6 @@ export const QuestionSchema = z.intersection(
                         .min(0, "minimum")
                         .max(3, "maximum")
                 )
-                .min(1, "minimum")
                 .max(4, "maximum"),
         }),
     ])

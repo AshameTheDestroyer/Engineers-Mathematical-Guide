@@ -15,15 +15,15 @@ import { ApplicationBar } from "@/components/ApplicationBar/ApplicationBar";
 export const DashboardPage: FC = () => {
     const { myUser } = useMain();
 
-    if (!DASHBOARD_ROUTES.base.renderingPredicate(myUser)) {
-        return <Navigate to={APPLICATION_ROUTES.base.absolute} />;
-    }
-
     useScrollRestoration();
     useDefaultRoute(
         DASHBOARD_ROUTES.base.href,
         DASHBOARD_ROUTES.base.routes["user-dashboard"].href
     );
+
+    if (!DASHBOARD_ROUTES.base.renderingPredicate(myUser)) {
+        return <Navigate to={APPLICATION_ROUTES.base.absolute} />;
+    }
 
     return (
         <Page>

@@ -35,6 +35,12 @@ const MathEquationDashboardPage = lazy(() =>
     )
 );
 
+const PagesDashboardPage = lazy(() =>
+    import("../pages/DashboardPage/pages/PagesDashboardPage").then(
+        (module) => ({ default: module.PagesDashboardPage })
+    )
+);
+
 export const DASHBOARD_ROUTES = BuildRouter({
     base: {
         href: "/dashboard",
@@ -45,6 +51,7 @@ export const DASHBOARD_ROUTES = BuildRouter({
             "course-dashboard": { href: "courses" },
             "learning-track-dashboard": { href: "learning-tracks" },
             "math-equation-dashboard": { href: "math-equations" },
+            "pages-dashboard": { href: "pages" },
         },
     },
 });
@@ -112,6 +119,17 @@ export const DashboardRoute: FC = () => {
                                 locales["math-equation-dashboard"],
                                 language
                             )}
+                        </Title>
+                    </LazyComponent>
+                }
+            />
+            <Route
+                path={DASHBOARD_ROUTES.base.routes["pages-dashboard"].href}
+                element={
+                    <LazyComponent>
+                        <PagesDashboardPage />
+                        <Title>
+                            {GetLocale(locales["pages-dashboard"], language)}
                         </Title>
                     </LazyComponent>
                 }

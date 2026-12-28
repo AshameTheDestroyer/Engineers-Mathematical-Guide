@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FC, useEffect, useState } from "react";
 import { WEBSITE_ROUTES } from "@/routes/website.routes";
 import { CredentialsForm } from "../components/CredentialsForm";
-import { LocalStorageManager } from "@/managers/LocalStorageManager";
+import { StartSession } from "@/contexts";
 import { SignupSchema, SignupStepsDTO } from "@/schemas/SignupSchema";
 import { useSchematicQueryParams } from "@/hooks/useSchematicQueryParams";
 import { useSignupMutation } from "@/services/Registration/useSignupMutation";
@@ -58,9 +58,7 @@ export const SignupPage: FC = () => {
 
         mutateAsync(validatedData)
             .then((response) => response.data.accessToken)
-            .then((token) =>
-                LocalStorageManager.Instance.SetItem("token", token)
-            )
+            .then(StartSession)
             .then(() => Navigate(WEBSITE_ROUTES.base.routes.home.absolute))
             .catch(console.error);
     }, [data]);

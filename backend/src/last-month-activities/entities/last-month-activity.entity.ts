@@ -13,4 +13,7 @@ export class LastMonthActivity {
 
   @Column()
   date: Date
+
+  @Column()
+  chapterId?: string
 }

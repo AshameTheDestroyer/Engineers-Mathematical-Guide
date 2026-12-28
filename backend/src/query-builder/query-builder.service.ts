@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
 import { MongoRepository, ObjectLiteral } from 'typeorm';
 
@@ -28,8 +29,7 @@ export class QueryBuilderService<T extends ObjectLiteral> {
     
     // ID filtering (MongoDB uses _id)
     if (options.ids && options.ids.length > 0) {
-      const objectIds : ObjectId[] = [];
-      for(const id of options.ids) objectIds.push(new ObjectId(id));
+      const objectIds : ObjectId[] = options.ids.filter(isObjectId).map((id) => new ObjectId(id));
       filter._id = { $in: objectIds };
     }
 
@@ -39,8 +39,8 @@ export class QueryBuilderService<T extends ObjectLiteral> {
       options.fields.forEach(field => {
         projection.push(field as string);
       });
-      // Always include _id
-      projection.push(`_id`);
+      // Always include id
+      projection.push(`id`);
     }
 
     // For pagination
@@ -53,7 +53,6 @@ export class QueryBuilderService<T extends ObjectLiteral> {
         select: projection,
         skip,
         take: limit,
-        relations: ['user']
       }),
       this.repository.count(filter),
     ]);

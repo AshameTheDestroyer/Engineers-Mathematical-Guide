@@ -1,3 +1,4 @@
+import { FetchLearningTracks } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { CreateFilterFunction } from "@/functions/CreateFilterFunction";
 import {
@@ -8,8 +9,6 @@ import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import learningTracks_dummy_data from "@data/learning_tracks.dummy.json";
 
 export const GET_LEARNING_TRACKS_KEY = "get-learning-tracks";
 
@@ -34,8 +33,8 @@ export const useGetLearningTracks = <
     >(
         {
             schema: LearningTrackSchema,
-            queryFn: () =>
-                learningTracks_dummy_data.filter(
+            queryFn: async () =>
+                (await FetchLearningTracks()).filter(
                     CreateFilterFunction<LearningTrackDTO>(searchQuery, {
                         title: (learningTrack, term) =>
                             learningTrack.title.toLowerCase().includes(term),

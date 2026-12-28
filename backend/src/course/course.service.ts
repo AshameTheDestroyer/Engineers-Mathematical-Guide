@@ -5,8 +5,8 @@ import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
-import { join } from 'path';
-import { existsSync, unlinkSync } from 'fs';
+import { deleteUpload } from 'src/config/multer.config';
+import { collectionOf, defined, objectIds } from 'src/utils/collections';
 
 @Injectable()
 export class CourseService extends BaseService<Course> {
@@ -18,16 +18,22 @@ export class CourseService extends BaseService<Course> {
   }
 
   private deleteFile(filePath: string): void {
-    const fullPath = join(process.cwd(),'uploads', filePath);
-    if (existsSync(fullPath)) {
-      unlinkSync(fullPath);
-    }
+    deleteUpload(filePath);
+  }
+
+  async create(createDto: DeepPartial<Course>): Promise<Course> {
+    return await super.create({
+      prerequisites: [],
+      postrequisites: [],
+      chapters: [],
+      ...defined(createDto),
+    });
   }
 
   async update(id: string, updateDto: DeepPartial<Course>): Promise<Course> {
-    if(updateDto.image) {
+    if(updateDto.image !== undefined) {
       const course = await this.findOne(id);
-      if(course.image) {
+      if(course.image && course.image !== updateDto.image) {
         this.deleteFile(course.image);
       }
     }
@@ -36,6 +42,31 @@ export class CourseService extends BaseService<Course> {
 
   async remove(id: string): Promise<boolean> {
     const course = await this.findOne(id);
+    const courseId = course.id.toHexString();
+    const collection = (name: string) => collectionOf(this.courseRepo, name);
+    const chapters = await collection('chapters').find({ courseId }).toArray();
+    await collection('lessons').deleteMany({
+      _id: { $in: objectIds(chapters.flatMap((chapter) => chapter.lessons ?? [])) },
+    });
+    const links = await collection('courses-tags').find({ courseId }).toArray();
+    await collection('tags').updateMany(
+      { _id: { $in: objectIds(links.map((link) => link.tagId)) }, counter: { $gt: 0 } },
+      { $inc: { counter: -1 } },
+    );
+    for (const name of [
+      'chapters',
+      'questions',
+      'courses-tags',
+      'course-ratings',
+      'users-enrolled-courses',
+      'users-bookmarked-courses',
+      'users-passed-courses',
+    ]) {
+      await collection(name).deleteMany({ courseId });
+    }
+    await collection('courses').updateMany({}, { $pull: { prerequisites: courseId, postrequisites: courseId } } as any);
+    await collection('learning-tracks').updateMany({}, { $pull: { courses: courseId } } as any);
+    await collection('math-equations').updateMany({}, { $pull: { relatedCourses: courseId } } as any);
     if(course.image) {
       this.deleteFile(course.image);
     }
@@ -44,6 +75,10 @@ export class CourseService extends BaseService<Course> {
 
   async increaseEnrollmentCount(courseId: string) {
     await this.courseRepo.updateOne({_id: new ObjectId(courseId)},{$inc:{enrollmentCount:1}})
+  }
+
+  async decreaseEnrollmentCount(courseId: string) {
+    await this.courseRepo.updateOne({_id: new ObjectId(courseId), enrollmentCount: {$gt: 0}},{$inc:{enrollmentCount:-1}})
   }
 
   async addRating(courseId:string, newRate: number) {

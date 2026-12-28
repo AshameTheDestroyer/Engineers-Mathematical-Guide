@@ -1,3 +1,4 @@
+import { AppImage } from "@/services/AppImage";
 import { FC, useMemo } from "react";
 import { UserDTO } from "@/schemas/UserSchema";
 import { Image } from "@/components/Image/Image";
@@ -9,8 +10,8 @@ import {
     FlippableContainerProps,
 } from "@/components/FlippableContainer/FlippableContainer";
 
-import default_avatar from "@images/default_avatar.png";
-import default_personal_image from "@images/default_personal_image.png";
+const default_avatar = AppImage("default_avatar.png");
+const default_personal_image = AppImage("default_personal_image.png");
 
 export type ProfileAvatarProps = {
     user?: UserDTO;

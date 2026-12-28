@@ -1,4 +1,7 @@
+import { AppImage } from "@/services/AppImage";
 import { useMain } from "@/contexts";
+import { useUserAction } from "@/hooks/useUserAction";
+import { ToggleFollow } from "@/services/Backend";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -9,7 +12,8 @@ import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
 import { DetailedUserDTO, RoleEnum } from "@/schemas/UserSchema";
 import { DropDownList } from "@/components/DropDownList/DropDownList";
-import { FC, Ref, useImperativeHandle, useMemo, useRef } from "react";
+import { EditProfileModal } from "./EditProfileModal";
+import { FC, Ref, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useScreenSize } from "@/components/ScreenSizeProvider/ScreenSizeProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
@@ -17,9 +21,10 @@ import star_icon from "@icons/star.svg";
 import configure_icon from "@icons/cog.svg";
 import follow_icon from "@icons/user_plus.svg";
 import unfollow_icon from "@icons/user_minus.svg";
-import default_banner from "@images/default_banner.jpg";
 
 import locales from "@localization/profile_page.json";
+
+const default_banner = AppImage("default_banner.jpg");
 
 export type ProfileBannerProps = {
     user: DetailedUserDTO;
@@ -37,7 +42,9 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
     useImperativeHandle(profilePictureRef_, () => profilePictureRef.current!);
 
     const { myUser } = useMain();
-    const doIFollow = myUser?.followers.includes(user.username);
+    const { isPending, Run } = useUserAction();
+    const doIFollow = myUser?.followees.includes(user.username);
+    const [isEditing, setIsEditing] = useState(false);
 
     const bannerHue = useMemo(
         () => (user?.username.hash() ?? 0) % 360,
@@ -49,7 +56,7 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
             <Button
                 thickness="thick"
                 variant="primary"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(_e) => setIsEditing(true)}
             >
                 <Locale>{locales.buttons["edit-profile"]}</Locale>
             </Button>
@@ -57,7 +64,11 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
             myUser != null && (
                 <Button
                     thickness="thick"
-                    onClick={(e) => e.stopPropagation()}
+                    disabled={isPending}
+                    onClick={(e) => (
+                        e.stopPropagation(),
+                        Run(() => ToggleFollow(user.username))
+                    )}
                     variant={doIFollow ? "error" : "success"}
                     icon={{
                         placement: "left",
@@ -134,6 +145,13 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
                 }}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/75 to-100%" />
+            {myUser?.username == user.username && (
+                <EditProfileModal
+                    user={myUser}
+                    isOpen={isEditing}
+                    setIsOpen={setIsEditing}
+                />
+            )}
         </figure>
     );
 };

@@ -10,7 +10,7 @@
                 "ar": "البَريدُ الإلكترونيّ"
             },
             "placeholder": {
-                "en": "example@gmail.com",
+                "en": "user@example.com",
                 "ar": "أدخلْ بَريدكَ الإلكترونيّ"
             },
             "errors": {
@@ -19,8 +19,8 @@
                     "ar": "البَريدُ الإلكترونيُّ إلزاميّ."
                 },
                 "pattern": {
-                    "en": "Email should be written as 'example@gmail.com'.",
-                    "ar": "يَجبُ على البَريدِ الإلكترونيّ أنْ يُكتَبَ كالتّالي 'example@gmail.com'."
+                    "en": "Email should be written as 'user@example.com'.",
+                    "ar": "يَجبُ على البَريدِ الإلكترونيّ أنْ يُكتَبَ كالتّالي 'user@example.com'."
                 }
             }
         },

@@ -16,6 +16,10 @@ export class Question {
   options: string[]
 
   @Column()
+  @ApiProperty({ required: false })
+  optionsAr?: string[]
+
+  @Column()
   @ApiProperty()
   answer: string[]
 

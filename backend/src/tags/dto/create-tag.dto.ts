@@ -1,11 +1,12 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsString } from "class-validator";
+import { Type } from "class-transformer";
+import { IsNotEmpty, ValidateNested } from "class-validator";
+import { LocalString } from "src/utils/local-string";
 
 export class CreateTagDto {
     @IsNotEmpty()
-    @IsString()
-    @ApiProperty()
-    title: string;
-
-    counter: number = 0;
+    @ValidateNested()
+    @Type(() => LocalString)
+    @ApiProperty({example:{"ar":"المصفوفات","en":"matrices"}})
+    title: LocalString;
 }

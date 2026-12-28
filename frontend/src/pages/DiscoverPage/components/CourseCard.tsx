@@ -1,5 +1,7 @@
 import { FC } from "react";
 import { useMain } from "@/contexts";
+import { useUserAction } from "@/hooks/useUserAction";
+import { ToggleBookmark } from "@/services/Backend";
 import { CardSummary } from "./CardSummary";
 import { Icon } from "@/components/Icon/Icon";
 import { useShadow } from "@/hooks/useShadow";
@@ -45,6 +47,7 @@ export const CourseCard: FC<CourseCardProps> = ({
     const { GetLocale, language } = useLocalization();
 
     const { myUser } = useMain();
+    const { Run } = useUserAction();
     const haveIBookmarked =
         !isSkeleton && myUser?.["bookmarked-courses"].includes(course.id);
 
@@ -109,7 +112,10 @@ export const CourseCard: FC<CourseCardProps> = ({
                                     ? remove_bookmark_icon
                                     : add_bookmark_icon,
                             }}
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={(e) => (
+                                e.stopPropagation(),
+                                Run(() => ToggleBookmark(course.id))
+                            )}
                         />
                         {course.locked && (
                             <Icon

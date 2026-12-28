@@ -156,7 +156,7 @@ export const ModuleCard: FC<ModuleCardProps> = ({
                 }
                 link={DISCOVER_ROUTES.base.routes.moduleID.MapVariables({
                     courseID,
-                    moduleID: module.id.replace(/^[^-]*-/, ""),
+                    moduleID: module.id,
                 })}
             >
                 <Locale>

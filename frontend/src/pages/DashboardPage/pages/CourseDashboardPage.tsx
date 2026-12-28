@@ -10,6 +10,10 @@ import { useGetCourses } from "@/services/Courses/useGetCourses";
 import { BooleanBadge } from "@/components/BooleanBadge/BooleanBadge";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
+import { useAdminControls } from "../components/AdminEditor";
+import { CourseResource } from "../components/AdminResources";
+import { CourseContentEditor } from "../components/CourseContentEditor";
+
 import locales from "@localization/course_dashboard_page.json";
 
 export const CourseDashboardPage: FC = () => {
@@ -20,9 +24,17 @@ export const CourseDashboardPage: FC = () => {
 
     const coursesQuery = useGetCourses(debouncedSearchQuery);
 
+    const admin = useAdminControls(CourseResource, {
+        extra: {
+            label: "content",
+            Render: (id) => <CourseContentEditor courseID={id} />,
+        },
+    });
+
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
             <SearchHeader
+                buttons={admin.createButton}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 title={GetLocale(locales.title, language)}
@@ -30,6 +42,7 @@ export const CourseDashboardPage: FC = () => {
             />
 
             <Table
+                actions={admin.actions}
                 className="max-h-[calc(100dvh-15rem)] grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
                 {...coursesQuery}
                 searchQuery={searchQuery}
@@ -102,6 +115,8 @@ export const CourseDashboardPage: FC = () => {
                     }
                 }}
             />
+
+            {admin.modal}
         </Flexbox>
     );
 };

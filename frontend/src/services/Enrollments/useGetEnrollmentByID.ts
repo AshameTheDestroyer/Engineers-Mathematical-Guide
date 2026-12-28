@@ -1,11 +1,10 @@
+import { FetchEnrollment } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { EnrollmentDTO, EnrollmentSchema } from "@/schemas/EnrollmentSchema";
 import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import enrollments_dummy_data from "@data/enrollments.dummy.json";
 
 export const GET_ENROLLMENT_BY_ID_KEY = "get-enrollment-by-id";
 
@@ -31,12 +30,7 @@ export const useGetEnrollmentByID = <
     >(
         {
             schema: EnrollmentSchema,
-            queryFn: () =>
-                enrollments_dummy_data.find(
-                    (enrollment) =>
-                        enrollment.course == courseID &&
-                        enrollment.username == username
-                ),
+            queryFn: () => FetchEnrollment(courseID, username),
             ...options,
             queryKey: [
                 GET_ENROLLMENT_BY_ID_KEY,

@@ -15,6 +15,7 @@ import { Typography } from "@/components/Typography/Typography";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useScreenSize } from "@/components/ScreenSizeProvider/ScreenSizeProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
+import { useGetLearningTrackByID } from "@/services/LearningTracks/useGetLearningTrackByID";
 
 import user_icon from "@icons/user.svg";
 import phone_icon from "@icons/phone.svg";
@@ -25,6 +26,8 @@ import progress_arrow_icon from "@icons/progress_arrow.svg";
 import graduation_cap_icon from "@icons/graduation_cap.svg";
 
 import locales from "@localization/profile_page.json";
+import countries from "@json/countries.json";
+import countries_locales from "@localization/countries.json";
 
 export type ProfileInformationProps = {
     user: DetailedUserDTO;
@@ -66,18 +69,36 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
         " " +
         GetGenderedLocale(locales.information.xp, language, user.gender);
 
+    const { data: specialization } = useGetLearningTrackByID(
+        user.specialization,
+        { enabled: user.specialization != null }
+    );
+
+    const countryName =
+        countries.find((item) => item.code.toLowerCase() == user.flag)?.name ??
+        user.country;
+    const country =
+        language == "ar"
+            ? (countries_locales[
+                  countryName
+                      .toLowerCase()
+                      .replaceAll(" ", "-") as keyof typeof countries_locales
+              ]?.ar ?? user.country)
+            : user.country;
+    const location = [user.city, country].filter(Boolean).join(" - ");
+
     const informationData = [
-        ...(user.specialization == null
+        ...(specialization == null
             ? []
             : [
                   {
                       className: "bg-primary-normal",
                       icon: graduation_cap_icon,
-                      text: user.specialization.toTitleCase("ai"),
+                      text: specialization.title,
                       onClick: () =>
                           Navigate(
                               DISCOVER_ROUTES.base.routes.learningTrackID.MapVariable(
-                                  user.specialization!
+                                  specialization.id
                               )
                           ),
                   },
@@ -94,8 +115,8 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
         },
         {
             icon: location_icon,
-            text: `${user.city} - ${user.country}`,
-            onClick: () => CopyToClipboard(`${user.city} - ${user.country}`),
+            text: location,
+            onClick: () => CopyToClipboard(location),
         },
         {
             className:
@@ -105,7 +126,7 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
             text: user["phone-number"],
             onClick: () => CopyToClipboard(user["phone-number"]),
         },
-    ];
+    ].filter((information) => information.text);
 
     return (
         <Flexbox

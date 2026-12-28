@@ -1,11 +1,14 @@
 import { Icon } from "../Icon/Icon";
-import { FC, Fragment } from "react";
+import { FC, Fragment, useEffect, useReducer } from "react";
+import { GetKnownTitle, SubscribeToTitles } from "@/services/Backend";
 import { twMerge } from "tailwind-merge";
 import { Link, useLocation } from "react-router-dom";
 import { ChildlessComponentProps } from "@/types/ComponentProps";
 import { useLocalization } from "../LocalizationProvider/LocalizationProvider";
 
 import arrow_icon from "@icons/direction_arrow.svg";
+
+import arabic_labels from "@localization/breadcrumbs.json";
 
 export type BreadcrumbsProps = ChildlessComponentProps<HTMLDivElement> & {
     length?: number;
@@ -22,7 +25,9 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
     const location = useLocation();
     const paths = location.pathname == "/" ? [] : location.pathname.split("/");
 
-    const { direction } = useLocalization();
+    const { direction, language } = useLocalization();
+    const [, Refresh] = useReducer((count: number) => count + 1, 0);
+    useEffect(() => SubscribeToTitles(Refresh), []);
 
     if (length != null && length < 2) {
         throw Error("Length cannot be less than 2.");
@@ -74,6 +79,15 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
             return direction == "ltr" ? "/" : "\\";
         }
 
+        const known = GetKnownTitle(path);
+        if (known != null) {
+            return known;
+        }
+        const labels: Record<string, string> = arabic_labels;
+        const isUsername = paths[1] == "profile" && path != "profile";
+        if (language == "ar" && !isUsername && Object.hasOwn(labels, path)) {
+            return labels[path];
+        }
         return Renders?.(path) ?? path?.toTitleCase();
     }
 

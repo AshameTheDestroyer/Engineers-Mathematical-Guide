@@ -1,9 +1,11 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
 import { QuestionService } from './question.service';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { ApiOperation, ApiBody, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { Question } from './entities/question.entity';
+import { toPublicQuestion } from './exam-grading';
 import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.service';
 
@@ -12,6 +14,7 @@ export class QuestionController {
   constructor(private readonly questionService: QuestionService) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create Question' })
   @ApiBody({type: CreateQuestionDto})
   @ApiResponse({ status: 201, description: 'Question Created',type:Question })
@@ -25,11 +28,21 @@ export class QuestionController {
   @ApiOperation({ summary: 'Find Questions' })
   @ApiResponse({ status: 200,type:[Question] })
   @UsePipes(ValidationPipe)
-  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<Question>> {
-    return await this.questionService.findAll(option as QueryOptions<Question>);
+  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<ReturnType<typeof toPublicQuestion>>> {
+    const page = await this.questionService.findAll({ ...option, fields: undefined } as QueryOptions<Question>);
+    return { ...page, data: page.data.map(toPublicQuestion) };
+  }
+
+  @Get(':id')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Find Question With Its Answer' })
+  @ApiResponse({ status: 200, type: Question })
+  async findOne(@Param('id') id: string): Promise<Question> {
+    return await this.questionService.findOne(id);
   }
 
   @Patch(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Update Question' })
   @ApiBody({type: UpdateQuestionDto})
   @ApiResponse({ status: 201, description: 'Question Updated',type:Question })
@@ -40,6 +53,7 @@ export class QuestionController {
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete Question' })
   @ApiParam({
     name: 'id',

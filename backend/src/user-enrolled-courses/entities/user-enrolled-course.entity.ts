@@ -1,6 +1,25 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, ObjectId, ObjectIdColumn } from 'typeorm';
 
+import { ExamAnswer } from 'src/question/exam-grading';
+
+export type ExamResult = {
+  grade: number;
+  XP: number;
+  passed: boolean;
+  solutions: number[][];
+};
+
+export type ExamAttempt = {
+  chapterId: string;
+  lessonNum: number;
+  finishesAt: Date;
+  finalizedAt?: Date | null;
+  answers: ExamAnswer[];
+  tab: number;
+  result?: ExamResult | null;
+};
+
 @Entity('users-enrolled-courses')
 export class UserEnrolledCourse {
   @ObjectIdColumn()
@@ -33,4 +52,11 @@ export class UserEnrolledCourse {
   @Column()
   @ApiProperty()
   lastStudied: Date
+
+  @Column()
+  @ApiProperty({ required: false })
+  grades?: Record<string, number>;
+
+  @Column({ nullable: true })
+  exam?: ExamAttempt | null;
 }

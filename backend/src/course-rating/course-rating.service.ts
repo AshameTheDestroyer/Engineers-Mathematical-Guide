@@ -5,6 +5,7 @@ import { MongoRepository } from 'typeorm';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/user/entities/user.entity';
+import { PublicUser, toPublicUser } from 'src/user/user.service';
 import { ObjectId } from 'mongodb';
 import { Course } from 'src/course/entities/course.entity';
 
@@ -19,12 +20,12 @@ export class CourseRatingService extends BaseService<CourseRating> {
     super(courseRatingRepo,courseRatingQueryBuilder)
   }
 
-  async findForCourse(courseId: string) : Promise<(CourseRating&{user:User})[]> {
+  async findForCourse(courseId: string) : Promise<(CourseRating&{user:PublicUser})[]> {
     const ratingInfo = await this.courseRatingRepo.find({where:{courseId}});
-    const result : (CourseRating&{user:User})[] = [];
+    const result : (CourseRating&{user:PublicUser})[] = [];
     for(const rating of ratingInfo) {
-      const user: User = (await this.userRepo.find({where:{_id: new ObjectId(rating.userId)},select:['id','name','image','username','surname','streak','country','email']}))[0];
-      result.push({...rating,user});
+      const user = await this.userRepo.findOneBy({_id: new ObjectId(rating.userId)});
+      if (user) result.push({...rating,user: toPublicUser(user)});
     }
     return result;
   }

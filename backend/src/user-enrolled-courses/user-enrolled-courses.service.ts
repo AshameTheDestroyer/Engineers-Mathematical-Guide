@@ -1,30 +1,253 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { UserEnrolledCourse } from './entities/user-enrolled-course.entity';
+import { ExamAttempt, UserEnrolledCourse } from './entities/user-enrolled-course.entity';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { BaseService } from 'src/base/base.service';
 import { MongoRepository } from 'typeorm';
 import { CourseService } from 'src/course/course.service';
 import { Course } from 'src/course/entities/course.entity';
+import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { Lesson } from 'src/lesson/entities/lesson.entity';
+import { Question } from 'src/question/entities/question.entity';
+import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
+import { correctOptions, gradeExam, sanitizeAnswer } from 'src/question/exam-grading';
+import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
+import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
+import { CompleteLessonDto, StartExamDto, UpdateExamDto } from './dto/progress.dto';
+
+const GRACE_MS = 15_000;
+
+type ChapterPlan = { id: string; chapter: Chapter; lessons: number; hasExam: boolean; count: number };
+
+async function findOrdered<T extends { id: ObjectId }>(
+  repo: MongoRepository<T>,
+  ids: string[] = [],
+): Promise<T[]> {
+  const valid = ids.filter(isObjectId);
+  if (valid.length === 0) return [];
+  const docs = await repo.find({ where: { _id: { $in: valid.map((id) => new ObjectId(id)) } } as any });
+  const byId = new Map(docs.map((doc) => [doc.id.toHexString(), doc]));
+  return valid.map((id) => byId.get(id)).filter((doc): doc is T => doc != null);
+}
 
 @Injectable()
 export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> {
   constructor(
     @InjectRepository(UserEnrolledCourse) private userEnrolledCourseRepo: MongoRepository<UserEnrolledCourse>,
     private readonly userEnrolledCourse: QueryBuilderService<UserEnrolledCourse>,
-    private readonly courseService: CourseService
+    private readonly courseService: CourseService,
+    @InjectRepository(Chapter) private chapterRepo: MongoRepository<Chapter>,
+    @InjectRepository(Lesson) private lessonRepo: MongoRepository<Lesson>,
+    @InjectRepository(Question) private questionRepo: MongoRepository<Question>,
+    @InjectRepository(UserPassedCourse) private passedRepo: MongoRepository<UserPassedCourse>,
+    private readonly activitiesService: LastMonthActivitiesService,
   ) {
     super(userEnrolledCourseRepo,userEnrolledCourse)
   }
 
   async findForUser(id : string) : Promise<(Partial<UserEnrolledCourse>&{course:Course}[])> {
-    const coursesInfo : UserEnrolledCourse[] = await this.userEnrolledCourseRepo.find({where:{userId:new ObjectId(id)}});
+    const coursesInfo : UserEnrolledCourse[] = await this.userEnrolledCourseRepo.find({where:{userId:String(id)}});
     const courses : (Partial<UserEnrolledCourse>&{course:Course})[] = [];
     for(const courseInfo of coursesInfo) {
       const course = await this.courseService.findOne(courseInfo.courseId) as Course;
       courses.push({...courseInfo,course});
     }
     return courses;
+  }
+
+  private async plan(courseId: string): Promise<ChapterPlan[]> {
+    const course = await this.courseService.findOne(courseId);
+    const chapters = await findOrdered(this.chapterRepo, course.chapters ?? []);
+    const lessons = await findOrdered(this.lessonRepo, chapters.flatMap((c) => c.lessons ?? []));
+    const known = new Set(lessons.map((l) => l.id.toHexString()));
+    return chapters.map((chapter) => {
+      const count = (chapter.lessons ?? []).filter((id) => known.has(id)).length;
+      const hasExam = (chapter.quizDuration ?? 0) > 0;
+      return { id: chapter.id.toHexString(), chapter, lessons: count, hasExam, count: count + (hasExam ? 1 : 0) };
+    });
+  }
+
+  private advance(enrollment: UserEnrolledCourse, plan: ChapterPlan[]) {
+    let chapterNum = enrollment.chapterNum ?? 1;
+    let lessonNum = (enrollment.lessonNum ?? 1) + 1;
+    while (plan[chapterNum - 1] && lessonNum > plan[chapterNum - 1].count) {
+      chapterNum += 1;
+      lessonNum = 1;
+    }
+    const total = plan.reduce((sum, c) => sum + c.count, 0);
+    const finished = plan.slice(0, chapterNum - 1).reduce((sum, c) => sum + c.count, 0) + lessonNum - 1;
+    const next = plan[chapterNum - 1];
+    return {
+      chapterNum,
+      lessonNum,
+      canDoExam: next != null && next.hasExam && lessonNum === next.count,
+      progress: total > 0 ? Math.round((finished / total) * 100) : 0,
+      lastStudied: new Date(),
+    };
+  }
+
+  private async recordPassedCourse(enrollment: UserEnrolledCourse, grades: Record<string, number>) {
+    const { userId, courseId } = enrollment;
+    const values = Object.values(grades);
+    const grade = values.length
+      ? Number((values.reduce((a, b) => a + b, 0) / values.length).toFixed(2))
+      : 100;
+    if (await this.passedRepo.findOneBy({ userId, courseId })) return;
+    await this.passedRepo.save({ userId, courseId, grade, gradedDate: new Date(), certificateLink: '' });
+  }
+
+  async completeLesson(enrollment: UserEnrolledCourse, dto: CompleteLessonDto) {
+    const plan = await this.plan(enrollment.courseId);
+    const current = plan[(enrollment.chapterNum ?? 1) - 1];
+    const lessonNum = enrollment.lessonNum ?? 1;
+    if (current?.id !== dto.chapterId || lessonNum !== dto.lessonNum) {
+      throw new ConflictException('This is not the current lesson');
+    }
+    if (lessonNum > current.lessons) {
+      throw new ForbiddenException('Pass the exam to complete this chapter');
+    }
+    const changes = this.advance(enrollment, plan);
+    const result = await this.userEnrolledCourseRepo.updateOne(
+      { _id: enrollment.id, chapterNum: enrollment.chapterNum, lessonNum: enrollment.lessonNum },
+      { $set: changes },
+    );
+    if (result.modifiedCount === 0) throw new ConflictException('Progress has already changed');
+    if (changes.chapterNum > plan.length) {
+      await this.recordPassedCourse(enrollment, enrollment.grades ?? {});
+    }
+    return await this.findOne(enrollment.id.toHexString());
+  }
+
+  private async findExamEnrollment(userId: string) {
+    return await this.userEnrolledCourseRepo.findOneBy({ userId, exam: { $ne: null } } as any);
+  }
+
+  private view(enrollment: UserEnrolledCourse, exam: ExamAttempt) {
+    const result = exam.result && !exam.result.passed ? { ...exam.result, solutions: [] } : exam.result;
+    return { courseId: enrollment.courseId, ...exam, result };
+  }
+
+  async findExam(userId: string) {
+    const enrollment = await this.findExamEnrollment(userId);
+    return { exam: enrollment?.exam ? this.view(enrollment, enrollment.exam) : null };
+  }
+
+  async startExam(userId: string, dto: StartExamDto) {
+    const existing = await this.findExamEnrollment(userId);
+    if (existing?.exam) {
+      if (existing.exam.chapterId === dto.chapterId) return this.view(existing, existing.exam);
+      throw new ConflictException('Another exam is in progress');
+    }
+    const enrollment = await this.userEnrolledCourseRepo.findOneBy({ userId, courseId: dto.courseId });
+    if (!enrollment) throw new ForbiddenException('Enroll in this course first');
+    const plan = await this.plan(enrollment.courseId);
+    const current = plan[(enrollment.chapterNum ?? 1) - 1];
+    if (current?.id !== dto.chapterId || !current.hasExam || (enrollment.lessonNum ?? 1) !== current.count) {
+      throw new ForbiddenException('Finish the chapter lessons before taking this exam');
+    }
+    const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
+    const exam: ExamAttempt = {
+      chapterId: current.id,
+      lessonNum: current.count,
+      finishesAt: new Date(Date.now() + current.chapter.quizDuration * 60_000),
+      finalizedAt: null,
+      answers: questions.map((q) => sanitizeAnswer(null, correctOptions(q).length > 1)),
+      tab: 0,
+      result: null,
+    };
+    await this.userEnrolledCourseRepo.updateOne({ _id: enrollment.id }, { $set: { exam } });
+    return this.view(enrollment, exam);
+  }
+
+  private async requireExam(userId: string) {
+    const enrollment = await this.findExamEnrollment(userId);
+    if (!enrollment?.exam) throw new NotFoundException('No exam is in progress');
+    return { enrollment, exam: enrollment.exam };
+  }
+
+  private async questionsFor(chapterId: string) {
+    const chapter = await this.chapterRepo.findOneBy({ _id: new ObjectId(chapterId) });
+    if (!chapter) throw new NotFoundException('There is No Document');
+    return await findOrdered(this.questionRepo, chapter.quizQuestions ?? []);
+  }
+
+  async updateExam(userId: string, dto: UpdateExamDto) {
+    const { enrollment, exam } = await this.requireExam(userId);
+    const changes: Record<string, unknown> = {};
+    if (dto.tab !== undefined) changes['exam.tab'] = Math.min(dto.tab, Math.max(0, exam.answers.length - 1));
+    const isOpen = !exam.finalizedAt && !exam.result;
+    if (isOpen && (dto.answers !== undefined || dto.finalized)) {
+      if (Date.now() > new Date(exam.finishesAt).getTime() + GRACE_MS) {
+        throw new ForbiddenException('The exam time is over');
+      }
+      if (dto.answers !== undefined) {
+        const questions = await this.questionsFor(exam.chapterId);
+        changes['exam.answers'] = questions.map((q, i) =>
+          sanitizeAnswer(dto.answers![i], correctOptions(q).length > 1),
+        );
+      }
+      if (dto.finalized) changes['exam.finalizedAt'] = new Date();
+    }
+    if (Object.keys(changes).length > 0) {
+      const filter: any = { _id: enrollment.id, 'exam.chapterId': exam.chapterId };
+      if (isOpen) filter['exam.finalizedAt'] = null;
+      await this.userEnrolledCourseRepo.updateOne(filter, { $set: changes });
+    }
+    const updated = await this.requireExam(userId);
+    return this.view(updated.enrollment, updated.exam);
+  }
+
+  async submitExam(userId: string) {
+    const { enrollment, exam } = await this.requireExam(userId);
+    if (exam.result) return this.view(enrollment, exam);
+    if (!exam.finalizedAt) throw new ConflictException('Finish the exam first');
+
+    const plan = await this.plan(enrollment.courseId);
+    const current = plan[(enrollment.chapterNum ?? 1) - 1];
+    if (current?.id !== exam.chapterId) throw new ConflictException('Progress has already changed');
+
+    const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
+    const graded = gradeExam(questions, exam.answers);
+    const result = { ...graded, solutions: graded.passed ? questions.map(correctOptions) : [] };
+    const changes: Record<string, unknown> = { 'exam.result': result };
+    let grades = enrollment.grades ?? {};
+    let finishedCourse = false;
+    if (result.passed) {
+      grades = { ...grades, [exam.chapterId]: result.grade };
+      const next = this.advance(enrollment, plan);
+      Object.assign(changes, next, { grades });
+      finishedCourse = next.chapterNum > plan.length;
+    }
+    const update = await this.userEnrolledCourseRepo.updateOne(
+      { _id: enrollment.id, 'exam.chapterId': exam.chapterId, 'exam.result': null } as any,
+      { $set: changes },
+    );
+    if (update.modifiedCount === 0) {
+      const latest = await this.requireExam(userId);
+      return this.view(latest.enrollment, latest.exam);
+    }
+    if (result.passed) {
+      const earned = await this.activitiesService.award(userId, exam.chapterId, result.XP);
+      if (earned !== result.XP) {
+        result.XP = earned;
+        await this.userEnrolledCourseRepo.updateOne(
+          { _id: enrollment.id, 'exam.chapterId': exam.chapterId } as any,
+          { $set: { 'exam.result.XP': earned } },
+        );
+      }
+    }
+    if (finishedCourse) await this.recordPassedCourse(enrollment, grades);
+    return this.view(enrollment, { ...exam, result });
+  }
+
+  async endExam(userId: string) {
+    await this.userEnrolledCourseRepo.updateMany({ userId }, { $set: { exam: null } });
+    return true;
   }
 }

@@ -28,6 +28,11 @@ const ForgotPasswordPage = lazy(() =>
         (module) => ({ default: module.ForgotPasswordPage })
     )
 );
+const ResetPasswordPage = lazy(() =>
+    import("../pages/RegistrationPage/pages/ResetPasswordPage").then(
+        (module) => ({ default: module.ResetPasswordPage })
+    )
+);
 const TermsAndConditionsPage = lazy(() =>
     import("../pages/RegistrationPage/pages/TermsAndConditionsPage").then(
         (module) => ({ default: module.TermsAndConditionsPage })
@@ -99,6 +104,33 @@ export const RegistrationRoute: FC = () => {
                                 locales["terms-and-conditions"],
                                 language
                             )}
+                        </Title>
+                    </LazyComponent>
+                }
+            />
+        </Route>
+    );
+};
+
+export const ResetPasswordRoute: FC = () => {
+    const { language, GetLocale } = useLocalization();
+
+    return (
+        <Route
+            path="reset-password"
+            element={
+                <LazyPage>
+                    <RegistrationPage />
+                </LazyPage>
+            }
+        >
+            <Route
+                path=":token"
+                element={
+                    <LazyComponent>
+                        <ResetPasswordPage />
+                        <Title>
+                            {GetLocale(locales["forgot-password"], language)}
                         </Title>
                     </LazyComponent>
                 }

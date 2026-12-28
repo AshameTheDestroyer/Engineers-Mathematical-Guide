@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator";
+import { IsArray, IsOptional, ValidateNested } from "class-validator";
 import { LocalString } from "src/utils/local-string";
 
 export class CreateCourseDto {
@@ -27,24 +27,37 @@ export class CreateCourseDto {
         return value;
     })
     description: LocalString
+
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => LocalString)
+    @ApiProperty({ required: false, example:{"ar":"مرحبا","en":"Hello"}})
+    @Transform(({ value }) => {
+        if(typeof value=='string') {
+            value = JSON.parse(value);
+            value = new LocalString(value.en,value.ar);
+        }
+        return value;
+    })
+    detailedDescription?: LocalString;
     
     @IsArray()
     @IsOptional()
     @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
-    @Transform(({ value }) => {return new Array(value);})
+    @Transform(({ value }) => (value == null ? value : [value].flat()))
     prerequisites: string[]
     
     @IsArray()
     @IsOptional()
     @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
-    @Transform(({ value }) => {return new Array(value);})
+    @Transform(({ value }) => (value == null ? value : [value].flat()))
     postrequisites: string[]
     
     @IsArray()
-    @IsNotEmpty()
-    @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
-    @Transform(({ value }) => {return new Array(value);})
-    chapters: string[]
+    @IsOptional()
+    @ApiProperty({required:false, example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
+    @Transform(({ value }) => (value == null ? value : [value].flat()))
+    chapters?: string[]
 
     @IsOptional()
     @ApiProperty({ 
@@ -55,13 +68,4 @@ export class CreateCourseDto {
     })
     image: any;
 
-    ratingsSum: number = 0
-
-    ratingsCount: number = 0
-
-    ratingsTotalNumber: number = 0
-
-    enrollmentCount: number = 0
-
-    averageRate: number = 0
 }

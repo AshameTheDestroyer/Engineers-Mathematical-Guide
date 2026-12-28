@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ZodIntersectMany } from "@/functions/Zod.IntersectMany";
-import { SignupCredentialsSchema, SignupStepSchemas } from "./SignupSchema";
+import { GenderEnum } from "./SignupSchema";
 
 export enum RoleEnum {
     user = "user",
@@ -10,8 +10,17 @@ export enum RoleEnum {
 export type Role = ExtractEnumValue<RoleEnum>;
 
 export const UserSchema = ZodIntersectMany(
-    SignupStepSchemas["personal-information"],
-    SignupCredentialsSchema.pick({ email: true }),
+    z.object({
+        username: z.string({ required_error: "required" }),
+        name: z.string({ required_error: "required" }),
+        surname: z.string().optional(),
+        gender: z.nativeEnum(GenderEnum, {
+            errorMap: () => ({ message: "required" }),
+        }),
+        country: z.string({ required_error: "required" }),
+        "phone-number": z.string({ required_error: "required" }),
+        email: z.string({ required_error: "required" }),
+    }),
     z.object({
         flag: z.string(),
         avatar: z.string().optional(),

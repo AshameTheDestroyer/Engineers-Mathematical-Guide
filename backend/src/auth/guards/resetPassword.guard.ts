@@ -6,11 +6,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { Request } from 'express';
 import { AuthRequest } from 'src/utils/types';
-import { ObjectId } from 'typeorm';
+import { isObjectId } from 'src/utils/object-id';
+import { ObjectId } from 'mongodb';
 
-export type jwtPayload = { userId: string; resetPassword: string };
+export type jwtPayload = { userId: string; resetPassword: boolean };
 
 @Injectable()
 export class ResetPasswordGuard implements CanActivate {
@@ -22,7 +22,7 @@ export class ResetPasswordGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request: AuthRequest = context.switchToHttp().getRequest();
 
-    const token = this.extractTokenFromHeader(request);
+    const token = request.params.token;
     if (!token) {
       throw new UnauthorizedException();
     }
@@ -31,7 +31,9 @@ export class ResetPasswordGuard implements CanActivate {
         secret: this.configService.get<string>('JWT_SECRET'),
       });
 
-      if (!payload.resetPassword) throw new UnauthorizedException();
+      if (payload.resetPassword !== true || !isObjectId(payload.userId)) {
+        throw new UnauthorizedException();
+      }
 
       // We're assigning the payload to the request object here
       request.userId = new ObjectId(payload.userId);
@@ -39,10 +41,5 @@ export class ResetPasswordGuard implements CanActivate {
       throw new UnauthorizedException();
     }
     return true;
-  }
-
-  private extractTokenFromHeader(request: Request): string | undefined {
-    const [type, token] = request.params.token?.split(':') ?? [];
-    return type === 'Bearer' ? token : undefined;
   }
 }

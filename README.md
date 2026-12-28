@@ -13,6 +13,46 @@ Mathematics is the backbone of engineering, and Mathware is here to ensure you h
 
 🌟 Because Mathematics is the Language of Innovation. 🌟
 
+### Running locally
+
+Start a local MongoDB server on `127.0.0.1:27017` and a local MinIO server, then run the backend and the frontend.
+
+#### MinIO image storage
+
+Mathware stores and serves its images from a local MinIO server. Download the `minio` binary for your system from the [MinIO releases](https://github.com/minio/minio/releases/tag/RELEASE.2025-09-07T16-13-09Z), or build it with Go:
+
+```bash
+go install github.com/minio/minio@RELEASE.2025-09-07T16-13-09Z
+```
+
+Then start the server:
+
+```bash
+MINIO_ROOT_USER=mathware MINIO_ROOT_PASSWORD=mathware-minio \
+  minio server ./minio-data --address 127.0.0.1:9000 --console-address 127.0.0.1:9001
+```
+
+The `MINIO_*` values in `backend/.env` must match these credentials. `npm run seed` creates the `mathware-images` bucket and uploads the images from `frontend/public/images`. The MinIO console is at http://127.0.0.1:9001.
+
+#### Backend and frontend
+
+```bash
+# Backend (http://localhost:5000, API docs at /api)
+cd backend
+npm install
+cp .env.example .env   # set JWT_SECRET to a long random string
+npm run seed           # loads frontend/public/data into MongoDB and images into MinIO
+npm run start:dev
+
+# Frontend (http://localhost:5173/Engineers-Mathematical-Guide/)
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Seeded accounts use the addresses `user1@example.com` and up, with the password from `SEED_PASSWORD`. `user1@example.com` is the admin account. While `MAIL_HOST` is empty, password-reset links are printed in the backend log.
+
 <hr />
 
 # 📚 دَلِيلُ المُهَنْدِسِينَ فِي الرِّيَاضِيَّات - Mathware

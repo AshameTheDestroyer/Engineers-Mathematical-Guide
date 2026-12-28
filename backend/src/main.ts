@@ -1,24 +1,27 @@
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { setUpSwagger } from './utils/swagger';
 import { ValidationPipe } from '@nestjs/common';
-import express from 'express';
-import { join } from 'path';
+import { LANGUAGE_HEADER, LocalizeInterceptor } from './utils/localize';
 
 async function bootstrap() {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET must be set in backend/.env');
+  }
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
-    cors: true,
     bodyParser: true,
   });
+  const frontend = process.env.FRONT_END_DOMAINE;
   app.enableCors({
-    origin: '*',
-    methods: '*',
-    allowedHeaders: '*',
-    credentials: true,
+    origin: frontend ? new URL(frontend).origin : 'http://localhost:5173',
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', LANGUAGE_HEADER],
   });
   setUpSwagger(app);
-  app.useGlobalPipes(new ValidationPipe({ transform: true }));
-  await app.listen(Number(process.env.PORT));
+  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  app.useGlobalInterceptors(new LocalizeInterceptor());
+  await app.listen(Number(process.env.PORT || 5000));
 }
 void bootstrap();

@@ -9,6 +9,9 @@ import { LearningTrackSchema } from "@/schemas/LearningTrackSchema";
 import { useGetLearningTracks } from "@/services/LearningTracks/useGetLearningTracks";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
+import { useAdminControls } from "../components/AdminEditor";
+import { LearningTrackResource } from "../components/AdminResources";
+
 import locales from "@localization/learning_track_dashboard_page.json";
 
 export const LearningTrackDashboardPage: FC = () => {
@@ -19,9 +22,12 @@ export const LearningTrackDashboardPage: FC = () => {
 
     const learningTracksQuery = useGetLearningTracks(debouncedSearchQuery);
 
+    const admin = useAdminControls(LearningTrackResource);
+
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
             <SearchHeader
+                buttons={admin.createButton}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 title={GetLocale(locales.title, language)}
@@ -29,6 +35,7 @@ export const LearningTrackDashboardPage: FC = () => {
             />
 
             <Table
+                actions={admin.actions}
                 className="max-h-[calc(100dvh-15rem)] grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
                 {...learningTracksQuery}
                 searchQuery={searchQuery}
@@ -101,6 +108,8 @@ export const LearningTrackDashboardPage: FC = () => {
                     }
                 }}
             />
+
+            {admin.modal}
         </Flexbox>
     );
 };

@@ -20,6 +20,8 @@ import {
     useEffect,
 } from "react";
 
+import arabic_headers from "@localization/table_headers.json";
+
 export type TableProps<T extends Record<string, any>> = QueryProps<
     Array<T> | undefined
 > & {
@@ -42,6 +44,10 @@ export type TableProps<T extends Record<string, any>> = QueryProps<
         button: string;
         paragraph: string;
     };
+    actions?: {
+        title: string;
+        Render: (datum: T) => PropsWithChildren["children"];
+    };
     CellRenders?: (
         cell: {
             [K in keyof T]: {
@@ -57,6 +63,7 @@ export const Table = <T extends Record<string, any>>({
     id,
     ref,
     data,
+    actions,
     refetch,
     isError,
     isLoading,
@@ -71,16 +78,20 @@ export const Table = <T extends Record<string, any>>({
     loadingTypography,
 }: TableProps<T>): ReturnType<FC<TableProps<T>>> => {
     const INDEX_KEY = "$i$";
+    const ACTIONS_KEY = "$actions$";
 
-    const { direction } = useLocalization();
+    const { direction, language } = useLocalization();
+    const headers: Record<string, string> = arabic_headers;
     const { isDarkThemed } = useThemeMode();
 
     const keys = useMemo(
         () =>
-            [INDEX_KEY]
+            [INDEX_KEY, ...(actions ? [ACTIONS_KEY] : [])]
                 .concat(_keys ?? Object.keys(data?.[0] ?? {}))
                 .prioritize(
-                    [INDEX_KEY].concat(prioritizedKeys as Array<string>) ?? []
+                    [INDEX_KEY, ACTIONS_KEY].concat(
+                        prioritizedKeys as Array<string>
+                    ) ?? []
                 ),
         [_keys, data]
     );
@@ -161,7 +172,13 @@ export const Table = <T extends Record<string, any>>({
                     )}
                     type="heading"
                 >
-                    {key == INDEX_KEY ? "" : key.toTitleCase("id")}
+                    {key == INDEX_KEY
+                        ? ""
+                        : key == ACTIONS_KEY
+                          ? actions?.title
+                          : language == "ar" && Object.hasOwn(headers, key)
+                            ? headers[key]
+                            : key.toTitleCase("id")}
                 </Table.Cell>
             ))}
             {data.map((datum, i) =>
@@ -193,50 +210,57 @@ export const Table = <T extends Record<string, any>>({
                         )}
                         type="cell"
                     >
-                        {CellRenders?.({ key, value: datum[key] }, datum) ??
-                            (() => {
-                                if (key == INDEX_KEY) {
-                                    return i + 1;
-                                }
+                        {key == ACTIONS_KEY
+                            ? actions?.Render(datum)
+                            : (CellRenders?.(
+                                  { key, value: datum[key] },
+                                  datum
+                              ) ??
+                              (() => {
+                                  if (key == INDEX_KEY) {
+                                      return i + 1;
+                                  }
 
-                                switch (typeof datum[key]) {
-                                    case "boolean":
-                                        return datum[key] ? "True" : "False";
-                                    case "object":
-                                        if (Array.isArray(datum[key])) {
-                                            return datum[key].join(", ") + ".";
-                                        }
-                                        return JSON.stringify(datum[key]);
-                                    case "string":
-                                        if (
-                                            [
-                                                ".png",
-                                                ".jpg",
-                                                ".wbp",
-                                                ".bmp",
-                                                ".jpeg",
-                                                ".tiff",
-                                            ].some((extension) =>
-                                                datum[key].endsWith(extension)
-                                            )
-                                        ) {
-                                            return (
-                                                <>
-                                                    <Image
-                                                        className="-z-1 absolute inset-0 rounded-[inherit] [&>img]:h-full [&>img]:w-full [&>img]:object-cover"
-                                                        source={datum[key]}
-                                                        alternative="Data image."
-                                                    />
-                                                    <div className="min-h-[64px] min-w-[128px]" />
-                                                </>
-                                            );
-                                        }
-                                        return datum[key];
-                                    default:
-                                        return datum[key];
-                                }
-                            })() ??
-                            "None"}
+                                  switch (typeof datum[key]) {
+                                      case "boolean":
+                                          return datum[key] ? "True" : "False";
+                                      case "object":
+                                          if (Array.isArray(datum[key])) {
+                                              return (
+                                                  datum[key].join(", ") + "."
+                                              );
+                                          }
+                                          return JSON.stringify(datum[key]);
+                                      case "string":
+                                          if (
+                                              [
+                                                  ".png",
+                                                  ".jpg",
+                                                  ".wbp",
+                                                  ".bmp",
+                                                  ".jpeg",
+                                                  ".tiff",
+                                              ].some((extension) =>
+                                                  datum[key].endsWith(extension)
+                                              )
+                                          ) {
+                                              return (
+                                                  <>
+                                                      <Image
+                                                          className="-z-1 absolute inset-0 rounded-[inherit] [&>img]:h-full [&>img]:w-full [&>img]:object-cover"
+                                                          source={datum[key]}
+                                                          alternative="Data image."
+                                                      />
+                                                      <div className="min-h-[64px] min-w-[128px]" />
+                                                  </>
+                                              );
+                                          }
+                                          return datum[key];
+                                      default:
+                                          return datum[key];
+                                  }
+                              })() ??
+                              "None")}
                     </Table.Cell>
                 ))
             )}

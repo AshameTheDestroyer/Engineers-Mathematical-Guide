@@ -1,3 +1,4 @@
+import { FetchLessonContent } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { MarkdownDTO, MarkdownSchema } from "@/schemas/MarkdownSchema";
 import {
@@ -23,14 +24,7 @@ export const useGetMarkdownByID = <
     useSchematicQuery<TUsesSuspense, any, Array<MarkdownDTO>, TTransformFnData>(
         {
             schema: MarkdownSchema,
-            queryFn: async () => {
-                const response = await fetch(`data/lessons/reading/${id}.json`);
-                try {
-                    return await response.json();
-                } catch {
-                    return [];
-                }
-            },
+            queryFn: () => FetchLessonContent(id),
             parseFn: (data, schema) =>
                 data?.map((datum) => schema.parse(datum)) ?? [],
             ...options,

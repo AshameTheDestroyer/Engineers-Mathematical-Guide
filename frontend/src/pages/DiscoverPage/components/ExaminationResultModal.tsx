@@ -1,6 +1,7 @@
-import { useMain } from "@/contexts";
+import { RefreshUserData, useMain } from "@/contexts";
+import { Examination } from "@/services/Backend";
 import { createPortal } from "react-dom";
-import { FC, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon/Icon";
 import { twJoin, twMerge } from "tailwind-merge";
 import { Modal } from "@/components/Modal/Modal";
@@ -15,7 +16,6 @@ import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import Fireworks from "react-canvas-confetti/dist/presets/fireworks";
 import { useGetLessonByID } from "@/services/Lessons/useGetLessonByID";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
-import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useExamination } from "@/components/ExaminationProvider/ExaminationProvider";
 
@@ -39,8 +39,13 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
     const { myUser } = useMain();
     const { isDarkThemed } = useThemeMode();
     const { isOnline } = useNetworkStatus();
-    const { examinationInformation, TerminateExamination, CheckMyAnswers } =
-        useExamination();
+    const {
+        examinationInformation,
+        TerminateExamination,
+        CheckMyAnswers,
+        SubmitExamination,
+    } = useExamination();
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const { data: examination } = useGetLessonByID(
         examinationInformation?.courseID,
@@ -59,6 +64,12 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         grade: string;
         points: string;
     }>();
+
+    useEffect(() => {
+        if (examinationInformation == null) {
+            setResults(undefined);
+        }
+    }, [examinationInformation == null]);
 
     const rankInformation = useMemo(() => {
         if (results == null) {
@@ -139,67 +150,6 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         return `${clampedMinutes.toString().padStart(2, "0")}:00`;
     }
 
-    function CalculatePoints(
-        questions: Array<QuestionDTO>,
-        chosenAnswers: Array<number | Array<number>>
-    ) {
-        const { totalPointsPossible, totalPointsGained } = questions.reduce(
-            (accumulator, question, i) => {
-                const points = question.points;
-
-                const answers = (() => {
-                    switch (examination.questions[i].type) {
-                        case QuestionTypeEnum.choose:
-                            return [examination.questions[i].answer];
-                        case QuestionTypeEnum.select:
-                            return examination.questions[i].answers;
-                    }
-                })();
-
-                const chosenAnswer = Array.isArray(chosenAnswers[i])
-                    ? chosenAnswers[i]
-                    : [chosenAnswers[i]];
-
-                const correctSelected = chosenAnswer.filter((chosenAnswer) =>
-                    answers.includes(chosenAnswer)
-                ).length;
-                const incorrectSelected = chosenAnswer.filter(
-                    (chosenAnswer) => !answers.includes(chosenAnswer)
-                ).length;
-
-                const scoreRatio = Math.max(
-                    0,
-                    (correctSelected - incorrectSelected) /
-                        (answers.length || 1)
-                );
-                const pointsGained = points * scoreRatio;
-
-                return {
-                    totalPointsPossible:
-                        accumulator.totalPointsPossible + points,
-                    totalPointsGained:
-                        accumulator.totalPointsGained + pointsGained,
-                };
-            },
-            { totalPointsPossible: 0, totalPointsGained: 0 }
-        );
-
-        const points = Number(totalPointsGained.toFixed(2));
-        return { points, totalPointsPossible, totalPointsGained };
-    }
-
-    function CalculateGrade(
-        totalPointsGained: number,
-        totalPointsPossible: number
-    ) {
-        const percentage =
-            totalPointsPossible > 0
-                ? (totalPointsGained / totalPointsPossible) * 100
-                : 100;
-
-        return Number(percentage.toFixed(2));
-    }
-
     function CalculateRank(grade: number): Rank {
         return (
             [
@@ -212,9 +162,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         ).find((level) => grade < level.limit)!.rank;
     }
 
-    function CalculateResults(
-        examination_: typeof examinationInformation & {}
-    ): typeof results & {} {
+    function ToResults(examination_: Examination): typeof results & {} {
         const finishesAt = new Date(examination_["finishes-at"]);
         const startedAt = new Date(
             finishesAt.getTime() - examination.time * 60 * 1000
@@ -226,20 +174,13 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
             examination.time
         );
 
-        const { points, totalPointsPossible, totalPointsGained } =
-            CalculatePoints(
-                examination.questions,
-                examination_["chosen-answers"] as Array<number | Array<number>>
-            );
-
-        const grade = CalculateGrade(totalPointsGained, totalPointsPossible);
-        const rank = CalculateRank(grade);
+        const { grade, XP } = examination_.result!;
 
         return {
             time,
-            rank,
+            rank: CalculateRank(grade),
             grade: `${grade}%`,
-            points: `${Math.ceil(points)} XP`,
+            points: `${XP} XP`,
         };
     }
 
@@ -272,9 +213,17 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                 </Locale>
                 <Button
                     className="w-full"
-                    onClick={(_e) =>
-                        setResults(CalculateResults(examinationInformation!))
-                    }
+                    disabled={isSubmitting}
+                    onClick={(_e) => {
+                        setIsSubmitting(true);
+                        SubmitExamination()
+                            .then((graded) => {
+                                setResults(ToResults(graded));
+                                return RefreshUserData();
+                            })
+                            .catch(console.error)
+                            .finally(() => setIsSubmitting(false));
+                    }}
                 >
                     <Locale>
                         {
@@ -383,7 +332,11 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                     </div>
                     <ButtonBox className="w-full">
                         <Button
-                            className="flex-[0.4]"
+                            className={
+                                examinationInformation?.result?.passed
+                                    ? "flex-[0.4]"
+                                    : "flex-1"
+                            }
                             onClick={(_e) => TerminateExamination()}
                         >
                             <Locale>
@@ -394,19 +347,21 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                                 }
                             </Locale>
                         </Button>
-                        <Button
-                            className="flex-1"
-                            variant="primary"
-                            onClick={(_e) => CheckMyAnswers()}
-                        >
-                            <Locale>
-                                {
-                                    locales.lessons.examination.modals[
-                                        "result-display"
-                                    ].buttons["check-my-answers"]
-                                }
-                            </Locale>
-                        </Button>
+                        {examinationInformation?.result?.passed && (
+                            <Button
+                                className="flex-1"
+                                variant="primary"
+                                onClick={(_e) => CheckMyAnswers()}
+                            >
+                                <Locale>
+                                    {
+                                        locales.lessons.examination.modals[
+                                            "result-display"
+                                        ].buttons["check-my-answers"]
+                                    }
+                                </Locale>
+                            </Button>
+                        )}
                     </ButtonBox>
                 </Flexbox>
             </>

@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
-import { IsArray, IsNotEmpty, IsNumber, IsString, ValidateNested } from "class-validator"
+import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { LocalString } from "src/utils/local-string"
 
 export class CreateQuestionDto {
@@ -13,6 +13,12 @@ export class CreateQuestionDto {
     @IsArray()
     @ApiProperty()
     options: string[]
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    @ApiProperty({ required: false })
+    optionsAr?: string[]
     
     @IsNotEmpty()
     @IsArray()
