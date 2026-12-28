@@ -18,6 +18,9 @@ import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { isObjectId, toObjectId } from 'src/utils/object-id';
 import { UserRole } from 'src/utils/types';
+import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
+import { UserBookmarkedCourse } from 'src/user-bookmarked-courses/entities/user-bookmarked-course.entity';
+import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 
 export type SafeUser = Omit<User, 'password' | 'salt' | 'validatePassword'>;
 export type PublicUser = Omit<SafeUser, 'email' | 'phoneNumber'>;
@@ -34,7 +37,32 @@ export function toPublicUser(user: User | SafeUser): PublicUser {
 
 @Injectable()
 export class UserService {
-  constructor(@InjectRepository(User) private userRepo: MongoRepository<User>) {}
+  constructor(
+    @InjectRepository(User) private userRepo: MongoRepository<User>,
+    @InjectRepository(UserEnrolledCourse)
+    private enrolledRepo: MongoRepository<UserEnrolledCourse>,
+    @InjectRepository(UserBookmarkedCourse)
+    private bookmarkedRepo: MongoRepository<UserBookmarkedCourse>,
+    @InjectRepository(UserPassedCourse)
+    private passedRepo: MongoRepository<UserPassedCourse>,
+  ) {}
+
+  /** Course ids only, so a user's progress stays private. */
+  async findPublicCourses(idOrUsername: string) {
+    const user = await this.findOneByIdOrUsername(idOrUsername);
+    const where = { userId: user.id.toHexString() };
+    const [enrolled, bookmarked, passed] = await Promise.all([
+      this.enrolledRepo.find({ where }),
+      this.bookmarkedRepo.find({ where }),
+      this.passedRepo.find({ where }),
+    ]);
+    const ids = (items: { courseId: string }[]) => items.map((i) => i.courseId);
+    return {
+      enrolled: ids(enrolled),
+      bookmarked: ids(bookmarked),
+      passed: ids(passed),
+    };
+  }
 
   private async findEntity(userId: ObjectId | string): Promise<User> {
     const user = await this.userRepo.findOneBy({ _id: toObjectId(userId) });

@@ -568,18 +568,36 @@ const GetBookmarks = (id: string) =>
 const GetPassedCourses = (id: string) =>
     Get<Array<BackendPassedCourse>>(`/user-passed-courses/user/${id}`);
 
+type CourseLists = {
+    enrolled: Array<string>;
+    bookmarked: Array<string>;
+    passed: Array<string>;
+};
+
+async function GetMyCourseLists(id: string): Promise<CourseLists> {
+    const [enrolled, bookmarked, passed] = await Promise.all([
+        GetEnrollments(id),
+        GetBookmarks(id),
+        GetPassedCourses(id),
+    ]);
+    return {
+        enrolled: enrolled.map((item) => item.courseId),
+        bookmarked: bookmarked.map((item) => item.course.id),
+        passed: passed.map((item) => item.courseId),
+    };
+}
+
 async function ToDetailedUser(
     user: BackendUser,
     isMine: boolean
 ): Promise<DetailedUserDTO> {
-    const [followers, followees, enrolled, bookmarked, passed] =
-        await Promise.all([
-            GetFollowers(user.id),
-            GetFollowees(user.id),
-            isMine ? GetEnrollments(user.id) : [],
-            isMine ? GetBookmarks(user.id) : [],
-            isMine ? GetPassedCourses(user.id) : [],
-        ]);
+    const [followers, followees, courses] = await Promise.all([
+        GetFollowers(user.id),
+        GetFollowees(user.id),
+        isMine
+            ? GetMyCourseLists(user.id)
+            : Get<CourseLists>(`/user/${user.id}/courses`),
+    ]);
     return {
         ...ToUser(user),
         banner: ImageURL("user", user.coverImage),
@@ -590,9 +608,9 @@ async function ToDetailedUser(
         xp: Math.max(0, Math.round(user.XP ?? 0)),
         followers: followers.map((link) => link.followee.username),
         followees: followees.map((link) => link.follower.username),
-        "enrolled-courses": enrolled.map((item) => item.courseId),
-        "bookmarked-courses": bookmarked.map((item) => item.course.id),
-        "finished-courses": passed.map((item) => item.courseId),
+        "enrolled-courses": courses.enrolled,
+        "bookmarked-courses": courses.bookmarked,
+        "finished-courses": courses.passed,
     };
 }
 

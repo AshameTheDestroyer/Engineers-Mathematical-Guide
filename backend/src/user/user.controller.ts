@@ -41,6 +41,12 @@ export class UserController {
     return sendUpload(filename, res);
   }
 
+  @Get(':userId/courses')
+  @ApiOperation({ summary: "Find A User's Public Course Lists" })
+  async findPublicCourses(@Param('userId') userId: string) {
+    return await this.userService.findPublicCourses(userId);
+  }
+
   @Get(':userId')
   @ApiOperation({ summary: 'Find Public User By Id Or Username' })
   async findOne(@Param('userId') userId: string) {
