@@ -218,5 +218,49 @@
     "saved": {
         "en": "Saved.",
         "ar": "تم الحفظ."
+    },
+    "published": {
+        "en": "Published",
+        "ar": "منشور"
+    },
+    "preview": {
+        "en": "Student preview",
+        "ar": "معاينة الطالب"
+    },
+    "move-up": {
+        "en": "Move up",
+        "ar": "أعلى"
+    },
+    "move-down": {
+        "en": "Move down",
+        "ar": "أسفل"
+    },
+    "options-ar": {
+        "en": "Arabic options (one per line)",
+        "ar": "الخيارات بالعربية (خيار في كل سطر)"
+    },
+    "explanation": {
+        "en": "Answer explanation",
+        "ar": "شرح الإجابة"
+    },
+    "practice-question": {
+        "en": "Practice question",
+        "ar": "سؤال التدريب"
+    },
+    "practice-options": {
+        "en": "Practice options (one per line)",
+        "ar": "خيارات التدريب (خيار في كل سطر)"
+    },
+    "practice-options-ar": {
+        "en": "Arabic practice options (one per line)",
+        "ar": "خيارات التدريب بالعربية (خيار في كل سطر)"
+    },
+    "practice-answers": {
+        "en": "Correct practice option numbers (e.g. 1,3)",
+        "ar": "أرقام خيارات التدريب الصحيحة (مثل 1,3)"
+    },
+    "practice-explanation": {
+        "en": "Practice explanation",
+        "ar": "شرح التدريب"
     }
 }

@@ -1,6 +1,7 @@
 import { FC, ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
+import { HTTPManager } from "@/managers/HTTPManager";
 import {
     AdminGet,
     AdminListByIDs,
@@ -23,7 +24,8 @@ const ListEditor: FC<{
     load: () => Promise<Array<AdminRecord>>;
     titleKey?: string;
     extra?: (item: AdminRecord) => ReactNode;
-}> = ({ heading, config, load, titleKey = "title", extra }) => {
+    reorder?: (ids: Array<string>) => Promise<void>;
+}> = ({ heading, config, load, titleKey = "title", extra, reorder }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [items, setItems] = useState<Array<AdminRecord>>();
@@ -74,7 +76,7 @@ const ListEditor: FC<{
             {error && <p role="alert">{error}</p>}
             {items == null && !error && <p>{T("loading")}</p>}
             {items?.length == 0 && <p>{T("empty")}</p>}
-            {items?.map((item) => {
+            {items?.map((item, index) => {
                 const title = ToBilingual(item[titleKey]);
                 return (
                     <div
@@ -84,6 +86,40 @@ const ListEditor: FC<{
                         <span className="min-w-40 grow">
                             {title[language as "en" | "ar"] || title.en}
                         </span>
+                        {reorder != null && (
+                            <>
+                                <Button
+                                    thickness="thin"
+                                    disabled={index == 0}
+                                    onClick={async () => {
+                                        const ids = items.map((entry) => entry.id);
+                                        [ids[index - 1], ids[index]] = [
+                                            ids[index],
+                                            ids[index - 1],
+                                        ];
+                                        await reorder(ids);
+                                        Refresh();
+                                    }}
+                                >
+                                    {T("move-up")}
+                                </Button>
+                                <Button
+                                    thickness="thin"
+                                    disabled={index == items.length - 1}
+                                    onClick={async () => {
+                                        const ids = items.map((entry) => entry.id);
+                                        [ids[index + 1], ids[index]] = [
+                                            ids[index],
+                                            ids[index + 1],
+                                        ];
+                                        await reorder(ids);
+                                        Refresh();
+                                    }}
+                                >
+                                    {T("move-down")}
+                                </Button>
+                            </>
+                        )}
                         {extra?.(item)}
                         <Button
                             thickness="thin"
@@ -121,7 +157,17 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
         const lessons: AdminResource = {
             resource: "lessons",
             fixed: { chapterId: view.chapterID, sortNumber: 1 },
-            defaults: { duration: 300, XP: 0 },
+            defaults: {
+                duration: 300,
+                XP: 0,
+                type: "reading",
+                content: { en: "", ar: "" },
+                practiceQuestion: { en: "", ar: "" },
+                practiceOptions: [],
+                practiceOptionsAr: [],
+                practiceAnswers: "",
+                practiceExplanation: { en: "", ar: "" },
+            },
             fields: [
                 {
                     name: "title",
@@ -142,15 +188,63 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     kind: "localized",
                     multiline: true,
                 },
+                {
+                    name: "practiceQuestion",
+                    label: "practice-question",
+                    kind: "localized",
+                    multiline: true,
+                },
+                {
+                    name: "practiceOptions",
+                    label: "practice-options",
+                    kind: "lines",
+                },
+                {
+                    name: "practiceOptionsAr",
+                    label: "practice-options-ar",
+                    kind: "lines",
+                },
+                {
+                    name: "practiceAnswers",
+                    label: "practice-answers",
+                    kind: "text",
+                },
+                {
+                    name: "practiceExplanation",
+                    label: "practice-explanation",
+                    kind: "localized",
+                    multiline: true,
+                },
                 { name: "duration", label: "duration", kind: "number", min: 0 },
 
                 { name: "XP", label: "xp", kind: "number", min: 0 },
             ],
+            load: async (id) => {
+                const lesson = await AdminGet(`/lessons/${id}/admin`);
+                return {
+                    ...lesson,
+                    practiceAnswers: (lesson.practiceAnswer ?? [])
+                        .map((index: number) => index + 1)
+                        .join(","),
+                };
+            },
             save: (id, data) => {
-                if (data.type == "video" && !URL.canParse(data.video)) {
+                if (data.type == "video" && data.video && !URL.canParse(data.video)) {
                     return Promise.reject(new Error(T("invalid-video")));
                 }
-                return AdminSave("lessons", id, data);
+                const options: Array<string> = data.practiceOptions ?? [];
+                const indexes = String(data.practiceAnswers ?? "")
+                    .split(",")
+                    .map((value) => Number(value.trim()) - 1)
+                    .filter((value) => Number.isInteger(value));
+                return AdminSave("lessons", id, {
+                    ...data,
+                    type: "reading",
+                    video: data.video ?? "",
+                    practiceAnswer: indexes,
+                    practiceOptions: options,
+                    practiceOptionsAr: data.practiceOptionsAr ?? [],
+                });
             },
         };
         return (
@@ -171,6 +265,12 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                                 .lessons ?? []
                         )
                     }
+                    reorder={async (ids) => {
+                        await HTTPManager.patch(
+                            `/chapters/${view.chapterID}/lessons`,
+                            { lessons: ids }
+                        );
+                    }}
                 />
             </div>
         );
@@ -196,10 +296,21 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     required: true,
                 },
                 {
+                    name: "optionsAr",
+                    label: "options-ar",
+                    kind: "lines",
+                },
+                {
                     name: "answers",
                     label: "answers",
                     kind: "text",
                     required: true,
+                },
+                {
+                    name: "explanation",
+                    label: "explanation",
+                    kind: "localized",
+                    multiline: true,
                 },
                 { name: "XP", label: "xp", kind: "number", min: 0 },
             ],
@@ -230,16 +341,9 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 ) {
                     throw new Error(T("invalid-options"));
                 }
-                const previous = id
-                    ? await AdminGet(`/questions/${id}`)
-                    : undefined;
-                const optionsAr = options.map((option) => {
-                    const i = previous?.options.indexOf(option) ?? -1;
-                    return i >= 0 ? (previous?.optionsAr?.[i] ?? "") : "";
-                });
                 await AdminSave("questions", id, {
                     ...data,
-                    optionsAr,
+                    optionsAr: data.optionsAr ?? [],
                     answer: [...new Set(indexes)].map((i) => options[i]),
                 });
             },

@@ -27,6 +27,8 @@ import {
 } from "@/services/Admin";
 
 import locales from "@localization/admin.json";
+import { Markdown } from "@/components/Markdown/Markdown";
+import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 
 export type AdminLabel = keyof typeof locales;
 type Values = Record<string, any>;
@@ -539,6 +541,25 @@ export const AdminForm: FC<{
                         );
                 }
             })}
+            {config.resource == "lessons" && values.content != null && (
+                <div className="grid gap-3 md:grid-cols-2">
+                    {(["en", "ar"] as const).map((language) => (
+                        <div
+                            key={language}
+                            className="border-tertiary-light-active flex flex-col gap-3 rounded-xl border-2 p-3"
+                        >
+                            <p className="font-bold">
+                                {T("preview")} ({T(language == "en" ? "english" : "arabic")})
+                            </p>
+                            {ParseLessonMarkdown(
+                                values.content[language] ?? ""
+                            ).map((block, i) => (
+                                <Markdown key={i} {...block} />
+                            ))}
+                        </div>
+                    ))}
+                </div>
+            )}
             {errorText}
             <div className="flex justify-end gap-3">
                 <Button type="button" onClick={onDone}>

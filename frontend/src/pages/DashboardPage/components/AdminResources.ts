@@ -34,6 +34,12 @@ export const CourseResource: AdminResource = {
         tags,
         { name: "prerequisites", label: "prerequisites", kind: "courses" },
         { name: "postrequisites", label: "postrequisites", kind: "courses" },
+        {
+            name: "published",
+            label: "published",
+            kind: "select",
+            options: ["false", "true"],
+        },
     ],
     load: async (id) => {
         const [course, links] = await Promise.all([
@@ -42,13 +48,17 @@ export const CourseResource: AdminResource = {
         ]);
         return {
             ...course,
+            published: course.published ? "true" : "false",
             tags: links
                 .filter((link) => link.tag)
                 .map((link) => link.tag.title),
         };
     },
     save: async (id, { tags, ...data }) => {
-        const course = await AdminSave("courses", id, data);
+        const course = await AdminSave("courses", id, {
+            ...data,
+            published: data.published == "true" || data.published == true,
+        });
         await HTTPManager.patch(`/courses-tags/to-course/${course.id}`, {
             tags,
         });
