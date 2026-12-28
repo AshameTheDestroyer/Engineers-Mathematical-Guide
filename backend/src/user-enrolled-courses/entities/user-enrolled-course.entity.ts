@@ -8,6 +8,7 @@ export type ExamResult = {
   XP: number;
   passed: boolean;
   solutions: number[][];
+  explanations: Array<{ en?: string; ar?: string } | string>;
 };
 
 export type ExamAttempt = {
@@ -59,4 +60,7 @@ export class UserEnrolledCourse {
 
   @Column({ nullable: true })
   exam?: ExamAttempt | null;
+
+  @Column({ default: [] })
+  practicedLessons?: string[];
 }

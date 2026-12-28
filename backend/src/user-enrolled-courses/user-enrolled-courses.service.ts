@@ -16,6 +16,7 @@ import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 import { correctOptions, gradeExam, sanitizeAnswer } from 'src/question/exam-grading';
+import { lessonHasPractice, lessonHasTeachingContent } from 'src/lesson/lesson-public';
 import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
 import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
@@ -68,7 +69,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const known = new Set(lessons.map((l) => l.id.toHexString()));
     return chapters.map((chapter) => {
       const count = (chapter.lessons ?? []).filter((id) => known.has(id)).length;
-      const hasExam = (chapter.quizDuration ?? 0) > 0;
+      const hasExam = (chapter.quizDuration ?? 0) > 0 && (chapter.quizQuestions ?? []).length > 0;
       return { id: chapter.id.toHexString(), chapter, lessons: count, hasExam, count: count + (hasExam ? 1 : 0) };
     });
   }
@@ -112,6 +113,14 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (lessonNum > current.lessons) {
       throw new ForbiddenException('Pass the exam to complete this chapter');
     }
+    const lessonId = current.chapter.lessons?.[lessonNum - 1];
+    const lesson = lessonId ? await this.lessonRepo.findOneBy({ _id: new ObjectId(lessonId) }) : null;
+    if (!lesson || !lessonHasTeachingContent(lesson)) {
+      throw new ForbiddenException('This lesson is not ready to study');
+    }
+    if (lessonHasPractice(lesson) && !(enrollment.practicedLessons ?? []).includes(lesson.id.toHexString())) {
+      throw new ForbiddenException('Answer the practice problem before completing this lesson');
+    }
     const changes = this.advance(enrollment, plan);
     const result = await this.userEnrolledCourseRepo.updateOne(
       { _id: enrollment.id, chapterNum: enrollment.chapterNum, lessonNum: enrollment.lessonNum },
@@ -129,8 +138,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   private view(enrollment: UserEnrolledCourse, exam: ExamAttempt) {
-    const result = exam.result && !exam.result.passed ? { ...exam.result, solutions: [] } : exam.result;
-    return { courseId: enrollment.courseId, ...exam, result };
+    return { courseId: enrollment.courseId, ...exam, result: exam.result };
   }
 
   async findExam(userId: string) {
@@ -152,6 +160,9 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       throw new ForbiddenException('Finish the chapter lessons before taking this exam');
     }
     const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
+    if (questions.length === 0) {
+      throw new ForbiddenException('This exam has no questions yet');
+    }
     const exam: ExamAttempt = {
       chapterId: current.id,
       lessonNum: current.count,
@@ -214,7 +225,12 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
 
     const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
     const graded = gradeExam(questions, exam.answers);
-    const result = { ...graded, solutions: graded.passed ? questions.map(correctOptions) : [] };
+    const result = {
+      ...graded,
+      XP: graded.passed ? graded.XP : 0,
+      solutions: questions.map(correctOptions),
+      explanations: questions.map((question) => question.explanation ?? { en: '', ar: '' }),
+    };
     const changes: Record<string, unknown> = { 'exam.result': result };
     let grades = enrollment.grades ?? {};
     let finishedCourse = false;
@@ -233,7 +249,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       return this.view(latest.enrollment, latest.exam);
     }
     if (result.passed) {
-      const earned = await this.activitiesService.award(userId, exam.chapterId, result.XP);
+      const earned = await this.activitiesService.award(userId, exam.chapterId, graded.XP);
       if (earned !== result.XP) {
         result.XP = earned;
         await this.userEnrolledCourseRepo.updateOne(

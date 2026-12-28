@@ -45,6 +45,13 @@ export class ChapterController {
     return await this.chapterService.findOne(id);
   }
 
+  @Patch(':id/lessons')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Set Lesson Order' })
+  async reorderLessons(@Param('id') id: string, @Body() body: { lessons: string[] }) {
+    return await this.chapterService.reorderLessons(id, body.lessons ?? []);
+  }
+
   @Patch(':id')
   @AdminOnly()
   @ApiOperation({ summary: 'Update Chapter' })

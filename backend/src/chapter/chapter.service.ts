@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { collectionOf, objectIds } from 'src/utils/collections';
@@ -24,6 +24,24 @@ export class ChapterService extends BaseService<Chapter> {
       { $addToSet: { chapters: chapter.id.toHexString() } },
     );
     return chapter;
+  }
+
+  async reorderLessons(id: string, lessons: string[]) {
+    const chapter = await this.findOne(id);
+    const current = new Set(chapter.lessons ?? []);
+    if (lessons.length !== current.size || lessons.some((lessonId) => !current.has(lessonId))) {
+      throw new BadRequestException('Lesson order must include each lesson of this module once');
+    }
+    await this.chapterRepo.updateOne({ _id: toObjectId(id) }, { $set: { lessons } });
+    await Promise.all(
+      lessons.map((lessonId, index) =>
+        collectionOf(this.chapterRepo, 'lessons').updateOne(
+          { _id: toObjectId(lessonId) },
+          { $set: { sortNumber: index + 1 } },
+        ),
+      ),
+    );
+    return await this.findOne(id);
   }
 
   async remove(id: string): Promise<boolean> {

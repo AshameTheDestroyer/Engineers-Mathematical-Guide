@@ -25,7 +25,7 @@ export class UserEnrolledCoursesController {
   async create(@Body() createUserEnrolledCourseDto: CreateUserEnrolledCourseDto, @Req() request: AuthRequest) : Promise<UserEnrolledCourse> {
     if (createUserEnrolledCourseDto.userId) assertOwner(request, createUserEnrolledCourseDto.userId);
     const course = await this.courseService.findOne(createUserEnrolledCourseDto.courseId);
-    if ((course.chapters ?? []).length === 0) {
+    if (!this.courseService.isOffered(course)) {
       throw new ForbiddenException('This course is locked');
     }
     const courseId = course.id.toHexString();

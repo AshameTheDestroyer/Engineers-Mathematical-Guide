@@ -42,4 +42,24 @@ export class Lesson {
   @Column()
   @ApiProperty()
   XP: number
+
+  @Column({ nullable: true })
+  @ApiProperty({ required: false })
+  practiceQuestion?: LocalString
+
+  @Column({ nullable: true })
+  @ApiProperty({ required: false })
+  practiceOptions?: string[]
+
+  @Column({ nullable: true })
+  @ApiProperty({ required: false })
+  practiceOptionsAr?: string[]
+
+  @Column({ nullable: true })
+  @ApiProperty({ required: false })
+  practiceAnswer?: number[]
+
+  @Column({ nullable: true })
+  @ApiProperty({ required: false })
+  practiceExplanation?: LocalString
 }
