@@ -10,7 +10,15 @@ const PUBLIC_DIR = path.resolve(__dirname, '../../frontend/public');
 const DATA_DIR = path.join(PUBLIC_DIR, 'data');
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
-const text = (en) => ({ en: en ?? '' });
+// Arabic terms taken from the repository's existing bilingual copy.
+const glossary = require('./arabic-glossary.json');
+const arabic = (en) => glossary[(en ?? '').trim().toLowerCase()] ?? '';
+const text = (en) => ({ en: en ?? '', ar: arabic(en) });
+
+// A formula with no words reads the same in both languages.
+const isFormula = (value) =>
+  !/[A-Za-z]/.test(value.replace(/\$[^$]*\$/g, '')) && !/\\text\{/.test(value);
+const optionAr = (option) => arabic(option) || (isFormula(option) ? option : '');
 
 // Deterministic ids keep links stable across reseeds. The frontend mirrors this
 // in src/services/Backend.ts so older slug links still resolve.
@@ -197,6 +205,7 @@ async function main() {
           _id: idFor('question', key),
           question: text(q.title),
           options: q.options,
+          optionsAr: q.options.map(optionAr),
           answer: answers.map((a) => q.options[a]),
           XP: q.points,
           chapterId,
@@ -250,7 +259,7 @@ async function main() {
   }
 
   for (const [tag, counter] of tagCounts) {
-    docs.tags.push({ _id: idFor('tag', tag), title: tag, counter });
+    docs.tags.push({ _id: idFor('tag', tag), title: text(tag), counter });
   }
 
   for (const user of users) {
@@ -320,7 +329,7 @@ async function main() {
   for (const equation of equations) {
     docs['math-equations'].push({
       _id: idFor('equation', equation.id),
-      title: equation.title,
+      title: text(equation.title),
       equation: equation.equation,
       description: text(equation.description),
       discoverer: text(equation.discoverer),
@@ -339,7 +348,7 @@ async function main() {
       averageRate: track.rating || 0,
       ratingsCount: track['rating-count'] || 0,
       specializedCount: track['specialized-count'] || 0,
-      tags: track.tags || [],
+      tags: (track.tags || []).map(text),
       courses: courseRefs(track.courses),
     });
   }

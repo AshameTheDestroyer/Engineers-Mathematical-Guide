@@ -2,6 +2,7 @@ import { ConflictException, Injectable, Logger, NotFoundException } from '@nestj
 import { DeepPartial, MongoRepository, ObjectLiteral } from 'typeorm';
 import { PaginatedResult, QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { toObjectId } from 'src/utils/object-id';
+import { withBothLanguages } from 'src/utils/localize';
 
 @Injectable()
 export class BaseService<Repo extends ObjectLiteral> {
@@ -12,7 +13,7 @@ export class BaseService<Repo extends ObjectLiteral> {
 
   async create(createDto: DeepPartial<Repo>) : Promise<Repo> {
     const { id, _id, ...data } = createDto as any;
-    return (await this.repository.save(data)) as Repo;
+    return (await this.repository.save(withBothLanguages(data))) as Repo;
   }
 
   async createUnique(createDto: DeepPartial<Repo>, keys: (keyof Repo)[]) : Promise<Repo> {
@@ -41,7 +42,7 @@ export class BaseService<Repo extends ObjectLiteral> {
       Object.entries(data).filter(([, value]) => value !== undefined),
     );
     if (Object.keys(changes).length > 0) {
-      await this.repository.updateOne({ _id: toObjectId(id) }, { $set: changes });
+      await this.repository.updateOne({ _id: toObjectId(id) }, { $set: withBothLanguages(changes) });
     }
     return await this.findOne(id);
   }

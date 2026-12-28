@@ -103,7 +103,7 @@ type BackendLearningTrack = {
     averageRate?: number;
     ratingsCount?: number;
     specializedCount?: number;
-    tags?: Array<string>;
+    tags?: Array<LocalString>;
     courses?: Array<string>;
 };
 
@@ -127,7 +127,7 @@ type BackendPassedCourse = {
 
 type BackendMathEquation = {
     id: string;
-    title: string;
+    title: LocalString;
     equation: string;
     description: LocalString;
     discoverer: LocalString;
@@ -203,10 +203,14 @@ function ImageURL(
 const inflight = new Map<string, Promise<unknown>>();
 
 async function Get<T>(path: string): Promise<T> {
-    const key = `${LocalStorageManager.Instance.items.token ?? ""} ${path}`;
+    const language =
+        LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
+    const key = `${LocalStorageManager.Instance.items.token ?? ""} ${language} ${path}`;
     let request = inflight.get(key) as Promise<T> | undefined;
     if (request == null) {
-        request = HTTPManager.get<T>(path)
+        request = HTTPManager.get<T>(path, {
+            headers: { "X-Language": language },
+        })
             .then((response) => response.data)
             .finally(() => inflight.delete(key));
         inflight.set(key, request);
@@ -289,14 +293,14 @@ export function GetSessionUserID(): string | undefined {
 
 async function GetTags(): Promise<Map<string, Array<string>>> {
     const links =
-        await Get<Array<{ courseId: string; tag: { title: string } }>>(
+        await Get<Array<{ courseId: string; tag: { title: LocalString } }>>(
             "/courses-tags"
         );
     const tags = new Map<string, Array<string>>();
     for (const link of links) {
         tags.set(link.courseId, [
             ...(tags.get(link.courseId) ?? []),
-            link.tag.title,
+            Text(link.tag.title),
         ]);
     }
     return tags;
@@ -459,7 +463,7 @@ export async function FetchLessons(
     if (HasExam(chapter)) {
         result.push({
             id: `${chapter.id}-${result.length + 1}`,
-            title: `Examination: ${Text(chapter.title)}`,
+            title: `${Text({ en: "Examination", ar: "الامتِحان" })}: ${Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
             questions: questions.map(ToQuestion),
             time: Math.round(chapter.quizDuration ?? 0),
@@ -508,7 +512,7 @@ function ToMathEquation(
         : MathEquationLevelEnum.basic;
     return {
         id: equation.id,
-        title: Remember(equation.id, equation.title),
+        title: Remember(equation.id, Text(equation.title)),
         equation: equation.equation,
         description: Text(equation.description),
         discoverer: Text(equation.discoverer),
@@ -751,7 +755,7 @@ function ToLearningTrack(
             0,
             Math.round(track.specializedCount ?? 0)
         ),
-        tags: track.tags ?? [],
+        tags: (track.tags ?? []).map(Text),
         courses,
     };
 }

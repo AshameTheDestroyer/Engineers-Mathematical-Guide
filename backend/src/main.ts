@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { setUpSwagger } from './utils/swagger';
 import { ValidationPipe } from '@nestjs/common';
+import { LANGUAGE_HEADER, LocalizeInterceptor } from './utils/localize';
 
 async function bootstrap() {
   if (!process.env.JWT_SECRET) {
@@ -16,10 +17,11 @@ async function bootstrap() {
   app.enableCors({
     origin: frontend ? new URL(frontend).origin : 'http://localhost:5173',
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', LANGUAGE_HEADER],
   });
   setUpSwagger(app);
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  app.useGlobalInterceptors(new LocalizeInterceptor());
   await app.listen(Number(process.env.PORT || 5000));
 }
 void bootstrap();

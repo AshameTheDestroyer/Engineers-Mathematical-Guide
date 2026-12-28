@@ -38,7 +38,7 @@ export class LearningTrack {
 
   @Column({ default: [] })
   @ApiProperty()
-  tags: string[];
+  tags: LocalString[];
 
   @Column({ default: [] })
   @ApiProperty()

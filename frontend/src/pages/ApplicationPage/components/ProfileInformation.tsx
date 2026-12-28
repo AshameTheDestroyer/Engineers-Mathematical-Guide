@@ -26,6 +26,8 @@ import progress_arrow_icon from "@icons/progress_arrow.svg";
 import graduation_cap_icon from "@icons/graduation_cap.svg";
 
 import locales from "@localization/profile_page.json";
+import countries from "@json/countries.json";
+import countries_locales from "@localization/countries.json";
 
 export type ProfileInformationProps = {
     user: DetailedUserDTO;
@@ -72,7 +74,18 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
         { enabled: user.specialization != null }
     );
 
-    const location = [user.city, user.country].filter(Boolean).join(" - ");
+    const countryName =
+        countries.find((item) => item.code.toLowerCase() == user.flag)?.name ??
+        user.country;
+    const country =
+        language == "ar"
+            ? (countries_locales[
+                  countryName
+                      .toLowerCase()
+                      .replaceAll(" ", "-") as keyof typeof countries_locales
+              ]?.ar ?? user.country)
+            : user.country;
+    const location = [user.city, country].filter(Boolean).join(" - ");
 
     const informationData = [
         ...(specialization == null

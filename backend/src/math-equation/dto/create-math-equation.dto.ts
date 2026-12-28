@@ -4,10 +4,11 @@ import { IsArray, IsNotEmpty, IsString, ValidateNested } from 'class-validator';
 import { LocalString } from 'src/utils/local-string';
 
 export class CreateMathEquationDto {
-  @IsString()
   @IsNotEmpty()
+  @ValidateNested()
+  @Type(() => LocalString)
   @ApiProperty()
-  title: string;
+  title: LocalString;
 
   @IsString()
   @IsNotEmpty()
