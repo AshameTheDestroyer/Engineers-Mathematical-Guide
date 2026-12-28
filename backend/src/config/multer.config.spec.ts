@@ -1,10 +1,11 @@
-import { resolveUpload } from './multer.config';
+import { isImageName } from './multer.config';
 
-describe('resolveUpload', () => {
-  it('refuses names that are not plain uploaded images', () => {
-    expect(resolveUpload('')).toBeUndefined();
-    expect(resolveUpload('notes.txt')).toBeUndefined();
-    expect(resolveUpload('folder/image.png')).toBeUndefined();
-    expect(resolveUpload('missing-image.png')).toBeUndefined();
+describe('isImageName', () => {
+  it('accepts plain image names only', () => {
+    expect(isImageName('logo_(horizontal).png')).toBe(true);
+    expect(isImageName('')).toBe(false);
+    expect(isImageName('notes.txt')).toBe(false);
+    expect(isImageName('folder/image.png')).toBe(false);
+    expect(isImageName('../image.png')).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import { AppImage } from "@/services/AppImage";
 import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
 import { ToggleFollow } from "@/services/Backend";
@@ -20,9 +21,10 @@ import star_icon from "@icons/star.svg";
 import configure_icon from "@icons/cog.svg";
 import follow_icon from "@icons/user_plus.svg";
 import unfollow_icon from "@icons/user_minus.svg";
-import default_banner from "@images/default_banner.jpg";
 
 import locales from "@localization/profile_page.json";
+
+const default_banner = AppImage("default_banner.jpg");
 
 export type ProfileBannerProps = {
     user: DetailedUserDTO;

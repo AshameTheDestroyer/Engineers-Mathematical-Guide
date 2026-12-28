@@ -7,7 +7,7 @@ npm install
 cp .env.example .env
 ```
 
-Set `JWT_SECRET` in `.env` and make sure MongoDB is running.
+Set `JWT_SECRET` in `.env` and make sure MongoDB and MinIO are running. See the root README for the MinIO setup steps.
 
 ## Seed sample data
 

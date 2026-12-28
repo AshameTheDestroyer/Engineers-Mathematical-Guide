@@ -4,10 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const { MongoClient, ObjectId } = require('mongodb');
+const { Client: MinioClient } = require('minio');
 
 const PUBLIC_DIR = path.resolve(__dirname, '../../frontend/public');
 const DATA_DIR = path.join(PUBLIC_DIR, 'data');
-const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
 const text = (en) => ({ en: en ?? '' });
@@ -30,11 +30,28 @@ const ref = (kind, key) => idFor(kind, key).toHexString();
 
 function upload(source) {
   if (!source) return '';
-  const from = path.join(PUBLIC_DIR, source);
-  if (!fs.existsSync(from)) return '';
-  const name = path.basename(source);
-  fs.copyFileSync(from, path.join(UPLOADS_DIR, name));
-  return name;
+  return fs.existsSync(path.join(PUBLIC_DIR, source)) ? path.basename(source) : '';
+}
+
+async function uploadImages() {
+  const minio = new MinioClient({
+    endPoint: process.env.MINIO_ENDPOINT || '127.0.0.1',
+    port: Number(process.env.MINIO_PORT || 9000),
+    useSSL: process.env.MINIO_USE_SSL === 'true',
+    accessKey: process.env.MINIO_ACCESS_KEY || 'mathware',
+    secretKey: process.env.MINIO_SECRET_KEY || 'mathware-minio',
+  });
+  const bucket = process.env.MINIO_BUCKET || 'mathware-images';
+  if (!(await minio.bucketExists(bucket))) await minio.makeBucket(bucket);
+  const dir = path.join(PUBLIC_DIR, 'images');
+  const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+  const files = fs.readdirSync(dir).filter((file) => types[path.extname(file).toLowerCase()]);
+  for (const file of files) {
+    await minio.fPutObject(bucket, file, path.join(dir, file), {
+      'Content-Type': types[path.extname(file).toLowerCase()],
+    });
+  }
+  console.log(`images: ${files.length}`);
 }
 
 async function main() {
@@ -46,7 +63,7 @@ async function main() {
   const client = new MongoClient(`mongodb://${auth}${host}:${port}`);
   await client.connect();
   const db = client.db('Mathware');
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  await uploadImages();
 
   const courses = read('detailed_courses.dummy.json');
   const modules = new Map(read('modules.dummy.json').map((m) => [m.id, m]));

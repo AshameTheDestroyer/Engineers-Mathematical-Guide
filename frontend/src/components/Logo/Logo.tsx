@@ -1,10 +1,11 @@
+import { AppImage } from "@/services/AppImage";
 import { FC } from "react";
 import { Link } from "react-router-dom";
 import { twMerge } from "tailwind-merge";
 import { WEBSITE_ROUTES } from "@/routes/website.routes";
 import { ChildlessComponentProps } from "@/types/ComponentProps";
 
-import logo from "@images/logo_(horizontal).png";
+const logo = AppImage("logo_(horizontal).png");
 
 export type LogoProps = ChildlessComponentProps<HTMLAnchorElement>;
 

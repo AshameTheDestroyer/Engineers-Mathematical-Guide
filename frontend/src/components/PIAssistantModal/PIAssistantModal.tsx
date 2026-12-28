@@ -1,3 +1,4 @@
+import { AppImage } from "@/services/AppImage";
 import { useMain } from "@/contexts";
 import { Image } from "../Image/Image";
 import { Locale } from "../Locale/Locale";
@@ -16,9 +17,10 @@ import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { SearchResultDisplay } from "../SearchResultDisplay/SearchResultDisplay";
 
 import pi_icon from "@icons/pi.svg";
-import pi_image from "@images/pi.png";
 
 import locales from "@localization/pi_assistant_modal.json";
+
+const pi_image = AppImage("pi.png");
 
 export type PIAssistantModalProps = ModalProps;
 

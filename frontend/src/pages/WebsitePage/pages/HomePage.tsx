@@ -1,3 +1,4 @@
+import { AppImage } from "@/services/AppImage";
 import { FC } from "react";
 import { Locale } from "@/components/Locale/Locale";
 import { Button } from "@/components/Button/Button";
@@ -11,10 +12,11 @@ import { DoubleCogIcon } from "@/components/DoubleCogIcon/DoubleCogIcon";
 import { MathParallaxScene } from "@/components/MathParallaxScene/MathParallaxScene";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
-import pi_image from "@images/pi.webp";
 import arrow_icon from "@icons/arrow.svg";
 
 import locales from "@localization/home_page.json";
+
+const pi_image = AppImage("pi.webp");
 
 export const HomePage: FC = () => {
     const { direction, GetLocale, language } = useLocalization();
