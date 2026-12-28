@@ -54,4 +54,8 @@ export class Course {
   @Column({default:[]})
   @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
   chapters: string[]
+
+  @Column({ default: false })
+  @ApiProperty({ required: false })
+  published?: boolean
 }

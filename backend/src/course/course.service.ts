@@ -7,6 +7,11 @@ import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
+import { BadRequestException } from '@nestjs/common';
+import { Lesson } from 'src/lesson/entities/lesson.entity';
+import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { Question } from 'src/question/entities/question.entity';
+import { lessonHasPractice, lessonHasTeachingContent } from 'src/lesson/lesson-public';
 
 @Injectable()
 export class CourseService extends BaseService<Course> {
@@ -15,6 +20,48 @@ export class CourseService extends BaseService<Course> {
     private readonly courseQueryBuilder: QueryBuilderService<Course>
   ) {
     super(courseRepo,courseQueryBuilder)
+  }
+
+  async assertPublishable(courseId: string) {
+    const course = await this.findOne(courseId);
+    const chapters = await collectionOf(this.courseRepo, 'chapters')
+      .find({ _id: { $in: objectIds(course.chapters ?? []) } })
+      .toArray() as unknown as Chapter[];
+    if (chapters.length === 0) {
+      throw new BadRequestException('A published course needs at least one module');
+    }
+    for (const chapter of chapters) {
+      const lessons = await collectionOf(this.courseRepo, 'lessons')
+        .find({ _id: { $in: objectIds(chapter.lessons ?? []) } })
+        .toArray() as unknown as Lesson[];
+      if (lessons.length === 0) {
+        throw new BadRequestException('Every published module needs lessons');
+      }
+      for (const lesson of lessons) {
+        if (!lessonHasTeachingContent(lesson) || !lesson.content?.ar?.trim()) {
+          throw new BadRequestException('Every published lesson needs English and Arabic teaching text');
+        }
+        if (!lessonHasPractice(lesson) || !lesson.practiceQuestion?.ar?.trim()) {
+          throw new BadRequestException('Every published lesson needs a practice problem in English and Arabic');
+        }
+      }
+      if ((chapter.quizDuration ?? 0) > 0) {
+        const questions = await collectionOf(this.courseRepo, 'questions')
+          .find({ _id: { $in: objectIds(chapter.quizQuestions ?? []) } })
+          .toArray() as unknown as Question[];
+        if (questions.length === 0) {
+          throw new BadRequestException('A module exam needs questions before the course is published');
+        }
+        for (const question of questions) {
+          if (!question.question?.ar?.trim() || (question.optionsAr ?? []).some((option) => !option?.trim())) {
+            throw new BadRequestException('Every published exam question needs Arabic text and Arabic options');
+          }
+          if (!question.explanation?.en?.trim() || !question.explanation?.ar?.trim()) {
+            throw new BadRequestException('Every published exam question needs an explanation in English and Arabic');
+          }
+        }
+      }
+    }
   }
 
   private deleteFile(filePath: string): void {
@@ -26,11 +73,15 @@ export class CourseService extends BaseService<Course> {
       prerequisites: [],
       postrequisites: [],
       chapters: [],
+      published: false,
       ...defined(createDto),
     });
   }
 
   async update(id: string, updateDto: DeepPartial<Course>): Promise<Course> {
+    if (updateDto.published) {
+      await this.assertPublishable(id);
+    }
     if(updateDto.image !== undefined) {
       const course = await this.findOne(id);
       if(course.image && course.image !== updateDto.image) {
@@ -38,6 +89,10 @@ export class CourseService extends BaseService<Course> {
       }
     }
     return await super.update(id,updateDto);
+  }
+
+  isOffered(course: Course, admin = false) {
+    return admin || (course.published === true && (course.chapters ?? []).length > 0);
   }
 
   async remove(id: string): Promise<boolean> {
