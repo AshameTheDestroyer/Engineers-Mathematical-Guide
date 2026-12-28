@@ -26,10 +26,12 @@ const EditProfileSchema = SignupStepSchemas["personal-information"].extend({
         (value) => (value == "" ? undefined : value),
         SignupStepSchemas["personal-information"].shape.surname
     ),
+    city: z.string().max(100).optional(),
     biography: z.string().max(500).optional(),
 });
 
 export type PersonalInformationDTO = SignupStepsDTO["personal-information"] & {
+    city?: string;
     biography?: string;
 };
 
@@ -209,6 +211,14 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
                     language
                 )}
             />
+            {profile != null && (
+                <Input
+                    autoComplete="off"
+                    maxLength={100}
+                    {...register("city")}
+                    label={<Locale>{profile_locales.information.city}</Locale>}
+                />
+            )}
             {profile != null && (
                 <Input
                     className="col-span-full"

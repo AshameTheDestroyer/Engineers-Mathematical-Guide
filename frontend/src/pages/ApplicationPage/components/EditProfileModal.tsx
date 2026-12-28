@@ -79,6 +79,7 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
                     gender: user.gender,
                     country,
                     "phone-number": user["phone-number"],
+                    city: user.city,
                     biography: user.biography,
                 }}
                 SubmitData={SubmitData}

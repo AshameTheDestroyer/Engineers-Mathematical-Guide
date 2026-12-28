@@ -697,6 +697,7 @@ export type ProfileChanges = {
     gender: Gender;
     country: string;
     "phone-number": string;
+    city?: string;
     biography?: string;
 };
 
@@ -716,6 +717,7 @@ export async function UpdateProfile(changes: ProfileChanges) {
         bio: LocalizedText(changes.biography ?? ""),
         phoneNumber: changes["phone-number"],
         country: changes.country,
+        city: changes.city ?? "",
         type: changes.gender,
     });
 }

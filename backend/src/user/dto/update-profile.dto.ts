@@ -89,6 +89,12 @@ export class UpdateProfileDto {
   country?: string;
 
   @Optional()
+  @IsString()
+  @MaxLength(100)
+  @ApiPropertyOptional()
+  city?: string;
+
+  @Optional()
   @IsEnum(UserGender)
   @ApiPropertyOptional({ enum: UserGender })
   type?: UserGender;

@@ -62,6 +62,10 @@
                 "ar": "أُنْثى"
             }
         },
+        "city": {
+            "en": "City",
+            "ar": "المَدينة"
+        },
         "biography": {
             "en": "Biography",
             "ar": {

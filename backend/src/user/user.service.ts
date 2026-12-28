@@ -168,6 +168,7 @@ export class UserService {
     if (dto.username !== undefined) changes.username = dto.username;
     if (dto.phoneNumber !== undefined) changes.phoneNumber = dto.phoneNumber;
     if (dto.country !== undefined) changes.country = dto.country;
+    if (dto.city !== undefined) changes.city = dto.city.trim();
     if (dto.type !== undefined) changes.type = dto.type;
     if (dto.settings !== undefined) {
       changes.settings = { ...user.settings };
