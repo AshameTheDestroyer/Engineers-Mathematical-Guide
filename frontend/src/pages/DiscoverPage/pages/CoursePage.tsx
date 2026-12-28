@@ -10,6 +10,7 @@ import { Locale } from "@/components/Locale/Locale";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { BorderedList } from "../components/BorderedList";
 import { CourseBanner } from "../components/CourseBanner";
+import { CourseRatings } from "../components/CourseRatings";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Separator } from "@/components/Separator/Separator";
 import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
@@ -285,6 +286,7 @@ export const CoursePage: FC = () => {
                             ))}
                         </Flexbox>
                     </Flexbox>
+                    <CourseRatings courseID={course.id} />
                 </Flexbox>
 
                 <LazyComponent

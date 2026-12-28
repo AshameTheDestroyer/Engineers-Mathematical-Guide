@@ -315,7 +315,9 @@ function ToCourse(
         image: ImageURL("courses", course.image),
         title: Remember(course.id, Text(course.title)),
         description: Text(course.description),
-        rating: Math.min(5, Math.max(0, course.averageRate ?? 0)),
+        rating:
+            Math.round(Math.min(5, Math.max(0, course.averageRate ?? 0)) * 10) /
+            10,
         "rating-count": Math.max(0, Math.round(course.ratingsCount ?? 0)),
         "enrollment-count": Math.max(
             0,
@@ -995,4 +997,65 @@ export type WebsitePageSlug = "about" | "contact-us" | "help" | "references";
 export async function FetchWebsitePage(slug: WebsitePageSlug) {
     const page = await Get<{ content: LocalString }>(`/pages/${slug}`);
     return Text(page.content);
+}
+
+/* Course ratings */
+
+export type CourseRating = {
+    id: string;
+    rating: number;
+    feedback: string;
+    username: string;
+    name: string;
+    isMine: boolean;
+};
+
+export async function FetchCourseRatings(
+    courseID: string
+): Promise<Array<CourseRating>> {
+    const ratings = await Get<
+        Array<{
+            id: string;
+            userId: string;
+            rating: number;
+            feedback?: LocalString;
+            user: BackendUser;
+        }>
+    >(`/course-rating/to-course/${courseID}`);
+    const me = GetSessionUserID();
+    return ratings.map((rating) => ({
+        id: rating.id,
+        rating: rating.rating,
+        feedback: Text(rating.feedback),
+        username: rating.user.username,
+        name: Text(rating.user.name) || rating.user.username,
+        isMine: rating.userId == me,
+    }));
+}
+
+export async function SaveCourseRating(
+    courseID: string,
+    id: string | undefined,
+    rating: number,
+    feedback: string
+) {
+    const language = LocalStorageManager.Instance.items.language;
+    const text =
+        language == "ar" ? { en: "", ar: feedback } : { en: feedback, ar: "" };
+    if (id == null) {
+        await HTTPManager.post("/course-rating", {
+            courseId: courseID,
+            rating,
+            feedback: text,
+        });
+    } else {
+        await HTTPManager.patch(`/course-rating/${id}`, {
+            rating,
+            feedback: text,
+        });
+    }
+}
+
+export async function RemoveCourseRating(id: string) {
+    await HTTPManager.delete(`/course-rating/${id}`);
 }

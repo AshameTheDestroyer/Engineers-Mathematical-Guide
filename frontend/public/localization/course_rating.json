@@ -1,0 +1,9 @@
+{
+    "title": { "en": "Ratings", "ar": "التقييمات" },
+    "yours": { "en": "Your rating", "ar": "تقييمك" },
+    "feedback": { "en": "Write a review (optional)", "ar": "اكتب مراجعة (اختياري)" },
+    "submit": { "en": "Submit Rating", "ar": "إرسال التقييم" },
+    "update": { "en": "Update Rating", "ar": "تحديث التقييم" },
+    "remove": { "en": "Remove Rating", "ar": "حذف التقييم" },
+    "star": { "en": "Rate #n out of 5", "ar": "قيّم #n من 5" }
+}
