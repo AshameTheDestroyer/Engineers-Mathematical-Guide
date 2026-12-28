@@ -332,11 +332,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                     </div>
                     <ButtonBox className="w-full">
                         <Button
-                            className={
-                                examinationInformation?.result?.passed
-                                    ? "flex-[0.4]"
-                                    : "flex-1"
-                            }
+                            className="flex-[0.4]"
                             onClick={(_e) => TerminateExamination()}
                         >
                             <Locale>
@@ -347,7 +343,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                                 }
                             </Locale>
                         </Button>
-                        {examinationInformation?.result?.passed && (
+                        {examinationInformation?.result != null && (
                             <Button
                                 className="flex-1"
                                 variant="primary"

@@ -187,7 +187,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     const showCorrectAnswers =
         isExaminationDue &&
         examinationInformation.finalized &&
-        examinationInformation.result?.passed == true &&
+        examinationInformation.result != null &&
         examinationInformation["check-my-answers"];
 
     return (
@@ -249,7 +249,9 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             <Button
                                 thickness="thick"
                                 disabled={
-                                    isStarting || enrollment != "enrolled"
+                                    isStarting ||
+                                    enrollment != "enrolled" ||
+                                    lesson.questions.length == 0
                                 }
                                 onClick={(_e) => {
                                     setIsStarting(true);
@@ -311,46 +313,68 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             const solution =
                                 examinationInformation.result?.solutions[tab] ??
                                 [];
-                            switch (question?.type) {
-                                case QuestionTypeEnum.choose:
-                                    return (
-                                        <QuestionContainer
-                                            index={tab + 1}
-                                            {...question}
-                                            answer={solution[0]}
-                                            showCorrectAnswers={
-                                                showCorrectAnswers
-                                            }
-                                            setChosenAnswer={CreateSetChosenAnswer(
-                                                tab
-                                            )}
-                                            chosenAnswer={
-                                                examinationInformation[
-                                                    "chosen-answers"
-                                                ][tab] as number | undefined
-                                            }
-                                        />
-                                    );
-                                case QuestionTypeEnum.select:
-                                    return (
-                                        <QuestionContainer
-                                            index={tab + 1}
-                                            {...question}
-                                            answers={solution}
-                                            showCorrectAnswers={
-                                                showCorrectAnswers
-                                            }
-                                            setChosenAnswers={CreateSetChosenAnswers(
-                                                tab
-                                            )}
-                                            chosenAnswers={
-                                                examinationInformation[
-                                                    "chosen-answers"
-                                                ][tab] as Array<number>
-                                            }
-                                        />
-                                    );
-                            }
+                            const explanationValue =
+                                examinationInformation.result?.explanations?.[
+                                    tab
+                                ];
+                            const explanation =
+                                typeof explanationValue == "string"
+                                    ? explanationValue
+                                    : language == "ar"
+                                      ? explanationValue?.ar
+                                      : explanationValue?.en;
+                            const questionView = (() => {
+                                switch (question?.type) {
+                                    case QuestionTypeEnum.choose:
+                                        return (
+                                            <QuestionContainer
+                                                index={tab + 1}
+                                                {...question}
+                                                answer={solution[0]}
+                                                showCorrectAnswers={
+                                                    showCorrectAnswers
+                                                }
+                                                setChosenAnswer={CreateSetChosenAnswer(
+                                                    tab
+                                                )}
+                                                chosenAnswer={
+                                                    examinationInformation[
+                                                        "chosen-answers"
+                                                    ][tab] as number | undefined
+                                                }
+                                            />
+                                        );
+                                    case QuestionTypeEnum.select:
+                                        return (
+                                            <QuestionContainer
+                                                index={tab + 1}
+                                                {...question}
+                                                answers={solution}
+                                                showCorrectAnswers={
+                                                    showCorrectAnswers
+                                                }
+                                                setChosenAnswers={CreateSetChosenAnswers(
+                                                    tab
+                                                )}
+                                                chosenAnswers={
+                                                    examinationInformation[
+                                                        "chosen-answers"
+                                                    ][tab] as Array<number>
+                                                }
+                                            />
+                                        );
+                                }
+                            })();
+                            return (
+                                <>
+                                    {questionView}
+                                    {showCorrectAnswers && explanation && (
+                                        <Typography variant="p" dir="auto">
+                                            {explanation}
+                                        </Typography>
+                                    )}
+                                </>
+                            );
                         })()}
                         <Flexbox
                             className={twJoin(

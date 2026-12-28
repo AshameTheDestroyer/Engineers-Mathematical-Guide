@@ -12,6 +12,15 @@ export type LessonType = ExtractEnumValue<LessonTypeEnum>;
 const BaseLessonSchema = z.object({
     id: z.string({ required_error: "required" }),
     title: z.string({ required_error: "required" }),
+    "backend-id": z.string().optional(),
+    ready: z.boolean().optional(),
+    practice: z
+        .object({
+            question: z.string(),
+            options: z.array(z.string()).min(2).max(4),
+            multiple: z.boolean(),
+        })
+        .optional(),
 });
 
 export const VideoLessonSchema = z.intersection(
