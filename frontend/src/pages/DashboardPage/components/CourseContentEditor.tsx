@@ -121,7 +121,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
         const lessons: AdminResource = {
             resource: "lessons",
             fixed: { chapterId: view.chapterID, sortNumber: 1 },
-            defaults: { duration: 5, XP: 0 },
+            defaults: { duration: 300, XP: 0 },
             fields: [
                 {
                     name: "title",

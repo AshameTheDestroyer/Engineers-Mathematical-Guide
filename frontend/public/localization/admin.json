@@ -180,8 +180,8 @@
         "ar": "رابط الفيديو"
     },
     "duration": {
-        "en": "Duration",
-        "ar": "المدة"
+        "en": "Duration (seconds)",
+        "ar": "المدة (بالثواني)"
     },
     "xp": {
         "en": "XP",
