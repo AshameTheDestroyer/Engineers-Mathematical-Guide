@@ -222,9 +222,16 @@ export const ContextProviders = [
     ({ children }: PropsWithChildren) => (
         <ScreenSizeProvider>{children}</ScreenSizeProvider>
     ),
-    ({ children }: PropsWithChildren) => (
-        <ExaminationProvider>{children}</ExaminationProvider>
-    ),
+    ({ children }: PropsWithChildren) => {
+        const { myUser } = useMain();
+        return (
+            <ExaminationProvider
+                userID={myUser != null ? GetSessionUserID() : undefined}
+            >
+                {children}
+            </ExaminationProvider>
+        );
+    },
     ({ children }: PropsWithChildren) => (
         <MathJaxProvider>{children}</MathJaxProvider>
     ),

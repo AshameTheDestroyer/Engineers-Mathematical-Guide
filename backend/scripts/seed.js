@@ -261,6 +261,9 @@ async function main() {
         canDoExam: current > 0 && lessonNum === current,
         progress: total ? Math.round((finished / total) * 100) : 0,
         lastStudied: new Date(),
+        grades: Object.fromEntries(
+          (sample?.progress || []).filter((p) => p.grade != null).map((p) => [ref('chapter', p.module), p.grade]),
+        ),
       });
     }
   }

@@ -1,7 +1,7 @@
 import { ForbiddenException, Controller, Get, Post, Body, Param, Delete, Patch, Req } from '@nestjs/common';
 import { UserEnrolledCoursesService } from './user-enrolled-courses.service';
 import { CreateUserEnrolledCourseDto } from './dto/create-user-enrolled-course.dto';
-import { UpdateUserEnrolledCourseDto } from './dto/update-user-enrolled-course.dto';
+import { CompleteLessonDto, StartExamDto, UpdateExamDto } from './dto/progress.dto';
 import { UserEnrolledCourse } from './entities/user-enrolled-course.entity';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { Course } from 'src/course/entities/course.entity';
@@ -50,14 +50,44 @@ export class UserEnrolledCoursesController {
     return await this.userEnrolledCoursesService.findForUser(id);
   }
 
-  @Patch(':id')
-  @ApiOperation({ summary: 'Update Enrollment Progress' })
-  @ApiBody({type: UpdateUserEnrolledCourseDto})
-  @ApiResponse({ status: 200, type: UserEnrolledCourse })
-  async update(@Param('id') id: string, @Body() updateDto: UpdateUserEnrolledCourseDto, @Req() request: AuthRequest) : Promise<UserEnrolledCourse> {
+  @Get('exam')
+  @ApiOperation({ summary: 'Find My Current Exam' })
+  findExam(@Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.findExam(currentUserId(request));
+  }
+
+  @Post('exam')
+  @ApiOperation({ summary: 'Start An Exam' })
+  startExam(@Body() dto: StartExamDto, @Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.startExam(currentUserId(request), dto);
+  }
+
+  @Patch('exam')
+  @ApiOperation({ summary: 'Save Exam Answers' })
+  updateExam(@Body() dto: UpdateExamDto, @Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.updateExam(currentUserId(request), dto);
+  }
+
+  @Post('exam/submit')
+  @ApiOperation({ summary: 'Grade My Finished Exam' })
+  submitExam(@Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.submitExam(currentUserId(request));
+  }
+
+  @Delete('exam')
+  @ApiOperation({ summary: 'End My Current Exam' })
+  endExam(@Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.endExam(currentUserId(request));
+  }
+
+  @Post(':id/lessons')
+  @ApiOperation({ summary: 'Complete The Current Lesson' })
+  @ApiBody({type: CompleteLessonDto})
+  @ApiResponse({ status: 201, type: UserEnrolledCourse })
+  async completeLesson(@Param('id') id: string, @Body() dto: CompleteLessonDto, @Req() request: AuthRequest) : Promise<UserEnrolledCourse> {
     const enrollment = await this.userEnrolledCoursesService.findOne(id);
     assertOwner(request, enrollment.userId);
-    return await this.userEnrolledCoursesService.update(id, { ...updateDto, lastStudied: new Date() });
+    return await this.userEnrolledCoursesService.completeLesson(enrollment, dto);
   }
 
   @Delete(':id')

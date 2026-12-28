@@ -59,7 +59,7 @@ type BackendQuestion = {
     id: string;
     question: LocalString;
     options: Array<string>;
-    answer: Array<string>;
+    multiple?: boolean;
     XP?: number;
 };
 
@@ -113,6 +113,7 @@ type BackendEnrollment = {
     lessonNum?: number;
     canDoExam?: boolean;
     progress?: number;
+    grades?: Record<string, number>;
     course: BackendCourse;
 };
 
@@ -407,18 +408,14 @@ export async function FetchModule(
 /* Lessons and exams */
 
 function ToQuestion(question: BackendQuestion): QuestionDTO {
-    const options = question.options.slice(0, 4);
-    const answers = question.answer
-        .map((answer) => options.indexOf(answer))
-        .filter((index) => index >= 0);
     const base = {
         title: Text(question.question),
-        options,
+        options: question.options.slice(0, 4),
         points: Math.max(0, Math.round(question.XP ?? 0)),
     };
-    return answers.length > 1
-        ? { ...base, type: QuestionTypeEnum.select, answers }
-        : { ...base, type: QuestionTypeEnum.choose, answer: answers[0] ?? 0 };
+    return question.multiple
+        ? { ...base, type: QuestionTypeEnum.select, answers: [] }
+        : { ...base, type: QuestionTypeEnum.choose };
 }
 
 export async function FetchLessons(
@@ -839,7 +836,7 @@ async function FindEnrollment(courseID: string | undefined) {
         "chapters",
         enrollment.course.chapters ?? []
     );
-    return { me, enrollment, chapters };
+    return { enrollment, chapters };
 }
 
 export async function FetchEnrollment(
@@ -853,15 +850,9 @@ export async function FetchEnrollment(
     if (found == null) {
         return undefined;
     }
-    const { me, enrollment, chapters } = found;
+    const { enrollment, chapters } = found;
     const chapterNum = enrollment.chapterNum ?? 1;
     const lessonNum = enrollment.lessonNum ?? 1;
-    const isComplete = chapterNum > chapters.length;
-    const passed = isComplete
-        ? (await GetPassedCourses(me)).find(
-              (item) => item.courseId == enrollment.courseId
-          )
-        : undefined;
 
     return {
         course: enrollment.courseId,
@@ -874,7 +865,7 @@ export async function FetchEnrollment(
                     i < chapterNum - 1
                         ? count
                         : Math.min(count, Math.max(0, lessonNum - 1)),
-                grade: passed?.grade,
+                grade: enrollment.grades?.[chapter.id],
             };
         }),
     };
@@ -883,52 +874,107 @@ export async function FetchEnrollment(
 export async function CompleteLesson(
     courseID: string,
     moduleID: string,
-    lessonID: string,
-    grade?: number
+    lessonID: string
 ) {
-    const found = await FindEnrollment(courseID);
-    if (found == null) {
+    const me = GetSessionUserID();
+    if (me == null) {
         return;
     }
-    const { enrollment, chapters } = found;
-    let chapterNum = enrollment.chapterNum ?? 1;
-    let lessonNum = enrollment.lessonNum ?? 1;
-    const chapter = chapters[chapterNum - 1];
-    if (chapter?.id != moduleID || lessonNum != Number(lessonID)) {
+    const enrollment = (await GetEnrollments(me)).find(
+        (item) => item.courseId == courseID
+    );
+    if (enrollment == null) {
         return;
     }
-
-    if (lessonNum < LessonCount(chapter)) {
-        lessonNum += 1;
-    } else {
-        chapterNum += 1;
-        lessonNum = 1;
-    }
-
-    const counts = chapters.map(LessonCount);
-    const total = counts.reduce((sum, count) => sum + count, 0);
-    const finished =
-        counts.slice(0, chapterNum - 1).reduce((sum, count) => sum + count, 0) +
-        lessonNum -
-        1;
-    const next = chapters[chapterNum - 1];
-
-    if (next == null && grade != null) {
-        await HTTPManager.post("/user-passed-courses", {
-            courseId: courseID,
-            grade,
-        }).catch((error) => {
-            if (!axios.isAxiosError(error) || error.response?.status != 409) {
-                throw error;
-            }
-        });
-    }
-
-    await HTTPManager.patch(`/user-enrolled-courses/${enrollment.id}`, {
-        chapterNum,
-        lessonNum,
-        canDoExam:
-            next != null && HasExam(next) && lessonNum == LessonCount(next),
-        progress: total > 0 ? Math.round((finished / total) * 100) : 0,
+    await HTTPManager.post(`/user-enrolled-courses/${enrollment.id}/lessons`, {
+        chapterId: moduleID,
+        lessonNum: Number(lessonID),
     });
+}
+
+/* Exams */
+
+type ExamAnswer = number | Array<number> | null;
+
+export type ExamResult = {
+    grade: number;
+    XP: number;
+    passed: boolean;
+    solutions: Array<Array<number>>;
+};
+
+export type Examination = {
+    courseID: string;
+    moduleID: string;
+    lessonID: string;
+    finalized: boolean;
+    "check-my-answers": boolean;
+    "finished-at"?: string | null;
+    "finishes-at": string;
+    "last-tab": number;
+    "chosen-answers": Array<ExamAnswer | undefined>;
+    result?: ExamResult | null;
+};
+
+type BackendExam = {
+    courseId: string;
+    chapterId: string;
+    lessonNum: number;
+    finishesAt: string;
+    finalizedAt?: string | null;
+    answers: Array<ExamAnswer>;
+    tab: number;
+    result?: ExamResult | null;
+};
+
+const EXAM_PATH = "/user-enrolled-courses/exam";
+
+function ToExamination(exam: BackendExam): Examination {
+    return {
+        courseID: exam.courseId,
+        moduleID: exam.chapterId,
+        lessonID: String(exam.lessonNum),
+        finalized: exam.finalizedAt != null,
+        "check-my-answers": false,
+        "finished-at": exam.finalizedAt,
+        "finishes-at": exam.finishesAt,
+        "last-tab": exam.tab,
+        "chosen-answers": exam.answers.map((answer) => answer ?? undefined),
+        result: exam.result,
+    };
+}
+
+export async function FetchExamination() {
+    const { data } = await HTTPManager.get<{ exam: BackendExam | null }>(
+        EXAM_PATH
+    );
+    return data.exam == null ? undefined : ToExamination(data.exam);
+}
+
+export async function BeginExamination(courseID: string, moduleID: string) {
+    const { data } = await HTTPManager.post<BackendExam>(EXAM_PATH, {
+        courseId: courseID,
+        chapterId: moduleID,
+    });
+    return ToExamination(data);
+}
+
+export async function SaveExamination(changes: {
+    answers?: Array<ExamAnswer | undefined>;
+    tab?: number;
+    finalized?: boolean;
+}) {
+    await HTTPManager.patch(EXAM_PATH, {
+        ...changes,
+        answers: changes.answers?.map((answer) => answer ?? null),
+    });
+}
+
+export async function GradeExamination() {
+    const { data } = await HTTPManager.post<BackendExam>(`${EXAM_PATH}/submit`);
+    return ToExamination(data);
+}
+
+export async function EndExamination() {
+    await HTTPManager.delete(EXAM_PATH);
 }

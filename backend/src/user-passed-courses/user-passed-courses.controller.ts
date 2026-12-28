@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, Req } from '@nestjs/
 import { UserPassedCoursesService } from './user-passed-courses.service';
 import { CreateUserPassedCourseDto } from './dto/create-user-passed-course.dto';
 import { UpdateUserPassedCourseDto } from './dto/update-user-passed-course.dto';
-import { assertOwner, Authenticated, currentUserId } from 'src/auth/access';
+import { AdminOnly, assertOwner, Authenticated, currentUserId } from 'src/auth/access';
 import { AuthRequest } from 'src/utils/types';
 import { ApiOperation } from '@nestjs/swagger';
 
@@ -11,11 +11,10 @@ export class UserPassedCoursesController {
   constructor(private readonly userPassedCoursesService: UserPassedCoursesService) {}
 
   @Post()
-  @Authenticated()
+  @AdminOnly()
   create(@Body() dto: CreateUserPassedCourseDto, @Req() request: AuthRequest) {
-    if (dto.userId) assertOwner(request, dto.userId);
     return this.userPassedCoursesService.createUnique({
-      userId: currentUserId(request),
+      userId: dto.userId ?? currentUserId(request),
       courseId: dto.courseId,
       grade: dto.grade,
       certificateLink: dto.certificateLink ?? '',
@@ -52,10 +51,8 @@ export class UserPassedCoursesController {
   }
 
   @Patch(':id')
-  @Authenticated()
-  async update(@Param('id') id: string, @Body() dto: UpdateUserPassedCourseDto, @Req() request: AuthRequest) {
-    const doc = await this.userPassedCoursesService.findOne(id);
-    assertOwner(request, doc.userId);
+  @AdminOnly()
+  async update(@Param('id') id: string, @Body() dto: UpdateUserPassedCourseDto) {
     return this.userPassedCoursesService.update(id, {
       grade: dto.grade,
       certificateLink: dto.certificateLink,
@@ -63,10 +60,8 @@ export class UserPassedCoursesController {
   }
 
   @Delete(':id')
-  @Authenticated()
-  async remove(@Param('id') id: string, @Req() request: AuthRequest) {
-    const doc = await this.userPassedCoursesService.findOne(id);
-    assertOwner(request, doc.userId);
+  @AdminOnly()
+  async remove(@Param('id') id: string) {
     return this.userPassedCoursesService.remove(id);
   }
 }

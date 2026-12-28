@@ -5,6 +5,7 @@ import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { ApiOperation, ApiBody, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { Question } from './entities/question.entity';
+import { toPublicQuestion } from './exam-grading';
 import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.service';
 
@@ -27,8 +28,9 @@ export class QuestionController {
   @ApiOperation({ summary: 'Find Questions' })
   @ApiResponse({ status: 200,type:[Question] })
   @UsePipes(ValidationPipe)
-  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<Question>> {
-    return await this.questionService.findAll(option as QueryOptions<Question>);
+  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<ReturnType<typeof toPublicQuestion>>> {
+    const page = await this.questionService.findAll({ ...option, fields: undefined } as QueryOptions<Question>);
+    return { ...page, data: page.data.map(toPublicQuestion) };
   }
 
   @Patch(':id')
