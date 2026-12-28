@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength, ValidateNested } from 'class-validator';
 import { LocalString } from 'src/utils/local-string';
 import { UserGender } from "src/utils/types";
@@ -20,10 +21,11 @@ export class SignUpDTO {
   @ApiProperty()
   password: string;
 
+  @Transform(({ value }) => (value === '' || value == null ? undefined : value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @ApiProperty()
-  phoneNumber: string;
+  @ApiProperty({ required: false })
+  phoneNumber?: string;
 
   @ValidateNested()
   @Type(() => LocalString)

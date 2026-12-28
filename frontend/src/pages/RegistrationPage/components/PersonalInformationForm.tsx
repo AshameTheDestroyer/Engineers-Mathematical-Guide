@@ -65,7 +65,11 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
     );
 
     useEffect(() => {
-        if (country == null || country.name == profile?.country) {
+        if (
+            profile == null ||
+            country == null ||
+            country.name == profile.country
+        ) {
             return;
         }
 
@@ -171,7 +175,6 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
             />
             <Input
                 className="[&>input]:[direction:ltr]"
-                required
                 autoComplete="off"
                 {...register("phone-number")}
                 label={<Locale>{locales.inputs["phone-number"].label}</Locale>}

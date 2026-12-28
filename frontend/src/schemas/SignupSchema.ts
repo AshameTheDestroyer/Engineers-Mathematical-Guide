@@ -51,13 +51,15 @@ export const SignupStepSchemas = {
         }),
         country: z.string({ required_error: "required" }).nonempty("empty"),
         "phone-number": z
-            .string({ required_error: "required" })
+            .string()
             .regex(
                 /^\+*(\d{1,2}\s?)?\(?\d{3}\)?[\s.-]?\d{3}([\s.-]?\d{3})?[\s.-]?\d{3,4}$/,
                 "pattern"
             )
             .min(8, "minimum")
-            .max(18, "maximum"),
+            .max(18, "maximum")
+            .optional()
+            .or(z.literal("")),
     }),
 };
 

@@ -21,7 +21,7 @@ export const useSignupMutation = (
                     username: data.username,
                     email: data.email,
                     password: data.password,
-                    phoneNumber: data["phone-number"],
+                    phoneNumber: data["phone-number"] || "",
                     name: { en: data.name },
                     surname: { en: data.surname ?? "" },
                     country: data.country,
