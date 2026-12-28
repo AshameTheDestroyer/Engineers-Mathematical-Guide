@@ -11,6 +11,7 @@ import { ButtonBox } from "@components/ButtonBox/ButtonBox";
 import { DoubleCogIcon } from "@/components/DoubleCogIcon/DoubleCogIcon";
 import { MathParallaxScene } from "@/components/MathParallaxScene/MathParallaxScene";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
+import { StudyContinue } from "../components/StudyContinue";
 
 import arrow_icon from "@icons/arrow.svg";
 
@@ -53,6 +54,7 @@ export const HomePage: FC = () => {
                 >
                     {GetLocale(locales.body, language)}
                 </RichText>
+                <StudyContinue />
                 <ButtonBox
                     className="[&>button]:grow"
                     direction={direction == "ltr" ? "row" : "reverse-row"}

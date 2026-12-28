@@ -29,7 +29,7 @@ export const CardSummary: FC<CardSummaryProps> = ({
     reviewsParagraph,
     registerParagraph,
 }) => {
-    const { language, direction } = useLocalization();
+    const { direction } = useLocalization();
 
     return (
         <Flexbox
@@ -42,47 +42,41 @@ export const CardSummary: FC<CardSummaryProps> = ({
             gap="2"
             direction="column"
         >
-            <Flexbox placeItems="center" gap="2">
-                <Icon width={20} height={20} source={user_icon} />
-                <Typography
-                    className="overflow-hidden text-ellipsis whitespace-nowrap text-nowrap"
-                    variant="p"
-                >
-                    {Intl.NumberFormat(language == "ar" ? "ar-UA" : "en-US", {
-                        notation: "compact",
-                        compactDisplay: "short",
-                        maximumFractionDigits: 1,
-                    }).format(registerCount)}{" "}
-                    {registerParagraph}
-                </Typography>
-            </Flexbox>
-            <Flexbox placeItems="center" gap="2">
-                <Rating
-                    value={rating}
-                    iconProps={{
-                        width: 20,
-                        height: 20,
-                        stroke: "black",
-                    }}
-                />
-                <Typography
-                    className="overflow-hidden text-ellipsis whitespace-nowrap text-nowrap"
-                    variant="p"
-                >
-                    {Intl.NumberFormat(language == "ar" ? "ar-UA" : "en-US", {
-                        notation: "compact",
-                        compactDisplay: "short",
-                        maximumFractionDigits: 1,
-                    }).format(ratingCount)}{" "}
-                    {reviewsParagraph}
-                </Typography>
-            </Flexbox>
+            {registerCount > 0 && (
+                <Flexbox placeItems="center" gap="2">
+                    <Icon width={20} height={20} source={user_icon} />
+                    <Typography
+                        className="overflow-hidden text-ellipsis whitespace-nowrap text-nowrap"
+                        variant="p"
+                    >
+                        {registerCount} {registerParagraph}
+                    </Typography>
+                </Flexbox>
+            )}
+            {ratingCount > 0 && (
+                <Flexbox placeItems="center" gap="2">
+                    <Rating
+                        value={rating}
+                        iconProps={{
+                            width: 20,
+                            height: 20,
+                            stroke: "black",
+                        }}
+                    />
+                    <Typography
+                        className="overflow-hidden text-ellipsis whitespace-nowrap text-nowrap"
+                        variant="p"
+                    >
+                        {ratingCount} {reviewsParagraph}
+                    </Typography>
+                </Flexbox>
+            )}
             <Typography
                 className={twJoin(
                     direction == "rtl" && "text-end",
                     "w-full overflow-hidden text-ellipsis whitespace-nowrap text-nowrap text-xl font-bold"
                 )}
-                dir="ltr"
+                dir="auto"
                 variant="figcaption"
             >
                 {title}

@@ -14,7 +14,7 @@ export const ApplicationPage: FC = () => {
     useScrollRestoration();
     useDefaultRoute(
         APPLICATION_ROUTES.base.href,
-        APPLICATION_ROUTES.base.routes.profile.href
+        APPLICATION_ROUTES.base.routes.home.href
     );
 
     return (
