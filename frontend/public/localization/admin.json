@@ -214,5 +214,9 @@
     "invalid-video": {
         "en": "Video lessons need a valid URL.",
         "ar": "تحتاج دروس الفيديو إلى رابط صالح."
+    },
+    "saved": {
+        "en": "Saved.",
+        "ar": "تم الحفظ."
     }
 }

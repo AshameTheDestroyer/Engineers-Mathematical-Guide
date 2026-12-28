@@ -100,6 +100,7 @@ async function main() {
     'users-bookmarked-courses': [],
     'users-passed-courses': [],
     'last-month-activity': [],
+    pages: [],
   };
 
   const password = process.env.SEED_PASSWORD || 'mathware123';
@@ -352,6 +353,12 @@ async function main() {
       courses: courseRefs(track.courses),
     });
   }
+
+  const routes = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'localization/routes.json'), 'utf8'));
+  for (const slug of ['about', 'contact-us', 'help', 'references']) {
+    docs.pages.push({ _id: idFor('page', slug), slug, content: { en: routes[slug].en, ar: routes[slug].ar } });
+  }
+  await db.collection('pages').deleteMany({});
 
   for (const [collection, items] of Object.entries(docs)) {
     if (items.length === 0) continue;

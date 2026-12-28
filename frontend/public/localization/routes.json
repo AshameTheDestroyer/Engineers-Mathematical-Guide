@@ -47,5 +47,9 @@
     "math-equations": {
         "en": "Math Equations",
         "ar": "المُعادلاتُ الرِّياضيّة"
+    },
+    "pages-dashboard": {
+        "en": "Pages Dashboard",
+        "ar": "لَوحةُ تَحكُّمِ الصَّفحات"
     }
 }

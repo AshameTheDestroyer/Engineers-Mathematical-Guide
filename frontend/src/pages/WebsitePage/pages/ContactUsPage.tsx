@@ -1,10 +1,4 @@
 import { FC } from "react";
-import { Flexbox } from "@/components/Flexbox/Flexbox";
+import { EditablePage } from "../components/EditablePage";
 
-export const ContactUsPage: FC = () => {
-    return (
-        <Flexbox className="grow" variant="main" direction="column" gap="8">
-            Contact Us
-        </Flexbox>
-    );
-};
+export const ContactUsPage: FC = () => <EditablePage slug="contact-us" />;

@@ -987,3 +987,12 @@ export async function GradeExamination() {
 export async function EndExamination() {
     await HTTPManager.delete(EXAM_PATH);
 }
+
+/* Website pages */
+
+export type WebsitePageSlug = "about" | "contact-us" | "help" | "references";
+
+export async function FetchWebsitePage(slug: WebsitePageSlug) {
+    const page = await Get<{ content: LocalString }>(`/pages/${slug}`);
+    return Text(page.content);
+}
