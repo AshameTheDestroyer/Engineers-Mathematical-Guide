@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, Patch, Req } from '@nestjs/common';
+import { ForbiddenException, Controller, Get, Post, Body, Param, Delete, Patch, Req } from '@nestjs/common';
 import { UserEnrolledCoursesService } from './user-enrolled-courses.service';
 import { CreateUserEnrolledCourseDto } from './dto/create-user-enrolled-course.dto';
 import { UpdateUserEnrolledCourseDto } from './dto/update-user-enrolled-course.dto';
@@ -25,6 +25,9 @@ export class UserEnrolledCoursesController {
   async create(@Body() createUserEnrolledCourseDto: CreateUserEnrolledCourseDto, @Req() request: AuthRequest) : Promise<UserEnrolledCourse> {
     if (createUserEnrolledCourseDto.userId) assertOwner(request, createUserEnrolledCourseDto.userId);
     const course = await this.courseService.findOne(createUserEnrolledCourseDto.courseId);
+    if ((course.chapters ?? []).length === 0) {
+      throw new ForbiddenException('This course is locked');
+    }
     const courseId = course.id.toHexString();
     const enrollment = await this.userEnrolledCoursesService.createUnique({
       userId: currentUserId(request),
@@ -68,6 +71,8 @@ export class UserEnrolledCoursesController {
   async remove(@Param('id') id: string, @Req() request: AuthRequest) {
     const enrollment = await this.userEnrolledCoursesService.findOne(id);
     assertOwner(request, enrollment.userId);
-    return this.userEnrolledCoursesService.remove(id);
+    const removed = await this.userEnrolledCoursesService.remove(id);
+    await this.courseService.decreaseEnrollmentCount(enrollment.courseId);
+    return removed;
   }
 }

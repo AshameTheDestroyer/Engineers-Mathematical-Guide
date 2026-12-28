@@ -42,6 +42,10 @@ export class CourseService extends BaseService<Course> {
     await this.courseRepo.updateOne({_id: new ObjectId(courseId)},{$inc:{enrollmentCount:1}})
   }
 
+  async decreaseEnrollmentCount(courseId: string) {
+    await this.courseRepo.updateOne({_id: new ObjectId(courseId), enrollmentCount: {$gt: 0}},{$inc:{enrollmentCount:-1}})
+  }
+
   async addRating(courseId:string, newRate: number) {
     let course = await this.findOne(courseId);
     let ratingsSum = course.ratingsSum + newRate;

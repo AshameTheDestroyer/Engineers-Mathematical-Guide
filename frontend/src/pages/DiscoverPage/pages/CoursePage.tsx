@@ -163,11 +163,18 @@ export const CoursePage: FC = () => {
                         {!haveIFinished && (
                             <Button
                                 thickness="thick"
-                                disabled={isPending}
+                                disabled={
+                                    isPending ||
+                                    (course.locked && !haveIEnrolled)
+                                }
                                 onClick={(_e) =>
                                     Run(() => ToggleEnrollment(course.id))
                                 }
-                                variant={haveIEnrolled ? "default" : "primary"}
+                                variant={
+                                    haveIEnrolled || course.locked
+                                        ? "default"
+                                        : "primary"
+                                }
                                 icon={
                                     haveIEnrolled
                                         ? undefined
