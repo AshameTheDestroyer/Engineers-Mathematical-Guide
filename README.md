@@ -13,6 +13,10 @@ Mathematics is the backbone of engineering, and Mathware is here to ensure you h
 
 🌟 Because Mathematics is the Language of Innovation. 🌟
 
+### Hosted build
+
+`frontend/` also contains a Postgres-backed API in `frontend/api` and `frontend/server` for signup, login, password reset, and the PI Assistant. `npm run build` in `frontend/` builds the app for the site root and applies `frontend/migrations` when `DATABASE_URL` is set. `npm run preview` serves that build locally. The API reads `GEMINI_API_KEY` and the SMTP settings `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, and `MAIL_PASSWORD` from the server environment. `npm run deploy` still builds for GitHub Pages.
+
 <hr />
 
 # 📚 دَلِيلُ المُهَنْدِسِينَ فِي الرِّيَاضِيَّات - Mathware

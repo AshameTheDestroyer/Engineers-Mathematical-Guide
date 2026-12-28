@@ -20,6 +20,27 @@ import pi_image from "@images/pi.png";
 
 import locales from "@localization/pi_assistant_modal.json";
 
+const ASSISTANT_ELEMENTS = new Set([
+    "p",
+    "q",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "li",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "mathjax",
+]);
+
 export type PIAssistantModalProps = ModalProps;
 
 export const PIAssistantModal: FC<PIAssistantModalProps> = ({
@@ -95,12 +116,20 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
             ).map((item, i) => {
                 try {
                     const markdown = JSON.parse(item);
+                    if (
+                        !ASSISTANT_ELEMENTS.has(markdown.element) ||
+                        typeof markdown.children != "string"
+                    ) {
+                        return fallback(item);
+                    }
                     return (
                         <Markdown
                             key={i}
-                            props={{ ...markdown.props, className: "message" }}
-                            {...markdown}
-                        />
+                            element={markdown.element}
+                            props={{ className: "message" }}
+                        >
+                            {markdown.children}
+                        </Markdown>
                     );
                 } catch {
                     return fallback(item);

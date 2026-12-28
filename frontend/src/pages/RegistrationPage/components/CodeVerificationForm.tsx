@@ -18,10 +18,12 @@ import locales from "@localization/forgot_password_page.json";
 
 export type CodeVerificationFormProps = {
     SubmitData: (data: ForgotPasswordStepsDTO["code-verification"]) => void;
+    ResendCode?: () => void;
 };
 
 export const CodeVerificationForm: FC<CodeVerificationFormProps> = ({
     SubmitData,
+    ResendCode: OnResendCode,
 }) => {
     const { GetLocale, GetErrorLocale, language } = useLocalization();
     const { Alert } = useToast();
@@ -34,6 +36,7 @@ export const CodeVerificationForm: FC<CodeVerificationFormProps> = ({
     } = useSchematicForm(ForgotPasswordStepSchemas["code-verification"]);
 
     function ResendCode() {
+        OnResendCode?.();
         Alert(GetLocale(locales.toasts["code-resent"], language), {
             type: "info",
         });

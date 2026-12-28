@@ -10,7 +10,14 @@ export const RESET_PASSWORD_KEY = "reset-password";
 
 export const useResetPasswordMutation = (
     options?: Omit<
-        MutationOptions<any, Error, ForgotPasswordStepsDTO["reset-password"]>,
+        MutationOptions<
+            any,
+            Error,
+            ForgotPasswordStepsDTO["reset-password"] & {
+                email: string;
+                code: string;
+            }
+        >,
         "mutationFn"
     >,
     queryClient?: QueryClient

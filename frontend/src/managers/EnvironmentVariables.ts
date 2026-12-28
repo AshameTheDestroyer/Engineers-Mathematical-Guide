@@ -1,9 +1,7 @@
 import { z } from "zod";
 
 export const EnvironmentVariablesSchema = z.object({
-    AI_KEY: z.string(),
     BACKEND_API_URL: z.string().url(),
-    AI_SYSTEM_INSTRUCTIONS: z.string(),
     ENVIRONMENT: z.enum(["development", "production"]),
 });
 
@@ -11,13 +9,12 @@ export type EnvironmentVariablesDTO = z.infer<
     typeof EnvironmentVariablesSchema
 >;
 
-const rawEnvironmentVariables = import.meta.env;
-const environmentVariables = Object.fromEntries(
-    Object.entries(rawEnvironmentVariables).map(([key, value]) => [
-        key.replace("VITE_", ""),
-        value,
-    ])
-);
-
-export const EnvironmentVariables =
-    EnvironmentVariablesSchema.parse(environmentVariables);
+// Read each key by name: reading the whole import.meta.env object would copy
+// every VITE_ variable into the browser bundle.
+export const EnvironmentVariables = EnvironmentVariablesSchema.parse({
+    BACKEND_API_URL:
+        import.meta.env.VITE_BACKEND_API_URL || `${window.location.origin}/api`,
+    ENVIRONMENT:
+        import.meta.env.VITE_ENVIRONMENT ||
+        (import.meta.env.PROD ? "production" : "development"),
+});

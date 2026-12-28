@@ -3,7 +3,7 @@ import { LocalStorageManager } from "./LocalStorageManager";
 import { EnvironmentVariables } from "./EnvironmentVariables";
 
 export const HTTPManager = axios.create({
-    timeout: 5000,
+    timeout: 20000,
     baseURL: EnvironmentVariables.BACKEND_API_URL,
     headers: { "Content-Type": "application/json" },
 });
@@ -33,7 +33,7 @@ HTTPManager.interceptors.response.use(
                 error.response.data
             );
         } else if (error.request) {
-            console.error("No Response Received:", error.request);
+            console.error("No Response Received:", error.message);
         } else {
             console.error("Request Setup Error:", error.message);
         }

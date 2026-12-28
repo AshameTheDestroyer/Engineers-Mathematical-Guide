@@ -26,3 +26,4 @@ dist-ssr
 .env
 uploads
 .vite
+.pglite/

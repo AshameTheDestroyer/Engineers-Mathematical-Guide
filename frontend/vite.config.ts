@@ -1,11 +1,24 @@
 import path from "path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig({
-    base: "/Engineers-Mathematical-Guide/",
-    plugins: [react(), tailwindcss()],
+const localApi = (): Plugin => ({
+    name: "mathware-local-api",
+    apply: "serve",
+    configureServer(server) {
+        server.middlewares.use(async (req, res, next) => {
+            if (!req.url?.startsWith("/api/")) return next();
+            const { handleApi } =
+                await server.ssrLoadModule("/server/local.js");
+            await handleApi(req, res);
+        });
+    },
+});
+
+export default defineConfig(({ mode }) => ({
+    base: mode === "gh-pages" ? "/Engineers-Mathematical-Guide/" : "/",
+    plugins: [react(), tailwindcss(), localApi()],
     optimizeDeps: {
         exclude: ["react-syntax-highlighter/dist/esm/styles/prism"],
     },
@@ -31,4 +44,4 @@ export default defineConfig({
             "@extensions": path.resolve(__dirname, "src/extensions"),
         },
     },
-});
+}));

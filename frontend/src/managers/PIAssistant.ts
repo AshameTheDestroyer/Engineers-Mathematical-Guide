@@ -1,9 +1,12 @@
-import { GoogleGenAI } from "@google/genai";
-import { EnvironmentVariables } from "./EnvironmentVariables";
+import { isAxiosError } from "axios";
+import { HTTPManager } from "./HTTPManager";
+
+function Notice(text: string) {
+    return JSON.stringify([{ element: "p", children: text }], null, 2);
+}
 
 export class PIAssistant {
     static instance?: PIAssistant;
-    #assistant: GoogleGenAI;
     #subscribers = new Set<() => void>();
     #messages = [] as Array<{
         answer: string;
@@ -13,12 +16,6 @@ export class PIAssistant {
 
     static get Instance() {
         return (this.instance ??= new PIAssistant());
-    }
-
-    constructor() {
-        this.#assistant = new GoogleGenAI({
-            apiKey: EnvironmentVariables.AI_KEY,
-        });
     }
 
     get messages() {
@@ -47,26 +44,27 @@ export class PIAssistant {
         this.#NotifySubscribers();
 
         try {
-            const response = await this.#assistant.models.generateContentStream(
-                {
-                    contents: [{ role: "user", parts: [{ text: question }] }],
-                    model: "gemini-2.5-flash",
-                    config: {
-                        systemInstruction:
-                            EnvironmentVariables.AI_SYSTEM_INSTRUCTIONS,
-                    },
-                }
+            const response = await HTTPManager.post<{ answer: string }>(
+                "/assistant",
+                { question },
+                { timeout: 60000 }
             );
-
-            for await (const chunk of response) {
-                message.answer += chunk.text;
-                this.#NotifySubscribers();
-            }
+            message.answer = response.data.answer;
         } catch (error) {
-            console.error(error);
+            const status = isAxiosError(error)
+                ? error.response?.status
+                : undefined;
+            message.answer = Notice(
+                status == 401
+                    ? "Please log in to use PI Assistant."
+                    : status == 429
+                      ? "PI Assistant has reached its usage limit. Please try again later."
+                      : "PI Assistant is unavailable right now."
+            );
         }
 
-        message.finished ||= true;
+        message.finished = true;
+        this.#NotifySubscribers();
         return message;
     }
 }

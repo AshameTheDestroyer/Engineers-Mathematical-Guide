@@ -66,10 +66,11 @@ export const ForgotPasswordPage: FC = () => {
         }
     }, [queryParams]);
 
-    useEffect(() => {
-        const { data: validatedData, success } = ForgotPasswordStepSchemas[
-            "code-request"
-        ].safeParse(data["code-request"]);
+    function SubmitCodeRequest(
+        codeRequest: ForgotPasswordStepsDTO["code-request"]
+    ) {
+        const { data: validatedData, success } =
+            ForgotPasswordStepSchemas["code-request"].safeParse(codeRequest);
 
         if (!success) {
             return;
@@ -77,34 +78,16 @@ export const ForgotPasswordPage: FC = () => {
 
         forgotPasswordMutation
             .mutateAsync(validatedData)
-            .then((response) => response.data)
-            .then(console.log)
-            .catch(console.error);
-    }, [data["code-request"]]);
-
-    useEffect(() => {
-        const { data: validatedData, success } = ForgotPasswordStepSchemas[
-            "reset-password"
-        ].safeParse(data["reset-password"]);
-
-        if (!success) {
-            return;
-        }
-
-        resetPasswordMutation
-            .mutateAsync(validatedData)
-            .then((response) => response.data)
-            .then(console.log)
-            .catch(console.error);
-    }, [data["reset-password"]]);
-
-    function SubmitCodeRequest(
-        codeRequest: ForgotPasswordStepsDTO["code-request"]
-    ) {
-        setData((data) => ({ ...data, "code-request": codeRequest }));
-        setQueryParams((_queryParams) => ({
-            step: ForgotPasswordStepEnum.codeVerification,
-        }));
+            .then(() => {
+                setData((data) => ({
+                    ...data,
+                    "code-request": validatedData,
+                }));
+                setQueryParams((_queryParams) => ({
+                    step: ForgotPasswordStepEnum.codeVerification,
+                }));
+            })
+            .catch(() => undefined);
     }
 
     function SubmitCodeVerification(
@@ -119,7 +102,18 @@ export const ForgotPasswordPage: FC = () => {
     function SubmitResetPassword(
         resetPassword: ForgotPasswordStepsDTO["reset-password"]
     ) {
-        setData((data) => ({ ...data, "reset-password": resetPassword }));
+        const { data: validatedData, success } =
+            ForgotPasswordStepSchemas["reset-password"].safeParse(
+                resetPassword
+            );
+        const email = data["code-request"]?.email;
+        const code = data["code-verification"]?.code;
+
+        if (!success || email == null || code == null) {
+            return;
+        }
+
+        resetPasswordMutation.mutate({ ...validatedData, email, code });
     }
 
     switch (queryParams?.step) {
@@ -137,7 +131,17 @@ export const ForgotPasswordPage: FC = () => {
                 />
             );
         case ForgotPasswordStepEnum.codeVerification:
-            return <CodeVerificationForm SubmitData={SubmitCodeVerification} />;
+            return (
+                <CodeVerificationForm
+                    SubmitData={SubmitCodeVerification}
+                    ResendCode={() => {
+                        const codeRequest = data["code-request"];
+                        if (codeRequest != null) {
+                            forgotPasswordMutation.mutate(codeRequest);
+                        }
+                    }}
+                />
+            );
         case ForgotPasswordStepEnum.resetPassword:
             return (
                 <ResetPasswordForm

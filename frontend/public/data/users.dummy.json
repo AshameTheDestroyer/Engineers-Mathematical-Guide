@@ -1,6 +1,6 @@
 [
     {
-        "email": "hashemwnoos@gmail.com",
+        "email": "hashem.wannous@example.com",
         "name": "Hashem",
         "surname": "Wannous",
         "username": "ashamethedestroyer",
@@ -8,12 +8,12 @@
         "country": "Syria",
         "avatar": "images/hashem_wannous_avatar.png",
         "personal-image": "images/hashem_wannous.jpg",
-        "phone-number": "+963947233978",
+        "phone-number": "+963931234567",
         "day-streak": 643,
         "flag": "sy"
     },
     {
-        "email": "batoulkazak297@gmail.com",
+        "email": "batoul.kazak@example.com",
         "name": "Batoul",
         "surname": "Kazak",
         "username": "dieblauekatze",
@@ -21,7 +21,7 @@
         "country": "Palestine",
         "avatar": "images/batoul_kazak_avatar.png",
         "personal-image": "images/batoul_kazak.jpg",
-        "phone-number": "+972942823923",
+        "phone-number": "+972501234568",
         "day-streak": 234,
         "flag": "ps"
     },

@@ -1,12 +1,12 @@
 [
     {
-        "email": "hashemwnoos@gmail.com",
+        "email": "hashem.wannous@example.com",
         "name": "Hashem",
         "surname": "Wannous",
         "username": "ashamethedestroyer",
         "gender": "male",
         "country": "Syria",
-        "phone-number": "+963947233978",
+        "phone-number": "+963931234567",
         "banner": "images/hashem_wannous_banner.jpg",
         "avatar": "images/hashem_wannous_avatar.png",
         "personal-image": "images/hashem_wannous.jpg",
@@ -35,13 +35,13 @@
         "role": "admin"
     },
     {
-        "email": "batoulkazak297@gmail.com",
+        "email": "batoul.kazak@example.com",
         "name": "Batoul",
         "surname": "Kazak",
         "username": "dieblauekatze",
         "gender": "female",
         "country": "Palestine",
-        "phone-number": "+972942823923",
+        "phone-number": "+972501234568",
         "banner": "images/batoul_kazak_banner.jpg",
         "avatar": "images/batoul_kazak_avatar.png",
         "personal-image": "images/batoul_kazak.jpg",
