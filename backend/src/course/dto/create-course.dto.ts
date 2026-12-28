@@ -31,19 +31,19 @@ export class CreateCourseDto {
     @IsArray()
     @IsOptional()
     @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
-    @Transform(({ value }) => {return new Array(value);})
+    @Transform(({ value }) => (value == null ? value : [value].flat()))
     prerequisites: string[]
     
     @IsArray()
     @IsOptional()
     @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
-    @Transform(({ value }) => {return new Array(value);})
+    @Transform(({ value }) => (value == null ? value : [value].flat()))
     postrequisites: string[]
     
     @IsArray()
     @IsNotEmpty()
     @ApiProperty({example:['67d7414c67c250f6268bd2d8','67d7414c67c250f6268bd2d2']})
-    @Transform(({ value }) => {return new Array(value);})
+    @Transform(({ value }) => (value == null ? value : [value].flat()))
     chapters: string[]
 
     @IsOptional()
@@ -55,13 +55,4 @@ export class CreateCourseDto {
     })
     image: any;
 
-    ratingsSum: number = 0
-
-    ratingsCount: number = 0
-
-    ratingsTotalNumber: number = 0
-
-    enrollmentCount: number = 0
-
-    averageRate: number = 0
 }

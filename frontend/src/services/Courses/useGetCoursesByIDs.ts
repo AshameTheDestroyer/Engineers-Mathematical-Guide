@@ -1,11 +1,10 @@
+import { FetchCoursesByIDs } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { CourseDTO, CourseSchema } from "@/schemas/CourseSchema";
 import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import courses_dummy_data from "@data/courses.dummy.json";
 
 export const GET_COURSES_BY_IDS_KEY = "get-courses-by-ids";
 
@@ -30,12 +29,7 @@ export const useGetCoursesByIDs = <
     >(
         {
             schema: CourseSchema,
-            queryFn: () =>
-                ids
-                    .map((id) =>
-                        courses_dummy_data.find((course) => course.id == id)
-                    )
-                    .filter((course) => course != null),
+            queryFn: () => FetchCoursesByIDs(ids),
             parseFn: (data, schema) =>
                 data?.map((datum) => schema.parse(datum)) ?? [],
             ...options,

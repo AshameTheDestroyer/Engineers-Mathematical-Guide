@@ -1,8 +1,10 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { LastMonthActivitiesService } from './last-month-activities.service';
 import { CreateLastMonthActivityDto } from './dto/create-last-month-activity.dto';
 import { UpdateLastMonthActivityDto } from './dto/update-last-month-activity.dto';
 
+@AdminOnly()
 @Controller('last-month-activities')
 export class LastMonthActivitiesController {
   constructor(private readonly lastMonthActivitiesService: LastMonthActivitiesService) {}

@@ -4,6 +4,15 @@
 
 ```bash
 npm install
+cp .env.example .env
+```
+
+Set `JWT_SECRET` in `.env` and make sure MongoDB is running.
+
+## Seed sample data
+
+```bash
+npm run seed
 ```
 
 ## Compile and run the project

@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
 import { ChapterService } from './chapter.service';
 import { CreateChapterDto } from './dto/create-chapter.dto';
@@ -12,6 +13,7 @@ export class ChapterController {
   constructor(private readonly chapterService: ChapterService) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create Chapter' })
   @ApiBody({type: CreateChapterDto})
   @ApiResponse({ status: 201, description: 'Chapter Created',type:Chapter })
@@ -44,6 +46,7 @@ export class ChapterController {
   }
 
   @Patch(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Update Chapter' })
   @ApiBody({type: UpdateChapterDto})
   @ApiResponse({ status: 201, description: 'Chapter Updated',type:Chapter })
@@ -54,6 +57,7 @@ export class ChapterController {
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete Chapter' })
   @ApiParam({
     name: 'id',

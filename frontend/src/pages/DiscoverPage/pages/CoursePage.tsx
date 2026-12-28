@@ -1,5 +1,8 @@
 import { FC, Fragment } from "react";
 import { useMain } from "@/contexts";
+import { useUserAction } from "@/hooks/useUserAction";
+import { ToggleBookmark, ToggleEnrollment } from "@/services/Backend";
+import { useGetModulesByIDs } from "@/services/Modules/useGetModulesByIDs";
 import { twJoin } from "tailwind-merge";
 import { Title } from "@/components/Title/Title";
 import { Button } from "@/components/Button/Button";
@@ -44,6 +47,10 @@ export const CoursePage: FC = () => {
     const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
 
     const { myUser } = useMain();
+    const { isPending, Run } = useUserAction();
+    const { data: modules } = useGetModulesByIDs(course?.modules ?? [], {
+        usesSuspense: true,
+    });
 
     const haveIBookmarked =
         courseID != null && myUser?.["bookmarked-courses"].includes(courseID);
@@ -142,6 +149,10 @@ export const CoursePage: FC = () => {
                             className="[&>div]:p-2"
                             isSquare
                             thickness="thick"
+                            disabled={isPending}
+                            onClick={(_e) =>
+                                Run(() => ToggleBookmark(course.id))
+                            }
                             variant={haveIBookmarked ? "error" : "success"}
                             icon={{
                                 source: haveIBookmarked
@@ -152,6 +163,10 @@ export const CoursePage: FC = () => {
                         {!haveIFinished && (
                             <Button
                                 thickness="thick"
+                                disabled={isPending}
+                                onClick={(_e) =>
+                                    Run(() => ToggleEnrollment(course.id))
+                                }
                                 variant={haveIEnrolled ? "default" : "primary"}
                                 icon={
                                     haveIEnrolled
@@ -231,14 +246,12 @@ export const CoursePage: FC = () => {
                             {locales.profile.modules}
                         </Locale>
                         <BorderedList
-                            list={course.modules.map((module) => ({
-                                title: module
-                                    .replace(/^[^-]*-/, "")
-                                    .toTitleCase(),
+                            list={modules.map((module) => ({
+                                title: module.title,
                                 path: DISCOVER_ROUTES.base.routes.moduleID.MapVariables(
                                     {
                                         courseID: course.id,
-                                        moduleID: module.replace(/^[^-]*-/, ""),
+                                        moduleID: module.id,
                                     }
                                 ),
                             }))}

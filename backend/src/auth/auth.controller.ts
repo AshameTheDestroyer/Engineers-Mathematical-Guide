@@ -34,7 +34,7 @@ export class AuthController {
   @Post('login')
   @ApiOperation({ summary: 'Login' })
   @ApiBody({type: LoginDTO})
-  @ApiResponse({ status: 200, description: 'Logged in', example:{accessToken: "Bearer:OJFJOIJ(J)#@JFJOIFJOIJEFOIJ(#JFJ(J#OIJFEPOFJPJ"} })
+  @ApiResponse({ status: 200, description: 'Logged in', example:{accessToken: "<jwt>"} })
   @HttpCode(HttpStatus.OK)
   @UsePipes(ValidationPipe)
   async logIn(@Body() loginDTO: LoginDTO): Promise<{ accessToken: string }> {
@@ -45,7 +45,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Signup' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({type: SignUpDTO})
-  @ApiResponse({ status: 200, description: 'Signed Up', example:{accessToken: "Bearer:OJFJOIJ(J)#@JFJOIFJOIJEFOIJ(#JFJ(J#OIJFEPOFJPJ"}})
+  @ApiResponse({ status: 200, description: 'Signed Up', example:{accessToken: "<jwt>"}})
   @HttpCode(HttpStatus.OK)
   @UsePipes(ValidationPipe)
   @UseInterceptors(
@@ -60,8 +60,8 @@ export class AuthController {
     coverImage?: Express.Multer.File[] 
   },
   ): Promise<{ accessToken: string }> {
-    const profileImage = files?.profileImage?.[0].filename || "";
-    const coverImage = files?.coverImage?.[0].filename || "";
+    const profileImage = files?.profileImage?.[0]?.filename || "";
+    const coverImage = files?.coverImage?.[0]?.filename || "";
     return await this.authService.signUp({...signUpDTO,profileImage,coverImage});
   }
   
@@ -78,7 +78,7 @@ export class AuthController {
   @Post('reset-password/:token')
   @ApiOperation({ summary: 'Reset Password' })
   @ApiBody({type: EditPasswordDTO})
-  @ApiResponse({ status: 200, description: 'Password Updated', example: {message:'Reset Link Has Been Sent To Your Email Check It Out'}})
+  @ApiResponse({ status: 200, description: 'Password Updated', example: {message:'Password Successfully Updated.'}})
   @HttpCode(HttpStatus.OK)
   @UsePipes(ValidationPipe)
   @UseGuards(ResetPasswordGuard)

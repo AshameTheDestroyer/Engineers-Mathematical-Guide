@@ -1,4 +1,28 @@
-import { PartialType } from '@nestjs/swagger';
-import { CreateUserEnrolledCourseDto } from './create-user-enrolled-course.dto';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
 
-export class UpdateUserEnrolledCourseDto extends PartialType(CreateUserEnrolledCourseDto) {}
+export class UpdateUserEnrolledCourseDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @ApiPropertyOptional()
+  chapterNum?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @ApiPropertyOptional()
+  lessonNum?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  @ApiPropertyOptional()
+  canDoExam?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  @ApiPropertyOptional()
+  progress?: number;
+}

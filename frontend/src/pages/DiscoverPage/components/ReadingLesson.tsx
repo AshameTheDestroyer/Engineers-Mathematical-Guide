@@ -21,11 +21,13 @@ import locales from "@localization/modules_page.json";
 export type ReadingLessonProps = {
     lesson: LessonDTO & { type: LessonTypeEnum.reading };
     enrollment: "passed" | "enrolled" | "unenrolled";
+    onComplete?: () => void;
 };
 
 export const ReadingLesson: FC<ReadingLessonProps> = ({
     lesson,
     enrollment,
+    onComplete,
 }) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
@@ -92,6 +94,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                     thickness="thick"
                     variant={enrollment == "passed" ? "success" : "default"}
                     disabled={enrollment != "enrolled"}
+                    onClick={(_e) => onComplete?.()}
                     tabIndex={enrollment != "enrolled" ? 0 : -1}
                     icon={{
                         placement: "right",

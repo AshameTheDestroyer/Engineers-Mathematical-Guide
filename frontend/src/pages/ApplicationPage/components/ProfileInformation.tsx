@@ -66,6 +66,8 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
         " " +
         GetGenderedLocale(locales.information.xp, language, user.gender);
 
+    const location = [user.city, user.country].filter(Boolean).join(" - ");
+
     const informationData = [
         ...(user.specialization == null
             ? []
@@ -94,8 +96,8 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
         },
         {
             icon: location_icon,
-            text: `${user.city} - ${user.country}`,
-            onClick: () => CopyToClipboard(`${user.city} - ${user.country}`),
+            text: location,
+            onClick: () => CopyToClipboard(location),
         },
         {
             className:
@@ -105,7 +107,7 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
             text: user["phone-number"],
             onClick: () => CopyToClipboard(user["phone-number"]),
         },
-    ];
+    ].filter((information) => information.text);
 
     return (
         <Flexbox

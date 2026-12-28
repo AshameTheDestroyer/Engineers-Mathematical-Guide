@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
 import { CourseService } from './course.service';
 import { CreateCourseDto } from './dto/create-course.dto';
@@ -6,18 +7,16 @@ import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.s
 import { Course } from './entities/course.entity';
 import { ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
-import { multerConfig } from 'src/config/multer.config';
+import { multerConfig, sendUpload } from 'src/config/multer.config';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { join } from 'path';
 import { Response } from 'express';
-import { existsSync } from 'fs';
 
 @Controller('courses')
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}
-  private readonly uploadsPath = join(process.cwd(), 'uploads');
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create Course' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({type: CreateCourseDto})
@@ -30,21 +29,25 @@ export class CourseController {
     @UploadedFile() file: Express.Multer.File
   ) : Promise<Course> {
     const image = file?.filename || "";
-    return await this.courseService.create({...createCourseDto,image});
+    return await this.courseService.create({
+      ...createCourseDto,
+      image,
+      ratingsSum: 0,
+      ratingsCount: 0,
+      ratingsTotalNumber: 0,
+      enrollmentCount: 0,
+      averageRate: 0,
+    });
   }
 
   @Get('images/:filename')
   @ApiOperation({ summary: 'Get Course\'s image' })
   @ApiResponse({ status: 200, description: 'Image file' })
-  async getProfileImage(
+  getProfileImage(
     @Param('filename') filename: string,
     @Res() res: Response
   ) {
-    const filePath = join(this.uploadsPath, filename);
-    if (!existsSync(filePath)) {
-      return res.status(404).json({ message: 'Image not found' });
-    }
-    return res.sendFile(filePath);
+    return sendUpload(filename, res);
   }
 
   @Get()
@@ -70,6 +73,7 @@ export class CourseController {
   }
   
   @Patch(':id')
+  @AdminOnly()
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Update Course' })
   @ApiParam({
@@ -89,11 +93,15 @@ export class CourseController {
     @Body() updateCourseDto: UpdateCourseDto,
     @UploadedFile() file: Express.Multer.File
   ) : Promise<Course | null> {
-    const image = file.filename || "";
-    return await this.courseService.update(id, {...updateCourseDto,image});
+    const { image: _ignored, ...changes } = updateCourseDto;
+    return await this.courseService.update(id, {
+      ...changes,
+      ...(file ? { image: file.filename } : {}),
+    });
   }
   
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete Course' })
   @ApiParam({
     name: 'id',

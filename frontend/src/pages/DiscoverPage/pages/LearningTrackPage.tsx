@@ -1,5 +1,6 @@
 import { FC } from "react";
 import { useMain } from "@/contexts";
+import { ResolveCourseID } from "@/services/Backend";
 import { twJoin } from "tailwind-merge";
 import { Title } from "@/components/Title/Title";
 import { Button } from "@/components/Button/Button";
@@ -156,7 +157,7 @@ export const LearningTrackPage: FC = () => {
                                     "ai"
                                 ),
                                 path: DISCOVER_ROUTES.base.routes.courseID.MapVariable(
-                                    courseID
+                                    ResolveCourseID(courseID)
                                 ),
                             }))}
                         />

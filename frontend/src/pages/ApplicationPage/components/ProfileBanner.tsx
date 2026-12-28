@@ -1,4 +1,6 @@
 import { useMain } from "@/contexts";
+import { useUserAction } from "@/hooks/useUserAction";
+import { ToggleFollow } from "@/services/Backend";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -37,7 +39,8 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
     useImperativeHandle(profilePictureRef_, () => profilePictureRef.current!);
 
     const { myUser } = useMain();
-    const doIFollow = myUser?.followers.includes(user.username);
+    const { isPending, Run } = useUserAction();
+    const doIFollow = myUser?.followees.includes(user.username);
 
     const bannerHue = useMemo(
         () => (user?.username.hash() ?? 0) % 360,
@@ -57,7 +60,11 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
             myUser != null && (
                 <Button
                     thickness="thick"
-                    onClick={(e) => e.stopPropagation()}
+                    disabled={isPending}
+                    onClick={(e) => (
+                        e.stopPropagation(),
+                        Run(() => ToggleFollow(user.username))
+                    )}
                     variant={doIFollow ? "error" : "success"}
                     icon={{
                         placement: "left",

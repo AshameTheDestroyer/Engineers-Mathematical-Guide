@@ -1,11 +1,10 @@
+import { FetchUsersByIDs } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { DetailedUserDTO, DetailedUserSchema } from "@/schemas/UserSchema";
 import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import detailed_users_dummy_data from "@data/detailed_users.dummy.json";
 
 export const GET_USERS_BY_IDS_KEY = "get-users-by-ids";
 
@@ -30,14 +29,7 @@ export const useGetUsersByIDs = <
     >(
         {
             schema: DetailedUserSchema,
-            queryFn: () =>
-                ids
-                    .map((id) =>
-                        (
-                            detailed_users_dummy_data as Array<DetailedUserDTO>
-                        ).find((user) => user.username == id)
-                    )
-                    .filter((user) => user != null),
+            queryFn: () => FetchUsersByIDs(ids),
             parseFn: (data, schema) =>
                 data?.map((datum) => schema.parse(datum)) ?? [],
             ...options,

@@ -9,7 +9,7 @@ describe('LastMonthActivitiesController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LastMonthActivitiesController],
       providers: [LastMonthActivitiesService],
-    }).compile();
+    }).useMocker(() => ({})).compile();
 
     controller = module.get<LastMonthActivitiesController>(LastMonthActivitiesController);
   });

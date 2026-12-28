@@ -5,8 +5,7 @@ import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
-import { join } from 'path';
-import { existsSync, unlinkSync } from 'fs';
+import { deleteUpload } from 'src/config/multer.config';
 
 @Injectable()
 export class CourseService extends BaseService<Course> {
@@ -18,10 +17,7 @@ export class CourseService extends BaseService<Course> {
   }
 
   private deleteFile(filePath: string): void {
-    const fullPath = join(process.cwd(),'uploads', filePath);
-    if (existsSync(fullPath)) {
-      unlinkSync(fullPath);
-    }
+    deleteUpload(filePath);
   }
 
   async update(id: string, updateDto: DeepPartial<Course>): Promise<Course> {

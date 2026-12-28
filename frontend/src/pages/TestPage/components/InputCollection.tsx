@@ -17,49 +17,49 @@ export const InputCollection: FC = () => {
                     type="email"
                     variant="default"
                     name="email-default"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
                 <Input
                     type="email"
                     variant="primary"
                     name="email-primary"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
                 <Input
                     type="email"
                     variant="secondary"
                     name="email-secondary"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
                 <Input
                     type="email"
                     variant="information"
                     name="email-information"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
                 <Input
                     type="email"
                     variant="warning"
                     name="email-warning"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
                 <Input
                     type="email"
                     variant="success"
                     name="email-success"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
                 <Input
                     type="email"
                     variant="error"
                     name="email-error"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
                 <Input
                     type="email"
                     variant="epic"
                     name="email-epic"
-                    placeholder="example@gmail.com"
+                    placeholder="user@example.com"
                 />
             </Collection>
             <Collection

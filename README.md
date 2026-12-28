@@ -13,6 +13,27 @@ Mathematics is the backbone of engineering, and Mathware is here to ensure you h
 
 🌟 Because Mathematics is the Language of Innovation. 🌟
 
+### Running locally
+
+Start a local MongoDB server on `127.0.0.1:27017`, then run the backend and the frontend.
+
+```bash
+# Backend (http://localhost:5000, API docs at /api)
+cd backend
+npm install
+cp .env.example .env   # set JWT_SECRET to a long random string
+npm run seed           # loads frontend/public/data into MongoDB
+npm run start:dev
+
+# Frontend (http://localhost:5173/Engineers-Mathematical-Guide/)
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Seeded accounts use the addresses `user1@example.com` and up, with the password from `SEED_PASSWORD`. `user1@example.com` is the admin account. While `MAIL_HOST` is empty, password-reset links are printed in the backend log.
+
 <hr />
 
 # 📚 دَلِيلُ المُهَنْدِسِينَ فِي الرِّيَاضِيَّات - Mathware

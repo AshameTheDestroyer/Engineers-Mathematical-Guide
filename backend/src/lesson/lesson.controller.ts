@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
 import { LessonService } from './lesson.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
@@ -12,6 +13,7 @@ export class LessonController {
   constructor(private readonly lessonService: LessonService) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create Lesson' })
   @ApiBody({type: CreateLessonDto})
   @ApiResponse({ status: 201, description: 'Lesson Created',type:Lesson })
@@ -44,6 +46,7 @@ export class LessonController {
   }
 
   @Patch(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Update Lesson' })
   @ApiBody({type: UpdateLessonDto})
   @ApiResponse({ status: 201, description: 'Lesson Updated',type:Lesson })
@@ -54,6 +57,7 @@ export class LessonController {
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete Lesson' })
   @ApiParam({
     name: 'id',

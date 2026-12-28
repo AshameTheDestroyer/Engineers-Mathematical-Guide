@@ -6,11 +6,11 @@ import {
     useMutation,
 } from "@tanstack/react-query";
 
-export const RESET_PASSWORD_KEY = "reset-password";
+export const FORGOT_PASSWORD_KEY = "forgot-password";
 
-export const useResetPasswordMutation = (
+export const useForgotPasswordMutation = (
     options?: Omit<
-        MutationOptions<any, Error, ForgotPasswordStepsDTO["reset-password"]>,
+        MutationOptions<any, Error, ForgotPasswordStepsDTO["code-request"]>,
         "mutationFn"
     >,
     queryClient?: QueryClient
@@ -18,12 +18,9 @@ export const useResetPasswordMutation = (
     useMutation(
         {
             ...options,
-            mutationKey: [RESET_PASSWORD_KEY, ...(options?.mutationKey ?? [])],
+            mutationKey: [FORGOT_PASSWORD_KEY, ...(options?.mutationKey ?? [])],
             mutationFn: (data) =>
-                HTTPManager.post(
-                    "/auth/reset-password",
-                    Object.omit(data, "confirm-password")
-                ),
+                HTTPManager.post("/auth/forgot-password", data),
         },
         queryClient
     );

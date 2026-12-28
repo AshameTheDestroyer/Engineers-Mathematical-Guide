@@ -1,5 +1,6 @@
 import { Icon } from "../Icon/Icon";
-import { FC, Fragment } from "react";
+import { FC, Fragment, useEffect, useReducer } from "react";
+import { GetKnownTitle, SubscribeToTitles } from "@/services/Backend";
 import { twMerge } from "tailwind-merge";
 import { Link, useLocation } from "react-router-dom";
 import { ChildlessComponentProps } from "@/types/ComponentProps";
@@ -23,6 +24,8 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
     const paths = location.pathname == "/" ? [] : location.pathname.split("/");
 
     const { direction } = useLocalization();
+    const [, Refresh] = useReducer((count: number) => count + 1, 0);
+    useEffect(() => SubscribeToTitles(Refresh), []);
 
     if (length != null && length < 2) {
         throw Error("Length cannot be less than 2.");
@@ -74,7 +77,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
             return direction == "ltr" ? "/" : "\\";
         }
 
-        return Renders?.(path) ?? path?.toTitleCase();
+        return GetKnownTitle(path) ?? Renders?.(path) ?? path?.toTitleCase();
     }
 
     return (

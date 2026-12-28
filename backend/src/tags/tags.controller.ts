@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
 import { TagsService } from './tags.service';
 import { CreateTagDto } from './dto/create-tag.dto';
@@ -12,13 +13,14 @@ export class TagsController {
   constructor(private readonly tagsService: TagsService) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create Tag' })
   @ApiBody({type: CreateTagDto})
   @ApiResponse({ status: 201, description: 'Tag Created',type:Tag })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @UsePipes(ValidationPipe)
   async create(@Body() createTagDto: CreateTagDto) : Promise<Tag> {
-    return await this.tagsService.create(createTagDto);
+    return await this.tagsService.create({ ...createTagDto, counter: 0 });
   }
 
   @Get()
@@ -44,6 +46,7 @@ export class TagsController {
   }
 
   @Patch(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Update Tag' })
   @ApiParam({
     name: 'id',
@@ -61,6 +64,7 @@ export class TagsController {
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete Tag' })
   @ApiParam({
     name: 'id',

@@ -1,3 +1,4 @@
+import { FetchCourses } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { CourseDTO, CourseSchema } from "@/schemas/CourseSchema";
 import { CreateFilterFunction } from "@/functions/CreateFilterFunction";
@@ -5,8 +6,6 @@ import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import courses_dummy_data from "@data/courses.dummy.json";
 
 export const GET_COURSES_KEY = "get-courses";
 
@@ -31,8 +30,8 @@ export const useGetCourses = <
     >(
         {
             schema: CourseSchema,
-            queryFn: () =>
-                courses_dummy_data.filter(
+            queryFn: async () =>
+                (await FetchCourses()).filter(
                     CreateFilterFunction<CourseDTO>(searchQuery, {
                         title: (course, term) =>
                             course.title.toLowerCase().includes(term),

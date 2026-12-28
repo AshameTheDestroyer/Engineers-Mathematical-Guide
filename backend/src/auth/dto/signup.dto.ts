@@ -30,6 +30,7 @@ export class SignUpDTO {
   @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
   name: LocalString;
 
+  @IsOptional()
   @ValidateNested()
   @Type(() => LocalString)
   @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
@@ -40,6 +41,7 @@ export class SignUpDTO {
   @ApiProperty()
   country: string;
 
+  @IsOptional()
   @ValidateNested()
   @Type(() => LocalString)
   @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
@@ -71,7 +73,4 @@ export class SignUpDTO {
     @IsNotEmpty({ message: 'UserGender is required' })
     type: UserGender
 
-  followersCount: number = 0
-
-  followeeCount: number = 0
 }

@@ -17,8 +17,6 @@ import { CourseRatingModule } from './course-rating/course-rating.module';
 import { TagsModule } from './tags/tags.module';
 import { BaseModule } from './base/base.module';
 import { CoursesTagsModule } from './courses-tags/courses-tags.module';
-import { ServeStaticModule } from "@nestjs/serve-static";
-import { join } from "path";
 import { ChapterModule } from './chapter/chapter.module';
 import { MathEquationModule } from './math-equation/math-equation.module';
 
@@ -41,9 +39,6 @@ import { MathEquationModule } from './math-equation/math-equation.module';
     TagsModule,
     BaseModule,
     CoursesTagsModule,
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname,'..','uploads'),
-    }),
     ChapterModule,
     MathEquationModule,
   ],

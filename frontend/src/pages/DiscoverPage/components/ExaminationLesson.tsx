@@ -219,12 +219,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         title={GetGenderedLocale(
                             locales.lessons.examination.disclaimer.title,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         )}
                         paragraph={GetGenderedLocale(
                             locales.lessons.examination.disclaimer.paragraph,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         ).replace(/\*\*([^\*]+)\*\*/g, (text) =>
                             text.startsWith("**#") ? `**${lesson.time}**` : text
                         )}
@@ -255,7 +255,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                     })
                                 }
                             >
-                                <Locale gender={myUser!.gender}>
+                                <Locale gender={myUser?.gender ?? "male"}>
                                     {
                                         locales.lessons.examination.disclaimer
                                             .buttons.proceed
@@ -272,12 +272,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         title={GetGenderedLocale(
                             locales.lessons.examination["times-up"].title,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         )}
                         paragraph={GetGenderedLocale(
                             locales.lessons.examination["times-up"].paragraph,
                             language,
-                            myUser!.gender
+                            myUser?.gender ?? "male"
                         ).replace(/\*\*([^\*]+)\*\*/g, (text) =>
                             text.startsWith("**#") ? `**${lesson.time}**` : text
                         )}
@@ -288,7 +288,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                     TerminateExamination(), setTimer(Infinity)
                                 )}
                             >
-                                <Locale gender={myUser!.gender}>
+                                <Locale gender={myUser?.gender ?? "male"}>
                                     {
                                         locales.lessons.examination["times-up"]
                                             .buttons.reset

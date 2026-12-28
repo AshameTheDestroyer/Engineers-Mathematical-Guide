@@ -1,3 +1,4 @@
+import { FetchCourses, FetchMathEquations } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { CreateFilterFunction } from "@/functions/CreateFilterFunction";
 import {
@@ -9,8 +10,6 @@ import {
     MathEquationSchema,
     DetailedMathEquationDTO,
 } from "@/schemas/MathEquationSchema";
-
-import detailed_math_equations_dummy_data from "@data/detailed_math_equations.dummy.json";
 
 export const GET_MATH_EQUATIONS_KEY = "get-math-equations";
 
@@ -35,16 +34,27 @@ export const useGetMathEquations = <
     >(
         {
             schema: MathEquationSchema,
-            queryFn: () =>
-                (
-                    detailed_math_equations_dummy_data as Array<DetailedMathEquationDTO>
-                ).filter(
+            queryFn: async () => {
+                const [mathEquations, courses] = await Promise.all([
+                    FetchMathEquations(),
+                    searchQuery ? FetchCourses() : Promise.resolve([]),
+                ]);
+                const courseTitles = new Map(
+                    courses.map((course) => [
+                        course.id,
+                        course.title.toLowerCase(),
+                    ])
+                );
+                return mathEquations.filter(
                     CreateFilterFunction<DetailedMathEquationDTO>(searchQuery, {
                         title: (mathEquation, term) =>
                             mathEquation.title.toLowerCase().includes(term),
                         "related-courses": (mathEquation, term) =>
                             mathEquation["related-courses"].some(
-                                (relatedCourse) => relatedCourse.includes(term)
+                                (relatedCourse) =>
+                                    courseTitles
+                                        .get(relatedCourse)
+                                        ?.includes(term) ?? false
                             ),
                         discoverer: (mathEquation, term) =>
                             mathEquation.discoverer
@@ -55,7 +65,8 @@ export const useGetMathEquations = <
                         level: (mathEquation, term) =>
                             mathEquation.level.toLowerCase().includes(term),
                     })
-                ),
+                );
+            },
             parseFn: (data, schema) =>
                 data?.map((datum) => schema.parse(datum)) ?? [],
             ...options,

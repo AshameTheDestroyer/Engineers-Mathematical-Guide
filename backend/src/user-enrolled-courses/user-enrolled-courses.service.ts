@@ -19,7 +19,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   async findForUser(id : string) : Promise<(Partial<UserEnrolledCourse>&{course:Course}[])> {
-    const coursesInfo : UserEnrolledCourse[] = await this.userEnrolledCourseRepo.find({where:{userId:new ObjectId(id)}});
+    const coursesInfo : UserEnrolledCourse[] = await this.userEnrolledCourseRepo.find({where:{userId:String(id)}});
     const courses : (Partial<UserEnrolledCourse>&{course:Course})[] = [];
     for(const courseInfo of coursesInfo) {
       const course = await this.courseService.findOne(courseInfo.courseId) as Course;

@@ -1,12 +1,14 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Expose, Transform, Type } from 'class-transformer';
-import { 
-  IsOptional, 
-  IsArray, 
-  IsString, 
-  IsNumber, 
-  Min
-} from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsOptional, IsArray, IsString, IsInt, Min, Max } from 'class-validator';
+
+const toArray = ({ value }) =>
+  value == null
+    ? value
+    : (Array.isArray(value) ? value : String(value).split(',')).filter(Boolean);
+
+const toInt = (fallback: number) => ({ value }) =>
+  value == null || value === '' ? fallback : parseInt(value, 10);
 
 // Main Query Options DTO
 export class QueryOptionsDto {
@@ -16,9 +18,9 @@ export class QueryOptionsDto {
     example: ['507f1f77bcf86cd799439011', '507f191e810c19729de860ea'],
   })
   @IsOptional()
+  @Transform(toArray)
   @IsArray()
   @IsString({ each: true })
-  @Type(() => String)
   ids?: string[];
 
   @ApiPropertyOptional({
@@ -27,41 +29,31 @@ export class QueryOptionsDto {
     example: ['id', 'name'],
   })
   @IsOptional()
+  @Transform(toArray)
   @IsArray()
   @IsString({ each: true })
-  @Type(() => String)
   fields?: string[];
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Page number (1-based)',
     default: 1,
     example: 1,
   })
-  @IsNumber()
+  @IsOptional()
+  @Transform(toInt(1), { toClassOnly: true })
+  @IsInt()
   @Min(1)
-  @Expose()
-  @Transform(({ value }) => parseInt(value, 10), { toClassOnly: true })
-  page: number;
-  
-  @ApiProperty({
+  page?: number;
+
+  @ApiPropertyOptional({
     description: 'Items per page',
     default: 10,
     example: 10,
   })
-  @IsNumber()
+  @IsOptional()
+  @Transform(toInt(10), { toClassOnly: true })
+  @IsInt()
   @Min(1)
-  @Transform(({ value }) => parseInt(value, 10), { toClassOnly: true })
-  @Expose()
-  limit: number;
-
-  // @ApiPropertyOptional({
-  //   description: 'Relations to populate',
-  //   type: [String],
-  //   example: ['author', 'comments'],
-  // })
-  // @IsOptional()
-  // @IsArray()
-  // @IsString({ each: true })
-  // @Type(() => String)
-  // relations?: string[];
+  @Max(500)
+  limit?: number;
 }

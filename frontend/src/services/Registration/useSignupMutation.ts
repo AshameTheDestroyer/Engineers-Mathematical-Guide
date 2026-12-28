@@ -16,14 +16,17 @@ export const useSignupMutation = (
         {
             ...options,
             mutationKey: [SIGNUP_KEY, ...(options?.mutationKey ?? [])],
-            mutationFn: ({ "phone-number": phoneNumber, ...data }) =>
+            mutationFn: (data) =>
                 HTTPManager.post<{ accessToken: string }>("/auth/signup", {
-                    ...Object.omit(
-                        data,
-                        "confirm-password",
-                        "terms-and-conditions"
-                    ),
-                    phoneNumber,
+                    username: data.username,
+                    email: data.email,
+                    password: data.password,
+                    phoneNumber: data["phone-number"],
+                    name: { en: data.name },
+                    surname: { en: data.surname ?? "" },
+                    country: data.country,
+                    bio: { en: "" },
+                    type: data.gender,
                 }),
         },
         queryClient

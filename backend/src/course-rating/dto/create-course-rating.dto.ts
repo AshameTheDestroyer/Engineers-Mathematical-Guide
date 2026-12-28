@@ -4,10 +4,10 @@ import { IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min, min, ValidateNest
 import { LocalString } from "src/utils/local-string";
 
 export class CreateCourseRatingDto {
-    @IsNotEmpty()
+    @IsOptional()
     @IsString()
-    @ApiProperty()
-    userId: string
+    @ApiProperty({ required: false })
+    userId?: string
 
     @IsNotEmpty()
     @IsString()

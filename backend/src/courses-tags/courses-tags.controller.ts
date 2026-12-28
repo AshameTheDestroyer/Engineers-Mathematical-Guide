@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe } from '@nestjs/common';
 import { CoursesTagsService } from './courses-tags.service';
 import { CreateCoursesTagDto } from './dto/create-courses-tag.dto';
@@ -15,6 +16,7 @@ export class CoursesTagsController {
   ) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create CoursesTag' })
   @ApiBody({type: CreateCoursesTagDto})
   @ApiResponse({ status: 201, description: 'CoursesTag Created',type:CoursesTag })
@@ -23,6 +25,13 @@ export class CoursesTagsController {
   async create(@Body() createCoursesTagDto: CreateCoursesTagDto) : Promise<CoursesTag> {
     await this.tagsService.changeTagCounter(createCoursesTagDto.tagId,1);
     return await this.coursesTagsService.create(createCoursesTagDto);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Find All Courses Tags' })
+  @ApiResponse({ status: 200 })
+  async findAll(): Promise<(CoursesTag & { tag: Tag })[]> {
+    return await this.coursesTagsService.findAllWithTags();
   }
 
   @Get('to-tag/:id')
@@ -68,6 +77,7 @@ export class CoursesTagsController {
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete CourseTag' })
   @ApiParam({
     name: 'id',

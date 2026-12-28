@@ -6,6 +6,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { User } from 'src/user/entities/user.entity';
 import { ObjectId } from 'mongodb';
+import { PublicUser, toPublicUser } from 'src/user/user.service';
+import { isObjectId } from 'src/utils/object-id';
 
 @Injectable()
 export class FollowersService extends BaseService<Follower> {
@@ -17,23 +19,26 @@ export class FollowersService extends BaseService<Follower> {
     super(followerRepo,followerQueryBuilder)
   }
 
-  async findFollowee(id : string) : Promise<{id:ObjectId,followee:User}[]> {
-    const followeeInfo : Follower[] = await this.followerRepo.find({where:{followee:id}});
-    const result : {id:ObjectId,followee:User}[] = [];
-    for(const followee of followeeInfo) {
-      const doc = await this.userRepo.find({where:{_id:new ObjectId(followee.follower)},select:['image','name','username','country','surname','id','streak']});
-      result.push({id:followee.id,followee:doc[0]});
-    }
-    return result;
+  private async usersFor(ids: string[]) {
+    const objectIds = ids.filter(isObjectId).map((id) => new ObjectId(id));
+    if (objectIds.length === 0) return new Map<string, PublicUser>();
+    const users = await this.userRepo.find({ where: { _id: { $in: objectIds } } });
+    return new Map(users.map((user) => [user.id.toHexString(), toPublicUser(user)]));
+  }
+
+  async findFollowee(id : string) : Promise<{id:ObjectId,followee:PublicUser}[]> {
+    const links : Follower[] = await this.followerRepo.find({where:{followee:String(id)}});
+    const users = await this.usersFor(links.map((link) => link.follower));
+    return links
+      .filter((link) => users.has(link.follower))
+      .map((link) => ({ id: link.id, followee: users.get(link.follower)! }));
   }
   
-  async findFollowers(id : string) : Promise<{id:ObjectId,follower:User}[]> {
-    const followerInfo : Follower[] = await this.followerRepo.find({where:{follower:id}});
-    const result : {id:ObjectId,follower:User}[] = [];
-    for(const follower of followerInfo) {
-      const doc = await this.userRepo.find({where:{_id:new ObjectId(follower.followee)},select:['image','name','username','country','surname','id','streak']});
-      result.push({id:follower.id,follower:doc[0]});
-    }
-    return result;
+  async findFollowers(id : string) : Promise<{id:ObjectId,follower:PublicUser}[]> {
+    const links : Follower[] = await this.followerRepo.find({where:{follower:String(id)}});
+    const users = await this.usersFor(links.map((link) => link.followee));
+    return links
+      .filter((link) => users.has(link.followee))
+      .map((link) => ({ id: link.id, follower: users.get(link.followee)! }));
   }
 }

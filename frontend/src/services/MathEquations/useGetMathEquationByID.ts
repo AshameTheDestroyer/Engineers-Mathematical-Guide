@@ -1,3 +1,4 @@
+import { FetchMathEquation } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import {
     DetailedMathEquationDTO,
@@ -7,8 +8,6 @@ import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import detailed_math_equations_dummy_data from "@data/detailed_math_equations.dummy.json";
 
 export const GET_MATH_EQUATION_BY_ID_KEY = "get-math-equation-by-id";
 
@@ -33,10 +32,7 @@ export const useGetMathEquationByID = <
     >(
         {
             schema: DetailedMathEquationSchema,
-            queryFn: () =>
-                (
-                    detailed_math_equations_dummy_data as Array<DetailedMathEquationDTO>
-                ).find((mathEquation) => mathEquation.id == id),
+            queryFn: () => FetchMathEquation(id),
             ...options,
             queryKey: [
                 GET_MATH_EQUATION_BY_ID_KEY,

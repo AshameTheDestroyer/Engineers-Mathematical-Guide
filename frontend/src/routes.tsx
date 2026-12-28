@@ -5,7 +5,10 @@ import { DiscoverRoute } from "./routes/discover.routes";
 import { ComposeRoutes } from "./functions/ComposeRoutes";
 import { DashboardRoute } from "./routes/dashboard.routes";
 import { ApplicationRoute } from "./routes/application.routes";
-import { RegistrationRoute } from "./routes/registration.routes";
+import {
+    RegistrationRoute,
+    ResetPasswordRoute,
+} from "./routes/registration.routes";
 import { NotFoundPage } from "./pages/NotFoundPage/NotFoundPage";
 
 export const Routes = [
@@ -15,6 +18,7 @@ export const Routes = [
     DashboardRoute,
     ApplicationRoute,
     RegistrationRoute,
+    ResetPasswordRoute,
     () => <Route path="*" element={<NotFoundPage />} />,
 ];
 

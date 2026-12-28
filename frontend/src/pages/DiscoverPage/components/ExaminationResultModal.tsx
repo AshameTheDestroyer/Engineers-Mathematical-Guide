@@ -1,4 +1,5 @@
-import { useMain } from "@/contexts";
+import { RefreshUserData, useMain } from "@/contexts";
+import { CompleteLesson } from "@/services/Backend";
 import { createPortal } from "react-dom";
 import { FC, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon/Icon";
@@ -272,9 +273,21 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                 </Locale>
                 <Button
                     className="w-full"
-                    onClick={(_e) =>
-                        setResults(CalculateResults(examinationInformation!))
-                    }
+                    onClick={(_e) => {
+                        const information = examinationInformation!;
+                        const calculated = CalculateResults(information);
+                        setResults(calculated);
+                        if (!["failed", "close"].includes(calculated.rank)) {
+                            CompleteLesson(
+                                information.courseID,
+                                information.moduleID,
+                                information.lessonID,
+                                parseFloat(calculated.grade)
+                            )
+                                .then(RefreshUserData)
+                                .catch(console.error);
+                        }
+                    }}
                 >
                     <Locale>
                         {

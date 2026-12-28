@@ -19,7 +19,7 @@ export class UserBookmarkedCoursesService extends BaseService<UserBookmarkedCour
   }
 
   async findForUser(id : string) : Promise<{id:ObjectId,course:Course}[]> {
-    const coursesInfo : UserBookmarkedCourse[] = await this.userBookmarkedCourseRepo.find({where:{userId:new ObjectId(id)},select:['id','courseId']});
+    const coursesInfo : UserBookmarkedCourse[] = await this.userBookmarkedCourseRepo.find({where:{userId:String(id)},select:['id','courseId']});
     const courses : {id:ObjectId,course:Course}[] = [];
     for(const courseInfo of coursesInfo) {
       const course = await this.courseService.findOne(courseInfo.courseId) as Course;

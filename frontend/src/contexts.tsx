@@ -1,6 +1,12 @@
 import { HashRouter } from "react-router-dom";
 import { DetailedUserDTO } from "./schemas/UserSchema";
-import { useGetMyUser } from "./services/Users/useGetMyUser";
+import { FetchMyUser } from "./services/Backend";
+import { LocalStorageManager } from "./managers/LocalStorageManager";
+import { GET_MY_USER_KEY, useGetMyUser } from "./services/Users/useGetMyUser";
+import { GET_USER_BY_ID_KEY } from "./services/Users/useGetUserByID";
+import { GET_USERS_BY_IDS_KEY } from "./services/Users/useGetUsersByIDs";
+import { GET_COURSE_BY_ID_KEY } from "./services/Courses/useGetCourseByID";
+import { GET_ENROLLMENT_BY_ID_KEY } from "./services/Enrollments/useGetEnrollmentByID";
 import { ComposeProviders } from "./functions/ComposeProviders";
 import { MathJaxContext as MathJaxProvider } from "better-react-mathjax";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,7 +18,7 @@ import { LocalizationProvider } from "./components/LocalizationProvider/Localiza
 import { ThemePaletteProvider } from "./components/ThemePaletteProvider/ThemePaletteProvider";
 import {
     useState,
-    useEffect,
+    useMemo,
     useContext,
     createContext,
     PropsWithChildren,
@@ -21,6 +27,33 @@ import {
 export const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 3000 * 60 * 10 } },
 });
+
+export async function StartSession(token: string) {
+    LocalStorageManager.Instance.SetItem("token", token);
+    queryClient.removeQueries({ queryKey: [GET_ENROLLMENT_BY_ID_KEY] });
+    queryClient.removeQueries({ queryKey: [GET_USER_BY_ID_KEY] });
+    queryClient.setQueryData([GET_MY_USER_KEY], (await FetchMyUser()) ?? null);
+}
+
+export function EndSession() {
+    LocalStorageManager.Instance.SetItem("token", undefined);
+    queryClient.setQueryData([GET_MY_USER_KEY], null);
+    queryClient.removeQueries({ queryKey: [GET_ENROLLMENT_BY_ID_KEY] });
+    queryClient.removeQueries({ queryKey: [GET_USER_BY_ID_KEY] });
+    queryClient.removeQueries({ queryKey: [GET_USERS_BY_IDS_KEY] });
+}
+
+export async function RefreshUserData() {
+    await Promise.all(
+        [
+            GET_MY_USER_KEY,
+            GET_USER_BY_ID_KEY,
+            GET_USERS_BY_IDS_KEY,
+            GET_ENROLLMENT_BY_ID_KEY,
+            GET_COURSE_BY_ID_KEY,
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
+    );
+}
 
 export type MainStateProps = {
     rootTitle: string;
@@ -34,20 +67,29 @@ export const useMain = () => useContext(MainContext);
 
 export const ContextProviders = [
     ({ children }: PropsWithChildren) => {
-        const [state, setState] = useState<MainStateProps>({
-            rootTitle: document.title,
-            setMyUser: (user) =>
-                setState((state) => ({ ...state, myUser: user })),
-        });
+        const [rootTitle] = useState(document.title);
 
-        const { data: myUser } = useGetMyUser(
-            { usesSuspense: true },
+        const { data: myUser, isPending } = useGetMyUser(
+            { retry: 1 },
             queryClient
         );
 
-        useEffect(() => {
-            setState((state) => ({ ...state, myUser }));
-        }, []);
+        const state = useMemo<MainStateProps>(
+            () => ({
+                rootTitle,
+                myUser: myUser ?? undefined,
+                setMyUser: (user) =>
+                    queryClient.setQueryData<DetailedUserDTO | null>(
+                        [GET_MY_USER_KEY],
+                        user ?? null
+                    ),
+            }),
+            [rootTitle, myUser]
+        );
+
+        if (isPending) {
+            return null;
+        }
 
         return (
             <MainContext.Provider value={state}>

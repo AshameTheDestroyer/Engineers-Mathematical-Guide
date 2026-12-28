@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import Mail from 'nodemailer/lib/mailer';
@@ -23,6 +23,10 @@ export class MailerService {
   }
 
   async sendEmail(sendEmailDTO: SendEmailDTO): Promise<void> {
+    if (!this.configService.get<string>('MAIL_HOST')) {
+      Logger.warn(`MAIL_HOST is not set. Reset link: ${sendEmailDTO.link}`);
+      return;
+    }
     const transporter = this.mailTransporter();
 
     const options: Mail.Options = {
@@ -40,7 +44,8 @@ export class MailerService {
     try {
       await transporter.sendMail(options);
     } catch (error) {
-      throw new ConflictException('Try again later ' + error);
+      Logger.warn(error);
+      throw new ConflictException('Try again later');
     }
   }
 }

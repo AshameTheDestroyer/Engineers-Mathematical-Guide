@@ -1,3 +1,4 @@
+import { AdminOnly } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
 import { QuestionService } from './question.service';
 import { CreateQuestionDto } from './dto/create-question.dto';
@@ -12,6 +13,7 @@ export class QuestionController {
   constructor(private readonly questionService: QuestionService) {}
 
   @Post()
+  @AdminOnly()
   @ApiOperation({ summary: 'Create Question' })
   @ApiBody({type: CreateQuestionDto})
   @ApiResponse({ status: 201, description: 'Question Created',type:Question })
@@ -30,6 +32,7 @@ export class QuestionController {
   }
 
   @Patch(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Update Question' })
   @ApiBody({type: UpdateQuestionDto})
   @ApiResponse({ status: 201, description: 'Question Updated',type:Question })
@@ -40,6 +43,7 @@ export class QuestionController {
   }
 
   @Delete(':id')
+  @AdminOnly()
   @ApiOperation({ summary: 'Delete Question' })
   @ApiParam({
     name: 'id',

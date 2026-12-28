@@ -7,7 +7,7 @@ describe('LastMonthActivitiesService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [LastMonthActivitiesService],
-    }).compile();
+    }).useMocker(() => ({})).compile();
 
     service = module.get<LastMonthActivitiesService>(LastMonthActivitiesService);
   });

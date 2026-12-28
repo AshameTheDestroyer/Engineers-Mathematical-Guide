@@ -1,5 +1,5 @@
+import { FetchLesson } from "@/services/Backend";
 import { ZodSchema } from "zod";
-import { LESSONS } from "@/constants/Lessons";
 import { QueryClient } from "@tanstack/react-query";
 import { LessonDTO, LessonSchema } from "@/schemas/LessonSchema";
 import {
@@ -33,19 +33,7 @@ export const useGetLessonByID = <
         {
             schema: LessonSchema as ZodSchema<LessonDTO>,
             enabled: courseID != null && moduleID != null && lessonID != null,
-            queryFn: () =>
-                (courseID != null ? (LESSONS[courseID] ?? []) : []).find(
-                    (lesson) =>
-                        lesson.id ==
-                        courseID!
-                            .split("-")
-                            .map((word) => word[0])
-                            .join("") +
-                            "-" +
-                            moduleID +
-                            "-" +
-                            lessonID
-                ),
+            queryFn: () => FetchLesson(courseID, moduleID, lessonID),
             ...options,
             queryKey: [
                 GET_LESSON_BY_ID_KEY,

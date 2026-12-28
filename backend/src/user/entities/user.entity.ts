@@ -2,7 +2,7 @@ import { Column, Entity, ObjectId, ObjectIdColumn } from 'typeorm';
 import * as bcryptjs from 'bcryptjs';
 import { ApiProperty } from '@nestjs/swagger';
 import { LocalString } from 'src/utils/local-string';
-import { UserGender } from 'src/utils/types';
+import { UserGender, UserRole } from 'src/utils/types';
 
 @Entity('users')
 export class User {
@@ -83,6 +83,10 @@ export class User {
   })
   type: UserGender
   
+  @Column({ default: UserRole.USER })
+  @ApiProperty({ enum: UserRole })
+  role?: UserRole;
+
   async validatePassword(password: string): Promise<boolean> {
     const hash = await bcryptjs.hash(password, this.salt);
     return this.password === hash;

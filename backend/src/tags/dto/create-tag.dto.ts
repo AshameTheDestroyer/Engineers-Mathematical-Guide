@@ -7,5 +7,4 @@ export class CreateTagDto {
     @ApiProperty()
     title: string;
 
-    counter: number = 0;
 }

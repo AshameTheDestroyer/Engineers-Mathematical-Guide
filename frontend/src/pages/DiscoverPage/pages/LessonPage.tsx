@@ -1,5 +1,7 @@
 import { FC } from "react";
 import { useMain } from "@/contexts";
+import { useUserAction } from "@/hooks/useUserAction";
+import { CompleteLesson } from "@/services/Backend";
 import { twJoin } from "tailwind-merge";
 import { useParams } from "react-router-dom";
 import { Title } from "@/components/Title/Title";
@@ -24,6 +26,7 @@ import locales from "@localization/modules_page.json";
 
 export const LessonPage: FC = () => {
     const { myUser } = useMain();
+    const { Run } = useUserAction();
     const { isDarkThemed } = useThemeMode();
     const { isScreenSize } = useScreenSize();
     const { language, GetLocale } = useLocalization();
@@ -80,6 +83,8 @@ export const LessonPage: FC = () => {
     }
 
     const index = Number(lessonID ?? 0) - 1;
+    const onComplete = () =>
+        Run(() => CompleteLesson(courseID, moduleID, lessonID));
 
     const enrollment_: LessonButtonProps["enrollment"] =
         enrollment == null
@@ -120,6 +125,7 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.video:
                         return (
                             <VideoLesson
+                                onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}
                             />
@@ -127,6 +133,7 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.reading:
                         return (
                             <ReadingLesson
+                                onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}
                             />

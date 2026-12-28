@@ -1,11 +1,12 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Post, Body, Param, Delete, Req } from '@nestjs/common';
 import { FollowersService } from './followers.service';
 import { CreateFollowerDto } from './dto/create-follower.dto';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { Follower } from './entities/follower.entity';
-import { UserService } from 'src/user/user.service';
-import { User } from 'src/user/entities/user.entity';
+import { PublicUser, UserService } from 'src/user/user.service';
 import { ObjectId } from 'typeorm';
+import { assertOwner, Authenticated, currentUserId } from 'src/auth/access';
+import { AuthRequest } from 'src/utils/types';
 
 @Controller('followers')
 export class FollowersController {
@@ -15,19 +16,24 @@ export class FollowersController {
   ) {}
 
   @Post()
+  @Authenticated()
   @ApiOperation({ summary: 'Create Follower' })
   @ApiBody({type: CreateFollowerDto})
   @ApiResponse({ status: 201, description: 'Follower Created',type:Follower })
   @ApiResponse({ status: 403, description: 'Forbidden' })
-  @UsePipes(ValidationPipe)
-  async create(@Body() createFollowerDto: CreateFollowerDto) : Promise<Follower> {
-    let doc = await this.followersService.create(createFollowerDto);
-    await this.userService.updateFollowerCount(createFollowerDto.follower,createFollowerDto.followee,1);
+  async create(@Body() createFollowerDto: CreateFollowerDto, @Req() request: AuthRequest) : Promise<Follower> {
+    if (createFollowerDto.follower) assertOwner(request, createFollowerDto.follower);
+    const follower = currentUserId(request);
+    const followee = createFollowerDto.followee;
+    if (follower === followee) throw new BadRequestException('Cannot follow yourself');
+    await this.userService.findOneById(followee);
+    const doc = await this.followersService.createUnique({ follower, followee }, ['follower', 'followee']);
+    await this.userService.updateFollowerCount(follower, followee, 1);
     return doc;
   }
   
   @Get('to-user/:id')
-  @ApiOperation({ summary: 'Find Followee' })
+  @ApiOperation({ summary: 'Find Users Following A User' })
   @ApiParam({
     name: 'id',
     required: true,
@@ -35,13 +41,12 @@ export class FollowersController {
   })
   @ApiResponse({ status: 200 })
   @ApiResponse({ status: 404,description:"NOT FOUND" })
-  @UsePipes(ValidationPipe)
-  async findFollowee(@Param('id') id: string) : Promise<{id:ObjectId,followee:User}[]> {
+  async findFollowee(@Param('id') id: string) : Promise<{id:ObjectId,followee:PublicUser}[]> {
     return await this.followersService.findFollowee(id);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Find Followers' })
+  @ApiOperation({ summary: 'Find Users A User Follows' })
   @ApiParam({
     name: 'id',
     required: true,
@@ -49,12 +54,12 @@ export class FollowersController {
   })
   @ApiResponse({ status: 200 })
   @ApiResponse({ status: 404,description:"NOT FOUND" })
-  @UsePipes(ValidationPipe)
-  async findFollowers(@Param('id') id: string) : Promise<{id:ObjectId,follower:User}[]> {
+  async findFollowers(@Param('id') id: string) : Promise<{id:ObjectId,follower:PublicUser}[]> {
     return await this.followersService.findFollowers(id);
   }
 
   @Delete(':id')
+  @Authenticated()
   @ApiOperation({ summary: 'Delete Follower' })
   @ApiParam({
     name: 'id',
@@ -62,9 +67,9 @@ export class FollowersController {
     type: String,
   })
   @ApiResponse({ status: 200 })
-  @UsePipes(ValidationPipe)
-  async remove(@Param('id') id: string) : Promise<boolean> {
+  async remove(@Param('id') id: string, @Req() request: AuthRequest) : Promise<boolean> {
     const followerInfo = await this.followersService.findOne(id);
+    assertOwner(request, followerInfo.follower);
     let result = await this.followersService.remove(id);
     await this.userService.updateFollowerCount(followerInfo.follower,followerInfo.followee,-1);
     return result;

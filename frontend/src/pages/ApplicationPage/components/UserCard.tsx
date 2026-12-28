@@ -123,7 +123,7 @@ export const UserCard: FC<UserCardProps> = ({
                 dir="ltr"
                 variant="legend"
             >
-                {!isSkeleton ? `${user.name} ${user.surname}` : "..."}
+                {!isSkeleton ? `${user.name} ${user.surname ?? ""}` : "..."}
             </Typography>
         </button>
     );

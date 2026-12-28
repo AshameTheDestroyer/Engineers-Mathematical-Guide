@@ -1,11 +1,10 @@
+import { FetchModules } from "@/services/Backend";
 import { QueryClient } from "@tanstack/react-query";
 import { ModuleDTO, ModuleSchema } from "@/schemas/ModuleSchema";
 import {
     useSchematicQuery,
     InheritableQueryOptions,
 } from "@/hooks/useSchematicQuery";
-
-import modules_dummy_data from "@data/modules.dummy.json";
 
 export const GET_MODULES_BY_IDS_KEY = "get-modules-by-ids";
 
@@ -30,12 +29,7 @@ export const useGetModulesByIDs = <
     >(
         {
             schema: ModuleSchema,
-            queryFn: () =>
-                ids
-                    .map((id) =>
-                        modules_dummy_data.find((module) => module.id == id)
-                    )
-                    .filter((module) => module != null),
+            queryFn: () => FetchModules(ids),
             parseFn: (data, schema) =>
                 data?.map((datum) => schema.parse(datum)) ?? [],
             ...options,

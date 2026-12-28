@@ -19,6 +19,17 @@ export class CoursesTagsService extends BaseService<CoursesTag> {
     super(coursesTagRepo,coursesTagQueryBuilder)
   }
 
+  async findAllWithTags(): Promise<(CoursesTag & { tag: Tag })[]> {
+    const [links, tags] = await Promise.all([
+      this.coursesTagRepo.find(),
+      this.tagRepo.find(),
+    ]);
+    const tagsById = new Map(tags.map((tag) => [tag.id.toHexString(), tag]));
+    return links
+      .filter((link) => tagsById.has(link.tagId))
+      .map((link) => ({ ...link, tag: tagsById.get(link.tagId)! }));
+  }
+
   async findForTag(tagId: string) : Promise<(CoursesTag&{course: Course})[]> {
     const coursesInfo : CoursesTag[] = await this.coursesTagRepo.find({where:{tagId}});
     const result : (CoursesTag&{course: Course})[] = [];

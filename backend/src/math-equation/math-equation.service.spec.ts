@@ -7,7 +7,7 @@ describe('MathEquationService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [MathEquationService],
-    }).compile();
+    }).useMocker(() => ({})).compile();
 
     service = module.get<MathEquationService>(MathEquationService);
   });

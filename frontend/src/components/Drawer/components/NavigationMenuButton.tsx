@@ -1,6 +1,6 @@
 import { Drawer } from "../Drawer";
 import { FC, useState } from "react";
-import { useMain } from "@/contexts";
+import { EndSession, useMain } from "@/contexts";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { Logo } from "@/components/Logo/Logo";
@@ -53,7 +53,7 @@ export const NavigationMenuButton: FC<NavigationMenuButtonProps> = ({
     const [isOpen, setIsOpen] = useState(false);
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
-    const { myUser, setMyUser } = useMain();
+    const { myUser } = useMain();
     const { TerminateExamination } = useExamination();
 
     return (
@@ -86,7 +86,7 @@ export const NavigationMenuButton: FC<NavigationMenuButtonProps> = ({
                     <Button
                         variant="error"
                         onClick={(_e) => (
-                            setMyUser(undefined),
+                            EndSession(),
                             TerminateExamination(),
                             setIsLogoutModalOpen(false),
                             Navigate(WEBSITE_ROUTES.base.absolute)
