@@ -43,5 +43,19 @@
                 "female": "اسأَلي"
             }
         }
+    },
+    "errors": {
+        "unconfigured": {
+            "en": "PI Assistant is unavailable because no AI key is configured on the server.",
+            "ar": "PI Assistant غير متاح لأن مفتاح الذكاء الاصطناعي غير مُعدّ على الخادم."
+        },
+        "signed-out": {
+            "en": "Sign in to ask PI Assistant a question.",
+            "ar": "سجّل الدخول لطرح سؤال على PI Assistant."
+        },
+        "failed": {
+            "en": "PI Assistant could not answer right now. Please try again.",
+            "ar": "تعذّر على PI Assistant الإجابة الآن. حاول مرة أخرى."
+        }
     }
 }

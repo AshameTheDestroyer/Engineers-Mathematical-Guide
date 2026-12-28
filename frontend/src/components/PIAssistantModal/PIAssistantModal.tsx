@@ -65,6 +65,14 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
     }: {
         message: (typeof messages)[number];
     }) {
+        if (message.error != null) {
+            return (
+                <Locale className="message text-red-500" variant="p">
+                    {locales.errors[message.error]}
+                </Locale>
+            );
+        }
+
         const fallback = (item: string) => {
             try {
                 const child = item
@@ -72,6 +80,10 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
                     .replace('"children": ', "")
                     .trimAll()
                     ?.slice(1, -1);
+
+                if (child == null) {
+                    throw new Error();
+                }
 
                 return (
                     <Markdown element="p" props={{ className: "message" }}>

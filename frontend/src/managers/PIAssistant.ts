@@ -1,24 +1,21 @@
-import { GoogleGenAI } from "@google/genai";
-import { EnvironmentVariables } from "./EnvironmentVariables";
+import axios from "axios";
+import { HTTPManager } from "./HTTPManager";
+import { LocalStorageManager } from "./LocalStorageManager";
+
+export type PIAssistantError = "unconfigured" | "signed-out" | "failed";
 
 export class PIAssistant {
     static instance?: PIAssistant;
-    #assistant: GoogleGenAI;
     #subscribers = new Set<() => void>();
     #messages = [] as Array<{
         answer: string;
         question: string;
         finished: boolean;
+        error?: PIAssistantError;
     }>;
 
     static get Instance() {
         return (this.instance ??= new PIAssistant());
-    }
-
-    constructor() {
-        this.#assistant = new GoogleGenAI({
-            apiKey: EnvironmentVariables.AI_KEY,
-        });
     }
 
     get messages() {
@@ -46,27 +43,31 @@ export class PIAssistant {
         this.#messages.push(message);
         this.#NotifySubscribers();
 
-        try {
-            const response = await this.#assistant.models.generateContentStream(
-                {
-                    contents: [{ role: "user", parts: [{ text: question }] }],
-                    model: "gemini-2.5-flash",
-                    config: {
-                        systemInstruction:
-                            EnvironmentVariables.AI_SYSTEM_INSTRUCTIONS,
-                    },
-                }
-            );
-
-            for await (const chunk of response) {
-                message.answer += chunk.text;
-                this.#NotifySubscribers();
+        if (LocalStorageManager.Instance.items.token == null) {
+            message.error = "signed-out";
+        } else {
+            try {
+                const response = await HTTPManager.post<{ answer: string }>(
+                    "/assistant",
+                    { question },
+                    { timeout: 65000 }
+                );
+                message.answer = response.data.answer;
+            } catch (error) {
+                const status = axios.isAxiosError(error)
+                    ? error.response?.status
+                    : undefined;
+                message.error =
+                    status == 503
+                        ? "unconfigured"
+                        : status == 401
+                          ? "signed-out"
+                          : "failed";
             }
-        } catch (error) {
-            console.error(error);
         }
 
-        message.finished ||= true;
+        message.finished = true;
+        this.#NotifySubscribers();
         return message;
     }
 }
