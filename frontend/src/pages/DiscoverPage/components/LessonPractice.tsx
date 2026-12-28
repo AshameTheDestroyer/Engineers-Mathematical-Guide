@@ -126,26 +126,48 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                 {GetLocale(locales.lessons.practice.check, language)}
             </Button>
             {result != null && (
-                <Typography
-                    className={
-                        result.correct
-                            ? "text-vibrant-green-normal font-bold"
-                            : "text-vibrant-red-normal font-bold"
-                    }
-                    variant="p"
-                >
-                    {GetLocale(
-                        result.correct
-                            ? locales.lessons.practice.correct
-                            : locales.lessons.practice.incorrect,
-                        language
-                    )}{" "}
-                    {result.explanation}
-                    {!result.correct &&
-                        ` ${GetLocale(locales.lessons.practice.answer, language)} ${result.correctOptions
-                            .map((index) => options[index])
-                            .join(", ")}`}
-                </Typography>
+                <Flexbox direction="column" gap="2">
+                    <Typography
+                        className={
+                            result.correct
+                                ? "text-vibrant-green-normal font-bold"
+                                : "text-vibrant-red-normal font-bold"
+                        }
+                        variant="p"
+                    >
+                        {GetLocale(
+                            result.correct
+                                ? locales.lessons.practice.correct
+                                : locales.lessons.practice.incorrect,
+                            language
+                        )}
+                    </Typography>
+                    <RichText
+                        variant="p"
+                        extractor="$"
+                        dir={direction}
+                        ExtractedTextRenders={(text) => (
+                            <MathExpression
+                                className="inline-block"
+                                inline
+                                variant="span"
+                                dir="ltr"
+                            >
+                                {text}
+                            </MathExpression>
+                        )}
+                    >
+                        {result.explanation}
+                    </RichText>
+                    {!result.correct && (
+                        <Typography variant="p">
+                            {GetLocale(locales.lessons.practice.answer, language)}{" "}
+                            {result.correctOptions
+                                .map((index) => options[index])
+                                .join(", ")}
+                        </Typography>
+                    )}
+                </Flexbox>
             )}
         </Flexbox>
     );

@@ -12,6 +12,8 @@ import { Typography } from "@/components/Typography/Typography";
 import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { useSchematicQueryParams } from "@/hooks/useSchematicQueryParams";
 import { QuestionContainer, QuestionContainerProps } from "./QuestionContainer";
+import { RichText } from "@/components/RichText/RichText";
+import { MathExpression } from "@/components/MathExpression/MathExpression";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useExamination } from "@/components/ExaminationProvider/ExaminationProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
@@ -369,9 +371,23 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                 <>
                                     {questionView}
                                     {showCorrectAnswers && explanation && (
-                                        <Typography variant="p" dir="auto">
+                                        <RichText
+                                            variant="p"
+                                            extractor="$"
+                                            dir="auto"
+                                            ExtractedTextRenders={(text) => (
+                                                <MathExpression
+                                                    className="inline-block"
+                                                    inline
+                                                    variant="span"
+                                                    dir="ltr"
+                                                >
+                                                    {text}
+                                                </MathExpression>
+                                            )}
+                                        >
                                             {explanation}
-                                        </Typography>
+                                        </RichText>
                                     )}
                                 </>
                             );
