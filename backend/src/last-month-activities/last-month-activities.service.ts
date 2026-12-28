@@ -1,26 +1,34 @@
 import { Injectable } from '@nestjs/common';
-import { CreateLastMonthActivityDto } from './dto/create-last-month-activity.dto';
-import { UpdateLastMonthActivityDto } from './dto/update-last-month-activity.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { MongoRepository } from 'typeorm';
+import { LastMonthActivity } from './entities/last-month-activity.entity';
+
+export const DAY = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class LastMonthActivitiesService {
-  create(createLastMonthActivityDto: CreateLastMonthActivityDto) {
-    return 'This action adds a new lastMonthActivity';
+  constructor(
+    @InjectRepository(LastMonthActivity)
+    private activityRepo: MongoRepository<LastMonthActivity>,
+  ) {}
+
+  async findForUser(userId: string): Promise<LastMonthActivity[]> {
+    return await this.activityRepo.find({
+      where: { userId, date: { $gte: new Date(Date.now() - 30 * DAY) } },
+      order: { date: 'DESC' },
+    });
   }
 
-  findAll() {
-    return `This action returns all lastMonthActivities`;
+  async findLatest(userId: string): Promise<LastMonthActivity | undefined> {
+    const [latest] = await this.activityRepo.find({
+      where: { userId },
+      order: { date: 'DESC' },
+      take: 1,
+    });
+    return latest;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} lastMonthActivity`;
-  }
-
-  update(id: number, updateLastMonthActivityDto: UpdateLastMonthActivityDto) {
-    return `This action updates a #${id} lastMonthActivity`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} lastMonthActivity`;
+  async record(userId: string, XP: number, date = new Date()) {
+    return await this.activityRepo.save({ userId, XP, date });
   }
 }

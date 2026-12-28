@@ -1,36 +1,19 @@
-import { AdminOnly } from 'src/auth/access';
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Req } from '@nestjs/common';
+import { ApiOperation } from '@nestjs/swagger';
+import { Authenticated, currentUserId } from 'src/auth/access';
+import { AuthRequest } from 'src/utils/types';
 import { LastMonthActivitiesService } from './last-month-activities.service';
-import { CreateLastMonthActivityDto } from './dto/create-last-month-activity.dto';
-import { UpdateLastMonthActivityDto } from './dto/update-last-month-activity.dto';
 
-@AdminOnly()
+@Authenticated()
 @Controller('last-month-activities')
 export class LastMonthActivitiesController {
-  constructor(private readonly lastMonthActivitiesService: LastMonthActivitiesService) {}
-
-  @Post()
-  create(@Body() createLastMonthActivityDto: CreateLastMonthActivityDto) {
-    return this.lastMonthActivitiesService.create(createLastMonthActivityDto);
-  }
+  constructor(
+    private readonly lastMonthActivitiesService: LastMonthActivitiesService,
+  ) {}
 
   @Get()
-  findAll() {
-    return this.lastMonthActivitiesService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.lastMonthActivitiesService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateLastMonthActivityDto: UpdateLastMonthActivityDto) {
-    return this.lastMonthActivitiesService.update(+id, updateLastMonthActivityDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.lastMonthActivitiesService.remove(+id);
+  @ApiOperation({ summary: 'Find My Activity For The Last 30 Days' })
+  findMine(@Req() request: AuthRequest) {
+    return this.lastMonthActivitiesService.findForUser(currentUserId(request));
   }
 }
