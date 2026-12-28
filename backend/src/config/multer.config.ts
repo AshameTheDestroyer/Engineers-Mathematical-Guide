@@ -1,4 +1,4 @@
-import { BadRequestException, Logger } from '@nestjs/common';
+import { BadRequestException, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { Response } from 'express';
 import { Client } from 'minio';
@@ -63,7 +63,8 @@ const minioStorage: StorageEngine = {
         });
         callback(null, { filename, size: body.length });
       } catch (error) {
-        callback(error as Error);
+        Logger.error(`Could not store image: ${(error as Error)?.message}`);
+        callback(new ServiceUnavailableException('Image storage is unavailable'));
       }
     });
   },

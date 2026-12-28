@@ -79,6 +79,7 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
                 }
             } catch (error) {
                 setImageError(ErrorMessage(error));
+                mutation.reset();
                 await RefreshUserData();
                 return;
             }
