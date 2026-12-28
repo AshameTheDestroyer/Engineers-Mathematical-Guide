@@ -30,6 +30,7 @@ export const MathExpression: FC<MathExpressionProps> = ({
             ref={ref}
             className={className}
             variant={variant}
+            dir="ltr"
             {...props}
         >
             <Content />

@@ -94,12 +94,12 @@ export const ModuleCard: FC<ModuleCardProps> = ({
                     direction == "ltr" ? "mr-12" : "ml-12 text-end",
                     "text-lg font-bold"
                 )}
-                dir="ltr"
+                dir="auto"
                 variant="h3"
             >
                 {module.title}
             </Typography>
-            <Typography className="grow" variant="p" dir="ltr">
+            <Typography className="grow" variant="p" dir="auto">
                 {module.description}
             </Typography>
 

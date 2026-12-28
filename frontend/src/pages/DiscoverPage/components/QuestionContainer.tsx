@@ -6,6 +6,7 @@ import { RichText } from "@/components/RichText/RichText";
 import { Typography } from "@/components/Typography/Typography";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { MathExpression } from "@/components/MathExpression/MathExpression";
+import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
 import locales from "@localization/modules_page.json";
 
@@ -39,6 +40,8 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
     setChosenAnswers,
     showCorrectAnswers,
 }) => {
+    const { direction } = useLocalization();
+
     function GetVariant(i: number): Variant {
         if (!showCorrectAnswers) {
             return "default";
@@ -96,12 +99,13 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                     variant="h3"
                     className="font-bold sm:text-lg"
                     extractor="$"
-                    dir="ltr"
+                    dir={direction}
                     ExtractedTextRenders={(text) => (
                         <MathExpression
                             className="inline-block"
                             inline
                             variant="span"
+                            dir="ltr"
                         >
                             {text}
                         </MathExpression>
@@ -147,11 +151,13 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                             <RichText
                                 variant="label"
                                 extractor="$"
+                                dir={direction}
                                 ExtractedTextRenders={(text) => (
                                     <MathExpression
                                         className="inline-block"
                                         inline
                                         variant="span"
+                                        dir="ltr"
                                     >
                                         {text}
                                     </MathExpression>

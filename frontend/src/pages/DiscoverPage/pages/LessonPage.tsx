@@ -13,6 +13,7 @@ import { ReadingLesson } from "../components/ReadingLesson";
 import { LessonDropView } from "../components/LessonDropView";
 import { LessonButtonProps } from "../components/LessonButton";
 import { ExaminationLesson } from "../components/ExaminationLesson";
+import { useGetCourseByID } from "@/services/Courses/useGetCourseByID";
 import { useGetLessonByID } from "@/services/Lessons/useGetLessonByID";
 import { useGetModuleByID } from "@/services/Modules/useGetModuleByID";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
@@ -35,6 +36,8 @@ export const LessonPage: FC = () => {
         useParams<keyof typeof DISCOVER_ROUTES.base.routes>();
 
     const { examinationInformation } = useExamination();
+
+    useGetCourseByID(courseID, { usesSuspense: true });
 
     const { data: module } = useGetModuleByID(courseID, moduleID, {
         usesSuspense: true,

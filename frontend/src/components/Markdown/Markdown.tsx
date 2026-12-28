@@ -1,12 +1,40 @@
-import { RichText } from "../RichText/RichText";
 import { twJoin, twMerge } from "tailwind-merge";
-import { FC, JSX, PropsWithChildren } from "react";
+import { FC, JSX, PropsWithChildren, ReactNode } from "react";
 import { Separator } from "../Separator/Separator";
+import { Typography } from "../Typography/Typography";
 import { MarkdownDTO } from "@/schemas/MarkdownSchema";
 import { MathExpression } from "../MathExpression/MathExpression";
 import { useLocalization } from "../LocalizationProvider/LocalizationProvider";
 
 export type MarkdownProps = MarkdownDTO;
+
+function RenderLessonText(source: string): ReactNode {
+    const parts = source.split(/(\*\*[^*]+\*\*|\$[^$\n]+\$)/g).filter(Boolean);
+    return parts.map((part, i) => {
+        if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+            return (
+                <bdi key={i} dir="ltr">
+                    <MathExpression
+                        className="inline-block"
+                        inline
+                        variant="span"
+                        dir="ltr"
+                    >
+                        {part.slice(1, -1)}
+                    </MathExpression>
+                </bdi>
+            );
+        }
+        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+            return (
+                <span key={i} className="text-primary-normal font-bold">
+                    {part.slice(2, -2)}
+                </span>
+            );
+        }
+        return <span key={i}>{part}</span>;
+    });
+}
 
 export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
     const { direction } = useLocalization();
@@ -41,7 +69,7 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
             case "th":
             case "td":
                 return ({ className, children, ...props }) => (
-                    <RichText
+                    <Typography
                         className={twMerge(
                             (
                                 {
@@ -63,30 +91,19 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
                             className as string
                         )}
                         variant={element}
-                        ExtractedTextRenders={(text) =>
-                            text.startsWith("$") && text.endsWith("$") ? (
-                                <MathExpression
-                                    className="inline-block"
-                                    inline
-                                    variant="span"
-                                >
-                                    {text.slice(1, -1)}
-                                </MathExpression>
-                            ) : (
-                                <span className="text-primary-normal font-bold">
-                                    {text}
-                                </span>
-                            )
-                        }
+                        dir={direction}
                         {...props}
                     >
-                        {children as string}
-                    </RichText>
+                        {typeof children == "string"
+                            ? RenderLessonText(children)
+                            : children}
+                    </Typography>
                 );
             case "mathjax":
                 return ({ className, children, ...props }) => (
                     <MathExpression
                         variant="p"
+                        dir="ltr"
                         className={twMerge("text-center", className as string)}
                         {...props}
                     >

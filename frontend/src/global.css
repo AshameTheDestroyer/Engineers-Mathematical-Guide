@@ -24,6 +24,11 @@
     scroll-behavior: smooth;
 }
 
+mjx-container {
+    direction: ltr !important;
+    unicode-bidi: isolate;
+}
+
 body {
     font-family:
         "Exo 2", "El Messiri", "offline-font-en", "offline-font-ar", sans-serif;
