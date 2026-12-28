@@ -1,12 +1,12 @@
 [
     {
-        "email": "hashem.wannous@example.com",
+        "email": "user01@example.com",
         "name": "Hashem",
         "surname": "Wannous",
         "username": "ashamethedestroyer",
         "gender": "male",
         "country": "Syria",
-        "phone-number": "+963931234567",
+        "phone-number": "+10000000001",
         "banner": "images/hashem_wannous_banner.jpg",
         "avatar": "images/hashem_wannous_avatar.png",
         "personal-image": "images/hashem_wannous.jpg",
@@ -35,13 +35,13 @@
         "role": "admin"
     },
     {
-        "email": "batoul.kazak@example.com",
+        "email": "user02@example.com",
         "name": "Batoul",
         "surname": "Kazak",
         "username": "dieblauekatze",
         "gender": "female",
         "country": "Palestine",
-        "phone-number": "+972501234568",
+        "phone-number": "+10000000002",
         "banner": "images/batoul_kazak_banner.jpg",
         "avatar": "images/batoul_kazak_avatar.png",
         "personal-image": "images/batoul_kazak.jpg",
@@ -59,12 +59,12 @@
         "role": "user"
     },
     {
-        "email": "ahmed.ali@example.com",
+        "email": "user03@example.com",
         "username": "shadowhunter99",
         "name": "Ahmed",
         "gender": "male",
         "country": "Egypt",
-        "phone-number": "+201234567890",
+        "phone-number": "+10000000003",
         "surname": "Ali",
         "day-streak": 327,
         "city": "Cairo",
@@ -88,12 +88,12 @@
         "role": "user"
     },
     {
-        "email": "fatima.hassan@example.com",
+        "email": "user04@example.com",
         "username": "starlightdreams",
         "name": "Fatima",
         "gender": "female",
         "country": "Saudi Arabia",
-        "phone-number": "+966501234567",
+        "phone-number": "+10000000004",
         "surname": "Hassan",
         "day-streak": 842,
         "city": "Riyadh",
@@ -119,12 +119,12 @@
         "role": "user"
     },
     {
-        "email": "youssef.mohamed@example.com",
+        "email": "user05@example.com",
         "username": "codemaster_y",
         "name": "Youssef",
         "gender": "male",
         "country": "Sudan",
-        "phone-number": "+249912345678",
+        "phone-number": "+10000000005",
         "surname": "Mohamed",
         "day-streak": 156,
         "city": "Khartoum",
@@ -143,12 +143,12 @@
         "role": "user"
     },
     {
-        "email": "layan.jaber@example.com",
+        "email": "user06@example.com",
         "username": "layanj_001",
         "name": "Layan",
         "gender": "female",
         "country": "Jordan",
-        "phone-number": "+962798765432",
+        "phone-number": "+10000000006",
         "surname": "Jaber",
         "day-streak": 603,
         "city": "Amman",
@@ -164,12 +164,12 @@
         "role": "user"
     },
     {
-        "email": "khalid.nasser@example.com",
+        "email": "user07@example.com",
         "username": "khalidas",
         "name": "Khalid",
         "gender": "male",
         "country": "United Arab Emirates",
-        "phone-number": "+971501234567",
+        "phone-number": "+10000000007",
         "surname": "Nasser",
         "day-streak": 911,
         "city": "Abu Dhabi",
@@ -193,12 +193,12 @@
         "role": "user"
     },
     {
-        "email": "noor.salem@example.com",
+        "email": "user08@example.com",
         "username": "noorsalem202",
         "name": "Noor",
         "gender": "female",
         "country": "Qatar",
-        "phone-number": "+97433123456",
+        "phone-number": "+10000000008",
         "surname": "Salem",
         "day-streak": 244,
         "city": "Doha",
@@ -218,12 +218,12 @@
         "role": "user"
     },
     {
-        "email": "mohammad.kadour@example.com",
+        "email": "user09@example.com",
         "username": "moethedev",
         "name": "Mohammad",
         "gender": "male",
         "country": "Lebanon",
-        "phone-number": "+96170123456",
+        "phone-number": "+10000000009",
         "surname": "Kadour",
         "day-streak": 730,
         "city": "Beirut",
@@ -248,12 +248,12 @@
         "role": "user"
     },
     {
-        "email": "asmaa.tariq@example.com",
+        "email": "user10@example.com",
         "username": "asmat_98",
         "name": "Asmaa",
         "gender": "female",
         "country": "Morocco",
-        "phone-number": "+212612345678",
+        "phone-number": "+10000000010",
         "surname": "Tariq",
         "day-streak": 412,
         "city": "Casablanca",
@@ -273,12 +273,12 @@
         "role": "user"
     },
     {
-        "email": "ibrahim.farouk@example.com",
+        "email": "user11@example.com",
         "username": "ibradev007",
         "name": "Ibrahim",
         "gender": "male",
         "country": "Algeria",
-        "phone-number": "+213551234567",
+        "phone-number": "+10000000011",
         "surname": "Farouk",
         "day-streak": 975,
         "city": "Algiers",
@@ -298,12 +298,12 @@
         "role": "user"
     },
     {
-        "email": "hala.abdullah@example.com",
+        "email": "user12@example.com",
         "username": "halacodes",
         "name": "Hala",
         "gender": "female",
         "country": "Bahrain",
-        "phone-number": "+97339123456",
+        "phone-number": "+10000000012",
         "surname": "Abdullah",
         "day-streak": 109,
         "city": "Manama",
@@ -319,12 +319,12 @@
         "role": "user"
     },
     {
-        "email": "tarek.zaher@example.com",
+        "email": "user13@example.com",
         "username": "tarekzdev",
         "name": "Tarek",
         "gender": "male",
         "country": "Iraq",
-        "phone-number": "+9647501234567",
+        "phone-number": "+10000000013",
         "surname": "Zaher",
         "day-streak": 582,
         "city": "Baghdad",
@@ -339,12 +339,12 @@
         "role": "user"
     },
     {
-        "email": "nada.amin@example.com",
+        "email": "user14@example.com",
         "username": "nadaamin123",
         "name": "Nada",
         "gender": "female",
         "country": "Oman",
-        "phone-number": "+96891234567",
+        "phone-number": "+10000000014",
         "surname": "Amin",
         "day-streak": 333,
         "city": "Muscat",
@@ -359,12 +359,12 @@
         "role": "user"
     },
     {
-        "email": "zaid.rashid@example.com",
+        "email": "user15@example.com",
         "username": "zaidrash",
         "name": "Zaid",
         "gender": "male",
         "country": "Palestine",
-        "phone-number": "+972501234567",
+        "phone-number": "+10000000015",
         "surname": "Rashid",
         "day-streak": 764,
         "city": "Ramallah",
@@ -380,12 +380,12 @@
         "role": "user"
     },
     {
-        "email": "dalal.hussein@example.com",
+        "email": "user16@example.com",
         "username": "dalalhuss",
         "name": "Dalal",
         "gender": "female",
         "country": "Kuwait",
-        "phone-number": "+96560012345",
+        "phone-number": "+10000000016",
         "surname": "Hussein",
         "day-streak": 89,
         "city": "Kuwait City",
@@ -400,12 +400,12 @@
         "role": "user"
     },
     {
-        "email": "anas.walid@example.com",
+        "email": "user17@example.com",
         "username": "anaswdev",
         "name": "Anas",
         "gender": "male",
         "country": "Yemen",
-        "phone-number": "+967712345678",
+        "phone-number": "+10000000017",
         "surname": "Walid",
         "day-streak": 201,
         "city": "Sana'a",
@@ -421,12 +421,12 @@
         "role": "user"
     },
     {
-        "email": "reem.ghani@example.com",
+        "email": "user18@example.com",
         "username": "reemghani",
         "name": "Reem",
         "gender": "female",
         "country": "Syria",
-        "phone-number": "+963912345678",
+        "phone-number": "+10000000018",
         "surname": "Ghani",
         "day-streak": 467,
         "city": "Homs",
@@ -442,12 +442,12 @@
         "role": "user"
     },
     {
-        "email": "sami.dabbous@example.com",
+        "email": "user19@example.com",
         "username": "samidab1",
         "name": "Sami",
         "gender": "male",
         "country": "Tunisia",
-        "phone-number": "+21621234567",
+        "phone-number": "+10000000019",
         "surname": "Dabbous",
         "day-streak": 122,
         "city": "Tunis",
@@ -463,12 +463,12 @@
         "role": "user"
     },
     {
-        "email": "layla.makki@example.com",
+        "email": "user20@example.com",
         "username": "laylamakki",
         "name": "Layla",
         "gender": "female",
         "country": "Libya",
-        "phone-number": "+218912345678",
+        "phone-number": "+10000000020",
         "surname": "Makki",
         "day-streak": 635,
         "city": "Tripoli",
@@ -484,12 +484,12 @@
         "role": "user"
     },
     {
-        "email": "omar.bakri@example.com",
+        "email": "user21@example.com",
         "username": "omarbakridev",
         "name": "Omar",
         "gender": "male",
         "country": "Somalia",
-        "phone-number": "+252901234567",
+        "phone-number": "+10000000021",
         "surname": "Bakri",
         "day-streak": 99,
         "city": "Mogadishu",
@@ -504,12 +504,12 @@
         "role": "user"
     },
     {
-        "email": "aya.adel@example.com",
+        "email": "user22@example.com",
         "username": "ayaadeldev",
         "name": "Aya",
         "gender": "female",
         "country": "Djibouti",
-        "phone-number": "+25377123456",
+        "phone-number": "+10000000022",
         "surname": "Adel",
         "day-streak": 540,
         "city": "Djibouti City",
