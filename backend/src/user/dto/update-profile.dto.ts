@@ -2,6 +2,8 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsEnum,
+  IsIn,
+  Matches,
   IsNotEmpty,
   IsObject,
   IsString,
@@ -14,7 +16,36 @@ import { UserGender } from 'src/utils/types';
 
 const Optional = () => ValidateIf((_object, value) => value !== undefined);
 
+export class UserSettingsDto {
+  @Optional()
+  @Matches(/^[a-z]{2}$/)
+  @ApiPropertyOptional()
+  language?: string;
+
+  @Optional()
+  @Matches(/^[a-z0-9-]{1,40}$/)
+  @ApiPropertyOptional()
+  themePalette?: string;
+
+  @Optional()
+  @IsIn(['dark', 'light', 'system'])
+  @ApiPropertyOptional()
+  themeMode?: string;
+
+  @Optional()
+  @IsIn(['ltr', 'rtl', 'auto'])
+  @ApiPropertyOptional()
+  directionMode?: string;
+}
+
 export class UpdateProfileDto {
+  @Optional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => UserSettingsDto)
+  @ApiPropertyOptional({ type: UserSettingsDto })
+  settings?: UserSettingsDto;
+
   @Optional()
   @IsString()
   @IsNotEmpty()

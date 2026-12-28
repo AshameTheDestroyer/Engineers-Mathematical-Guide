@@ -23,7 +23,7 @@ import { UserBookmarkedCourse } from 'src/user-bookmarked-courses/entities/user-
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 
 export type SafeUser = Omit<User, 'password' | 'salt' | 'validatePassword'>;
-export type PublicUser = Omit<SafeUser, 'email' | 'phoneNumber'>;
+export type PublicUser = Omit<SafeUser, 'email' | 'phoneNumber' | 'settings'>;
 
 export function toSafeUser(user: User): SafeUser {
   const { password, salt, ...safe } = user;
@@ -31,7 +31,8 @@ export function toSafeUser(user: User): SafeUser {
 }
 
 export function toPublicUser(user: User | SafeUser): PublicUser {
-  const { password, salt, email, phoneNumber, ...publicUser } = user as User;
+  const { password, salt, email, phoneNumber, settings, ...publicUser } =
+    user as User;
   return { ...publicUser, role: user.role ?? UserRole.USER };
 }
 
@@ -161,6 +162,12 @@ export class UserService {
     if (dto.phoneNumber !== undefined) changes.phoneNumber = dto.phoneNumber;
     if (dto.country !== undefined) changes.country = dto.country;
     if (dto.type !== undefined) changes.type = dto.type;
+    if (dto.settings !== undefined) {
+      changes.settings = { ...user.settings };
+      for (const [key, value] of Object.entries(dto.settings)) {
+        if (value !== undefined) changes.settings[key] = value;
+      }
+    }
     for (const key of ['name', 'surname', 'bio'] as const) {
       const value = dto[key];
       if (value === undefined) continue;

@@ -63,6 +63,16 @@ type BackendQuestion = {
     XP?: number;
 };
 
+export type UserSettings = {
+    language?: string;
+    themePalette?: string;
+    themeMode?: string;
+    directionMode?: string;
+};
+
+let mySettings: UserSettings | undefined;
+export const GetMySettings = () => mySettings;
+
 type BackendUser = {
     id: string;
     username: string;
@@ -79,6 +89,7 @@ type BackendUser = {
     type: "male" | "female";
     role?: "user" | "admin";
     specialization?: string | null;
+    settings?: UserSettings;
 };
 
 type BackendLearningTrack = {
@@ -619,10 +630,9 @@ export async function FetchMyUser(): Promise<DetailedUserDTO | undefined> {
         return undefined;
     }
     try {
-        return await ToDetailedUser(
-            await Get<BackendUser>("/user/profile"),
-            true
-        );
+        const user = await Get<BackendUser>("/user/profile");
+        mySettings = user.settings;
+        return await ToDetailedUser(user, true);
     } catch (error) {
         const status = axios.isAxiosError(error)
             ? error.response?.status
@@ -708,6 +718,15 @@ export async function UpdateProfile(changes: ProfileChanges) {
         country: changes.country,
         type: changes.gender,
     });
+}
+
+let settingsQueue: Promise<unknown> = Promise.resolve();
+
+export function SaveSettings(settings: UserSettings) {
+    mySettings = settings;
+    settingsQueue = settingsQueue
+        .then(() => HTTPManager.patch("/user/profile", { settings }))
+        .catch(() => undefined);
 }
 
 /* Learning tracks */

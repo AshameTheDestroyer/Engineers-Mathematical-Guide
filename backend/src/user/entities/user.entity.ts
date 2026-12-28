@@ -4,6 +4,13 @@ import { ApiProperty } from '@nestjs/swagger';
 import { LocalString } from 'src/utils/local-string';
 import { UserGender, UserRole } from 'src/utils/types';
 
+export type UserSettings = {
+  language?: string;
+  themePalette?: string;
+  themeMode?: string;
+  directionMode?: string;
+};
+
 @Entity('users')
 export class User {
   @ObjectIdColumn()
@@ -90,6 +97,9 @@ export class User {
   @Column({ nullable: true })
   @ApiProperty({ required: false, nullable: true })
   specialization?: string | null;
+
+  @Column()
+  settings?: UserSettings;
 
   async validatePassword(password: string): Promise<boolean> {
     const hash = await bcryptjs.hash(password, this.salt);
