@@ -11,6 +11,9 @@ import {
 } from "@/pages/RegistrationPage/components/PersonalInformationForm";
 
 import { ChangePasswordForm } from "./ChangePasswordForm";
+import { ProfileImageField } from "./ProfileImageField";
+import { ErrorMessage } from "@/services/Admin";
+import { ProfileImageKind, SetProfileImage } from "@/services/Backend";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
 
@@ -33,6 +36,10 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
         useParams<keyof typeof APPLICATION_ROUTES.base.routes>();
     const mutation = useUpdateProfileMutation();
     const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [images, setImages] = useState<
+        Partial<Record<ProfileImageKind, File | null>>
+    >({});
+    const [imageError, setImageError] = useState<string>();
 
     useEffect(() => {
         if (!isOpen) {
@@ -40,6 +47,8 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
         }
         mutation.reset();
         setIsChangingPassword(false);
+        setImages({});
+        setImageError(undefined);
         const OnKeyDown = (e: KeyboardEvent) => {
             if (e.key == "Escape") {
                 setIsOpen(false);
@@ -60,6 +69,19 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
                 ...data,
                 country: data.country == country ? user.country : data.country,
             });
+            setImageError(undefined);
+            try {
+                for (const kind of ["avatar", "banner"] as const) {
+                    const change = images[kind];
+                    if (change !== undefined) {
+                        await SetProfileImage(kind, change);
+                    }
+                }
+            } catch (error) {
+                setImageError(ErrorMessage(error));
+                await RefreshUserData();
+                return;
+            }
             setIsOpen(false);
             if (profileID != null && data.username != profileID) {
                 Navigate(APPLICATION_ROUTES.base.absolute);
@@ -96,6 +118,32 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
                             biography: user.biography,
                         }}
                         SubmitData={SubmitData}
+                        extraFields={
+                            <>
+                                {(["avatar", "banner"] as const).map((kind) => (
+                                    <ProfileImageField
+                                        key={kind}
+                                        kind={kind}
+                                        current={user[kind]}
+                                        change={images[kind]}
+                                        onChange={(change) =>
+                                            setImages((current) => ({
+                                                ...current,
+                                                [kind]: change,
+                                            }))
+                                        }
+                                    />
+                                ))}
+                                {imageError && (
+                                    <p
+                                        role="alert"
+                                        className="text-vibrant-red-normal col-span-full"
+                                    >
+                                        {imageError}
+                                    </p>
+                                )}
+                            </>
+                        }
                         mutationProps={Object.pick(
                             mutation,
                             "reset",

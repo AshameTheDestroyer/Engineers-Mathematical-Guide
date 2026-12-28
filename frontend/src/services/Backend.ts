@@ -1106,3 +1106,22 @@ export async function FetchRecentActivity(): Promise<Array<RecentActivity>> {
         date: activity.date,
     }));
 }
+
+export type ProfileImageKind = "avatar" | "banner";
+
+export async function SetProfileImage(
+    kind: ProfileImageKind,
+    file: File | null
+) {
+    const path = `/user/profile/images/${kind}`;
+    if (file == null) {
+        await HTTPManager.delete(path);
+        return;
+    }
+    const body = new FormData();
+    body.append("image", file);
+    await HTTPManager.post(path, body, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 30000,
+    });
+}

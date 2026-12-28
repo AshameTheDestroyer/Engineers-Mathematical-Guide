@@ -233,6 +233,23 @@ export class UserService {
     return await this.findOneById(user.id);
   }
 
+  async setProfileImage(
+    userId: ObjectId,
+    field: 'profileImage' | 'coverImage',
+    filename: string,
+  ): Promise<SafeUser> {
+    const user = await this.findEntity(userId);
+    await this.userRepo.updateOne({ _id: user.id }, { $set: { [field]: filename } });
+    const previous = user[field];
+    if (previous && previous !== filename) {
+      const shared = await this.userRepo.findOneBy({
+        $or: [{ profileImage: previous }, { coverImage: previous }],
+      } as any);
+      if (!shared) deleteUpload(previous);
+    }
+    return await this.findOneById(user.id);
+  }
+
   async findBySpecialization(specialization: string): Promise<PublicUser[]> {
     const users = await this.userRepo.find({ where: { specialization } });
     return users.map(toPublicUser);

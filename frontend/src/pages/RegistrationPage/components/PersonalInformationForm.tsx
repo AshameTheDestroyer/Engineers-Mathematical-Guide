@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Link } from "react-router-dom";
 import { Form } from "@/components/Form/Form";
-import { FC, useEffect, useState } from "react";
+import { FC, ReactNode, useEffect, useState } from "react";
 import { Input } from "@/components/Input/Input";
 import { Locale } from "@/components/Locale/Locale";
 import { Button } from "@/components/Button/Button";
@@ -39,12 +39,14 @@ export type PersonalInformationFormProps = {
     mutationProps: MutationProps;
     profile?: PersonalInformationDTO;
     SubmitData: (data: PersonalInformationDTO) => void;
+    extraFields?: ReactNode;
 };
 
 export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
     profile,
     SubmitData,
     mutationProps,
+    extraFields,
 }) => {
     const { GetLocale, GetErrorLocale, language } = useLocalization();
     const [country, setCountry] = useState<Country>();
@@ -232,6 +234,7 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
                     }
                 />
             )}
+            {extraFields}
         </Form>
     );
 };
