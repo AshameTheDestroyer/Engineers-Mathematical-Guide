@@ -1,4 +1,12 @@
 {
+    "copy-module": {"en": "Copy module", "ar": "نسخ الوحدة"},
+    "copy-to": {"en": "Copy to course", "ar": "النسخ إلى المقرر"},
+    "copy-here": {"en": "this course", "ar": "هذا المقرر"},
+    "copy-as-draft": {"en": "The copy goes last in that published course as a draft.", "ar": "تُضاف النسخة في آخر ذلك المقرر المنشور كمسودة."},
+    "copy-as-module": {"en": "The copy goes last in that unpublished course.", "ar": "تُضاف النسخة في آخر ذلك المقرر غير المنشور."},
+    "copy-live": {"en": "The live version is copied, without its draft edits.", "ar": "تُنسخ النسخة المتاحة دون تعديلات المسودة."},
+    "copy-done": {"en": "The module was copied.", "ar": "تم نسخ الوحدة."},
+    "copy-confirm": {"en": "Copy", "ar": "نسخ"},
     "schedule": {"en": "Schedule release", "ar": "جدولة الإتاحة"},
     "schedule-change": {"en": "Change time", "ar": "تغيير الوقت"},
     "schedule-time": {"en": "Release date and time", "ar": "تاريخ الإتاحة ووقتها"},

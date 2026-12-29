@@ -4,7 +4,7 @@ import { useToast } from "@/components/ToastProvider/ToastProvider";
 import { Button } from "@/components/Button/Button";
 import { queryClient } from "@/contexts";
 import { HTTPManager } from "@/managers/HTTPManager";
-import { ErrorMessage } from "@/services/Admin";
+import { AdminList, AdminRecord, ErrorMessage, ToBilingual } from "@/services/Admin";
 import { AdminLabel, controlClassName, Field, useAdminLocale } from "./AdminEditor";
 
 /** Where the editors of a module's draft edits send their requests. */
@@ -194,6 +194,56 @@ export const ScheduleRelease: FC<{ chapterID: string; schedule?: Schedule; onCha
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit" thickness="thin" variant="primary" disabled={busy}>{T("schedule-save")}</Button>
                         <Button type="button" thickness="thin" onClick={() => { setValue(undefined); setError(undefined); }}>{T("cancel")}</Button>
+                    </div>
+                </form>
+            )}
+            <Refusal text={error} />
+        </div>
+    );
+};
+
+export const CopyModule: FC<{ chapterID: string; courseID: string; hasEdits?: boolean; onCopied: () => void }> = ({ chapterID, courseID, hasEdits, onCopied }) => {
+    const T = useAdminLocale();
+    const { language } = useLocalization();
+    const { busy, error, setError, Run } = useAction();
+    const [courses, setCourses] = useState<Array<AdminRecord>>();
+    const [target, setTarget] = useState(courseID);
+    const id = `copy-${chapterID}`;
+    const chosen = courses?.find((c) => c.id == target);
+    const Name = (course: AdminRecord) => {
+        const title = ToBilingual(course.title);
+        return (title[language == "ar" ? "ar" : "en"] || title.en || title.ar) + (course.id == courseID ? ` (${T("copy-here")})` : "");
+    };
+
+    return (
+        <div data-copy className="flex w-full min-w-0 flex-col items-start gap-2">
+            {courses == null ? (
+                <Button type="button" thickness="thin" variant="secondary" disabled={busy} onClick={async () => {
+                    setError(undefined);
+                    setTarget(courseID);
+                    try {
+                        const all = await AdminList("courses");
+                        setCourses([...all.filter((c) => c.id == courseID), ...all.filter((c) => c.id != courseID)]);
+                    } catch (e) {
+                        setError(ErrorMessage(e));
+                    }
+                }}>
+                    {T("copy-module")}
+                </Button>
+            ) : (
+                <form className="flex w-full flex-col gap-2" onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!busy) Run(() => HTTPManager.post(`/chapters/${chapterID}/copy`, { courseId: target }), "copy-done", () => { setCourses(undefined); onCopied(); });
+                }}>
+                    <Field label={T("copy-to")} htmlFor={id}>
+                        <select id={id} className={`${controlClassName} bg-background-light min-w-0`} value={target} onChange={(e) => setTarget(e.target.value)}>
+                            {courses.map((c) => <option key={c.id} value={c.id}>{Name(c)}</option>)}
+                        </select>
+                    </Field>
+                    {chosen && <p className="text-sm">{T(chosen.published ? "copy-as-draft" : "copy-as-module")} {hasEdits && T("copy-live")}</p>}
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" thickness="thin" variant="primary" disabled={busy}>{T("copy-confirm")}</Button>
+                        <Button type="button" thickness="thin" onClick={() => { setCourses(undefined); setError(undefined); }}>{T("cancel")}</Button>
                     </div>
                 </form>
             )}

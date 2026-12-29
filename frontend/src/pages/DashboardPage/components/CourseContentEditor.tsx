@@ -23,7 +23,7 @@ import {
     NewPractice,
     ToChoices,
 } from "./PracticeDrafts";
-import { Schedule, ScheduleRelease, useWatchSchedules, DraftEdits, EditsBadge, EditsNotice, EditsPrefix } from "./ModulePublishing";
+import { CopyModule, Schedule, ScheduleRelease, useWatchSchedules, DraftEdits, EditsBadge, EditsNotice, EditsPrefix } from "./ModulePublishing";
 import {
     AdminForm,
     AdminLabel,
@@ -641,6 +641,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                             )
                         )}
                         {planning}
+                        <CopyModule chapterID={chapter.id} courseID={courseID} hasEdits={chapter.edits == true} onCopied={refresh} />
                     </>
                 );
             }
