@@ -80,5 +80,11 @@
     "locked": {"en": "Locked", "ar": "مقفلة"},
     "back-to-modules": {"en": "Back to modules", "ar": "العودة إلى الوحدات"},
     "locked-title": {"en": "This module is locked", "ar": "هذه الوحدة مقفلة"},
-    "assistant-signin": {"en": "Sign in to ask the assistant.", "ar": "سجّل الدخول لتسأل المساعد."}
+    "assistant-signin": {"en": "Sign in to ask the assistant.", "ar": "سجّل الدخول لتسأل المساعد."},
+    "outline": {"en": "Outline", "ar": "المحتوى"},
+    "complete-continue": {"en": "Complete and continue", "ar": "أكمل وتابع"},
+    "complete-exam": {"en": "Complete and go to exam", "ar": "أكمل وانتقل إلى الامتحان"},
+    "problems-left": {"en": "{name} practice problems left", "ar": "تبقّى {name} من مسائل التدريب"},
+    "previous": {"en": "Previous", "ar": "السابق"},
+    "next": {"en": "Next", "ar": "التالي"}
 }
