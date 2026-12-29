@@ -77,7 +77,7 @@ export const CourseCard: FC<CourseCardProps> = ({
             }
         >
             {!isSkeleton && (
-                <Typography className="mr-8" variant="p" dir="ltr">
+                <Typography className="mr-8" variant="p" dir="auto">
                     {course.description}
                 </Typography>
             )}

@@ -234,9 +234,9 @@ export const CoursePage: FC = () => {
                             {locales.profile.introduction}
                         </Locale>
                         <Typography
-                            className={direction == "rtl" ? "text-end" : ""}
+                            className={direction == "rtl" ? "text-right" : ""}
                             variant="p"
-                            dir="ltr"
+                            dir="auto"
                         >
                             {course.description}
                         </Typography>
@@ -247,7 +247,7 @@ export const CoursePage: FC = () => {
                         </Locale>
                         <Typography
                             className="text-justify"
-                            dir="ltr"
+                            dir="auto"
                             variant="p"
                         >
                             {course["detailed-description"]}

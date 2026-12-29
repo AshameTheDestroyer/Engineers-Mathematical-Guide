@@ -256,7 +256,7 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
                 >
                     {locales.information.biography}
                 </Locale>
-                <Typography className="text-justify" variant="p" dir="ltr">
+                <Typography className="text-justify" variant="p" dir="auto">
                     {user.biography}
                 </Typography>
             </Flexbox>

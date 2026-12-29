@@ -328,7 +328,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                                 <div className="p-4">
                                     <Typography
                                         className="text-center font-bold max-sm:scale-125 max-sm:text-sm"
-                                        dir="ltr"
+                                        dir="auto"
                                         variant="p"
                                     >
                                         {results![key]}
