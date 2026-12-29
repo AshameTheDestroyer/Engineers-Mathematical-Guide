@@ -8,7 +8,7 @@ const INPUT = new RegExp(`^${NUMBER}(?: */ *${NUMBER})?$`);
 // Marks and zero-width characters that travel with pasted bidirectional text.
 const INVISIBLE = /[\u061C\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
 
-function normalize(input: string): string {
+export function normalizeText(input: string): string {
   return input
     .replace(INVISIBLE, '')
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
@@ -28,7 +28,7 @@ function decimal([sign, whole, fraction, leading]: (string | undefined)[]): Rati
 /** Reads an integer, a decimal or one fraction of two of them. */
 export function parseNumber(input: unknown): Rational | null {
   if (typeof input !== 'string' || input.length > MAX_LENGTH) return null;
-  const match = INPUT.exec(normalize(input));
+  const match = INPUT.exec(normalizeText(input));
   if (!match) return null;
   const top = decimal(match.slice(1, 5));
   if (match[5] === undefined) return top;
@@ -40,7 +40,7 @@ export function parseNumber(input: unknown): Rational | null {
 
 /** An empty tolerance means none. Negative or unreadable ones are invalid. */
 export function parseTolerance(input: unknown): Rational | null {
-  if (input == null || (typeof input === 'string' && normalize(input) === '')) return { n: 0n, d: 1n };
+  if (input == null || (typeof input === 'string' && normalizeText(input) === '')) return { n: 0n, d: 1n };
   const value = parseNumber(input);
   return value && value.n >= 0n ? value : null;
 }
