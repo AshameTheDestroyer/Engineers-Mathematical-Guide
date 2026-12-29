@@ -1,5 +1,5 @@
 import { AdminOnly } from 'src/auth/access';
-import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, UseInterceptors, UploadedFile, Res, Req, UseGuards, NotFoundException } from '@nestjs/common';
 import { CourseService } from './course.service';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
@@ -11,10 +11,22 @@ import { multerConfig, sendUpload } from 'src/config/multer.config';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { checkImageName } from 'src/utils/collections';
+import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
+import { AuthRequest, UserRole } from 'src/utils/types';
+import { UserService } from 'src/user/user.service';
 
 @Controller('courses')
 export class CourseController {
-  constructor(private readonly courseService: CourseService) {}
+  constructor(
+    private readonly courseService: CourseService,
+    private readonly userService: UserService,
+  ) {}
+
+  private async isAdmin(request: AuthRequest) {
+    if (!request.userId) return false;
+    const user = await this.userService.findOneById(request.userId);
+    return user.role === UserRole.ADMIN;
+  }
 
   @Post()
   @AdminOnly()
@@ -52,14 +64,19 @@ export class CourseController {
   }
 
   @Get()
+  @UseGuards(OptionalAuthorizedGuard)
   @ApiOperation({ summary: 'Find Courses' })
   @ApiResponse({ status: 200,type:[Course] })
   @UsePipes(ValidationPipe)
-  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<Course>> {
-    return await this.courseService.findAll(option as QueryOptions<Course>);
+  async findAll(@Query() option: QueryOptionsDto, @Req() request: AuthRequest) : Promise<PaginatedResult<Course>> {
+    const options = option as QueryOptions<Course>;
+    return (await this.isAdmin(request))
+      ? await this.courseService.findAll(options)
+      : await this.courseService.findOffered(options);
   }
   
   @Get(':id')
+  @UseGuards(OptionalAuthorizedGuard)
   @ApiOperation({ summary: 'Find Course' })
   @ApiParam({
     name: 'id',
@@ -69,8 +86,12 @@ export class CourseController {
   @ApiResponse({ status: 200,type:Course })
   @ApiResponse({ status: 404,description:"NOT FOUND" })
   @UsePipes(ValidationPipe)
-  async findOne(@Param('id') id: string) : Promise<Course | null> {
-    return await this.courseService.findOne(id);
+  async findOne(@Param('id') id: string, @Req() request: AuthRequest) : Promise<Course | null> {
+    const course = await this.courseService.findOne(id);
+    if (!(await this.courseService.isOffered(course, await this.isAdmin(request)))) {
+      throw new NotFoundException('There is No Document');
+    }
+    return course;
   }
   
   @Patch(':id')

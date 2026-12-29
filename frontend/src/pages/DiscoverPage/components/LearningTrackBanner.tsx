@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { FC } from "react";
 import { twMerge } from "tailwind-merge";
 import { CardSummary } from "./CardSummary";
@@ -20,6 +21,7 @@ export const LearningTrackBanner: FC<LearningTrackBannerProps> = ({
     learningTrack,
 }) => {
     const { GetLocale, language } = useLocalization();
+    const StudyText = useStudyText();
 
     return (
         <figure
@@ -46,7 +48,7 @@ export const LearningTrackBanner: FC<LearningTrackBannerProps> = ({
             <Image
                 className="h-[60vh] [&>img]:h-full [&>img]:w-full [&>img]:object-cover"
                 source={learningTrack.image}
-                alternative={`Image of ${learningTrack.title} Learning Track.`}
+                alternative={StudyText("image-track", learningTrack.title)}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/75 to-100%" />
         </figure>

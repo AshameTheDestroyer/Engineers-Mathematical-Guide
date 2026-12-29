@@ -1,3 +1,4 @@
+import { EnrollmentPrompt } from "../components/EnrollmentPrompt";
 import { FC, Fragment } from "react";
 import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
@@ -222,6 +223,9 @@ export const CoursePage: FC = () => {
                     </ButtonBox>
                 )}
             </CourseBanner>
+            {myUser == null && (
+                <EnrollmentPrompt courseID={course.id} message="join-course" />
+            )}
 
             <main className="gap-page grid grid-cols-2 max-lg:grid-cols-1">
                 <Flexbox variant="section" direction="column" gap="8">
@@ -230,9 +234,9 @@ export const CoursePage: FC = () => {
                             {locales.profile.introduction}
                         </Locale>
                         <Typography
-                            className={direction == "rtl" ? "text-end" : ""}
+                            className={direction == "rtl" ? "text-right" : ""}
                             variant="p"
-                            dir="ltr"
+                            dir="auto"
                         >
                             {course.description}
                         </Typography>
@@ -243,7 +247,7 @@ export const CoursePage: FC = () => {
                         </Locale>
                         <Typography
                             className="text-justify"
-                            dir="ltr"
+                            dir="auto"
                             variant="p"
                         >
                             {course["detailed-description"]}

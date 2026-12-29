@@ -24,6 +24,12 @@ export class CreateQuestionDto {
     @IsArray()
     @ApiProperty()
     answer: string[]
+
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => LocalString)
+    @ApiProperty({ required: false, example:{"ar":"مرحبا","en":"Hello"} })
+    explanation?: LocalString
     
     @IsNotEmpty()
     @IsNumber()

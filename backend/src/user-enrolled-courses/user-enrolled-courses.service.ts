@@ -16,6 +16,7 @@ import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 import { correctOptions, gradeExam, sanitizeAnswer } from 'src/question/exam-grading';
+import { lessonHasPractice, lessonHasTeachingContent } from 'src/lesson/lesson-public';
 import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
 import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
@@ -56,7 +57,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const courses : (Partial<UserEnrolledCourse>&{course:Course})[] = [];
     for(const courseInfo of coursesInfo) {
       const course = await this.courseService.findOne(courseInfo.courseId) as Course;
-      courses.push({...courseInfo,course});
+      const { examReviews, ...info } = courseInfo;
+      courses.push({...info,course});
     }
     return courses;
   }
@@ -68,7 +70,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const known = new Set(lessons.map((l) => l.id.toHexString()));
     return chapters.map((chapter) => {
       const count = (chapter.lessons ?? []).filter((id) => known.has(id)).length;
-      const hasExam = (chapter.quizDuration ?? 0) > 0;
+      const hasExam = (chapter.quizDuration ?? 0) > 0 && (chapter.quizQuestions ?? []).length > 0;
       return { id: chapter.id.toHexString(), chapter, lessons: count, hasExam, count: count + (hasExam ? 1 : 0) };
     });
   }
@@ -112,6 +114,14 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (lessonNum > current.lessons) {
       throw new ForbiddenException('Pass the exam to complete this chapter');
     }
+    const lessonId = current.chapter.lessons?.[lessonNum - 1];
+    const lesson = lessonId ? await this.lessonRepo.findOneBy({ _id: new ObjectId(lessonId) }) : null;
+    if (!lesson || !lessonHasTeachingContent(lesson)) {
+      throw new ForbiddenException('This lesson is not ready to study');
+    }
+    if (lessonHasPractice(lesson) && !(enrollment.practicedLessons ?? []).includes(lesson.id.toHexString())) {
+      throw new ForbiddenException('Answer the practice problem before completing this lesson');
+    }
     const changes = this.advance(enrollment, plan);
     const result = await this.userEnrolledCourseRepo.updateOne(
       { _id: enrollment.id, chapterNum: enrollment.chapterNum, lessonNum: enrollment.lessonNum },
@@ -124,13 +134,13 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     return await this.findOne(enrollment.id.toHexString());
   }
 
+  /** Only attempts that are not graded yet are in progress; graded ones live in examReviews. */
   private async findExamEnrollment(userId: string) {
-    return await this.userEnrolledCourseRepo.findOneBy({ userId, exam: { $ne: null } } as any);
+    return await this.userEnrolledCourseRepo.findOneBy({ userId, exam: { $ne: null }, 'exam.result': null } as any);
   }
 
   private view(enrollment: UserEnrolledCourse, exam: ExamAttempt) {
-    const result = exam.result && !exam.result.passed ? { ...exam.result, solutions: [] } : exam.result;
-    return { courseId: enrollment.courseId, ...exam, result };
+    return { courseId: enrollment.courseId, ...exam, result: exam.result };
   }
 
   async findExam(userId: string) {
@@ -138,15 +148,37 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     return { exam: enrollment?.exam ? this.view(enrollment, enrollment.exam) : null };
   }
 
+  async findReview(userId: string, chapterId: string) {
+    if (!isObjectId(chapterId)) return { exam: null };
+    const key = `examReviews.${chapterId}`;
+    const saved = await this.userEnrolledCourseRepo.findOneBy({ userId, [key]: { $exists: true } } as any);
+    if (saved) return { exam: this.view(saved, saved.examReviews![chapterId]) };
+    const legacy = await this.legacyAttempt(userId, chapterId);
+    return { exam: legacy?.exam ? this.view(legacy, legacy.exam) : null };
+  }
+
+  /** Older graded attempts stayed in the current exam slot. */
+  private async legacyAttempt(userId: string, chapterId?: string) {
+    return await this.userEnrolledCourseRepo.findOneBy({
+      userId,
+      'exam.result': { $ne: null },
+      ...(chapterId ? { 'exam.chapterId': chapterId } : {}),
+    } as any);
+  }
+
   async startExam(userId: string, dto: StartExamDto) {
+    const enrollment = await this.userEnrolledCourseRepo.findOneBy({ userId, courseId: dto.courseId });
+    if (!enrollment) throw new ForbiddenException('Enroll in this course first');
+    const plan = await this.plan(enrollment.courseId);
+    const target = plan.find((c) => c.id === dto.chapterId);
+    if (target && (await findOrdered(this.questionRepo, target.chapter.quizQuestions ?? [])).length === 0) {
+      throw new ForbiddenException('This exam has no questions');
+    }
     const existing = await this.findExamEnrollment(userId);
     if (existing?.exam) {
       if (existing.exam.chapterId === dto.chapterId) return this.view(existing, existing.exam);
       throw new ConflictException('Another exam is in progress');
     }
-    const enrollment = await this.userEnrolledCourseRepo.findOneBy({ userId, courseId: dto.courseId });
-    if (!enrollment) throw new ForbiddenException('Enroll in this course first');
-    const plan = await this.plan(enrollment.courseId);
     const current = plan[(enrollment.chapterNum ?? 1) - 1];
     if (current?.id !== dto.chapterId || !current.hasExam || (enrollment.lessonNum ?? 1) !== current.count) {
       throw new ForbiddenException('Finish the chapter lessons before taking this exam');
@@ -155,6 +187,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const exam: ExamAttempt = {
       chapterId: current.id,
       lessonNum: current.count,
+      startedAt: new Date(),
       finishesAt: new Date(Date.now() + current.chapter.quizDuration * 60_000),
       finalizedAt: null,
       answers: questions.map((q) => sanitizeAnswer(null, correctOptions(q).length > 1)),
@@ -177,6 +210,11 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     return await findOrdered(this.questionRepo, chapter.quizQuestions ?? []);
   }
 
+  private async refuseEmptyExam(enrollment: UserEnrolledCourse): Promise<never> {
+    await this.userEnrolledCourseRepo.updateOne({ _id: enrollment.id }, { $set: { exam: null } });
+    throw new ForbiddenException('This exam has no questions');
+  }
+
   async updateExam(userId: string, dto: UpdateExamDto) {
     const { enrollment, exam } = await this.requireExam(userId);
     const changes: Record<string, unknown> = {};
@@ -188,6 +226,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       }
       if (dto.answers !== undefined) {
         const questions = await this.questionsFor(exam.chapterId);
+        if (questions.length === 0) await this.refuseEmptyExam(enrollment);
         changes['exam.answers'] = questions.map((q, i) =>
           sanitizeAnswer(dto.answers![i], correctOptions(q).length > 1),
         );
@@ -204,8 +243,11 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   async submitExam(userId: string) {
+    if (!(await this.findExamEnrollment(userId))) {
+      const graded = await this.legacyAttempt(userId);
+      if (graded?.exam) return this.view(graded, graded.exam);
+    }
     const { enrollment, exam } = await this.requireExam(userId);
-    if (exam.result) return this.view(enrollment, exam);
     if (!exam.finalizedAt) throw new ConflictException('Finish the exam first');
 
     const plan = await this.plan(enrollment.courseId);
@@ -213,9 +255,16 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (current?.id !== exam.chapterId) throw new ConflictException('Progress has already changed');
 
     const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
+    if (questions.length === 0 || (exam.answers ?? []).length === 0) await this.refuseEmptyExam(enrollment);
     const graded = gradeExam(questions, exam.answers);
-    const result = { ...graded, solutions: graded.passed ? questions.map(correctOptions) : [] };
-    const changes: Record<string, unknown> = { 'exam.result': result };
+    const result = {
+      ...graded,
+      XP: graded.passed ? graded.XP : 0,
+      solutions: questions.map(correctOptions),
+      explanations: questions.map((question) => question.explanation ?? { en: '', ar: '' }),
+    };
+    const reviewKey = `examReviews.${exam.chapterId}`;
+    const changes: Record<string, unknown> = { 'exam.result': result, [reviewKey]: { ...exam, tab: 0, result } };
     let grades = enrollment.grades ?? {};
     let finishedCourse = false;
     if (result.passed) {
@@ -233,12 +282,12 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       return this.view(latest.enrollment, latest.exam);
     }
     if (result.passed) {
-      const earned = await this.activitiesService.award(userId, exam.chapterId, result.XP);
+      const earned = await this.activitiesService.award(userId, exam.chapterId, graded.XP);
       if (earned !== result.XP) {
         result.XP = earned;
         await this.userEnrolledCourseRepo.updateOne(
           { _id: enrollment.id, 'exam.chapterId': exam.chapterId } as any,
-          { $set: { 'exam.result.XP': earned } },
+          { $set: { 'exam.result.XP': earned, [`${reviewKey}.result.XP`]: earned } },
         );
       }
     }
@@ -247,6 +296,13 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   async endExam(userId: string) {
+    const graded = await this.legacyAttempt(userId);
+    if (graded?.exam && !graded.examReviews?.[graded.exam.chapterId]) {
+      await this.userEnrolledCourseRepo.updateOne(
+        { _id: graded.id },
+        { $set: { [`examReviews.${graded.exam.chapterId}`]: { ...graded.exam, tab: 0 } } },
+      );
+    }
     await this.userEnrolledCourseRepo.updateMany({ userId }, { $set: { exam: null } });
     return true;
   }

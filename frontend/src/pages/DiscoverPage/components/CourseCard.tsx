@@ -1,3 +1,5 @@
+import { useStudyText } from "@/hooks/useStudyText";
+import { EnrollmentCountLocale } from "./EnrollmentCount";
 import { FC } from "react";
 import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
@@ -42,6 +44,7 @@ export const CourseCard: FC<CourseCardProps> = ({
     isSkeleton,
 }) => {
     const shadow = useShadow();
+    const StudyText = useStudyText();
     const Navigate = useNavigate();
 
     const { GetLocale, language } = useLocalization();
@@ -74,7 +77,7 @@ export const CourseCard: FC<CourseCardProps> = ({
             }
         >
             {!isSkeleton && (
-                <Typography className="mr-8" variant="p" dir="ltr">
+                <Typography className="mr-8" variant="p" dir="auto">
                     {course.description}
                 </Typography>
             )}
@@ -85,8 +88,9 @@ export const CourseCard: FC<CourseCardProps> = ({
                         rating={course.rating}
                         ratingCount={course["rating-count"]}
                         registerCount={course["enrollment-count"]}
-                        registerParagraph={GetLocale(
-                            locales.card.enrollment,
+                        includesRegisterCount
+                registerParagraph={GetLocale(
+                            EnrollmentCountLocale(course["enrollment-count"]),
                             language
                         )}
                         reviewsParagraph={GetLocale(
@@ -133,7 +137,7 @@ export const CourseCard: FC<CourseCardProps> = ({
                             "absolute inset-0 [&>img]:h-full [&>img]:object-cover [&>img]:blur-[1px]"
                         )}
                         source={course.image}
-                        alternative={`Image of ${course.title} Course.`}
+                        alternative={StudyText("image-course", course.title)}
                     />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/75 to-100%" />

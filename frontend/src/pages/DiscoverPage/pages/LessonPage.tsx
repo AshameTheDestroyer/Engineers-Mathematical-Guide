@@ -10,9 +10,12 @@ import { LessonTypeEnum } from "@/schemas/LessonSchema";
 import { VideoLesson } from "../components/VideoLesson";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { ReadingLesson } from "../components/ReadingLesson";
+import { EnrollmentPrompt } from "../components/EnrollmentPrompt";
+import { LockedModule, useModuleLock } from "../components/LockedModule";
 import { LessonDropView } from "../components/LessonDropView";
 import { LessonButtonProps } from "../components/LessonButton";
 import { ExaminationLesson } from "../components/ExaminationLesson";
+import { useGetCourseByID } from "@/services/Courses/useGetCourseByID";
 import { useGetLessonByID } from "@/services/Lessons/useGetLessonByID";
 import { useGetModuleByID } from "@/services/Modules/useGetModuleByID";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
@@ -36,12 +39,21 @@ export const LessonPage: FC = () => {
 
     const { examinationInformation } = useExamination();
 
+    useGetCourseByID(courseID, { usesSuspense: true });
+
     const { data: module } = useGetModuleByID(courseID, moduleID, {
         usesSuspense: true,
     });
 
+    const unlockedBy = useModuleLock(courseID, moduleID);
+
     const { data: lesson } = useGetLessonByID(courseID, moduleID, lessonID, {
         usesSuspense: true,
+        enabled:
+            courseID != null &&
+            moduleID != null &&
+            lessonID != null &&
+            unlockedBy == null,
     });
 
     const { data: enrollment } = useGetEnrollmentByID(
@@ -68,6 +80,10 @@ export const LessonPage: FC = () => {
         );
     }
 
+    if (unlockedBy != null && module != null) {
+        return <LockedModule courseID={courseID} unlockedBy={unlockedBy} />;
+    }
+
     if (lessonID == null || lesson == null) {
         return (
             <SearchResultDisplay
@@ -85,6 +101,11 @@ export const LessonPage: FC = () => {
     const index = Number(lessonID ?? 0) - 1;
     const onComplete = () =>
         Run(() => CompleteLesson(courseID, moduleID, lessonID));
+
+    const prompt =
+        enrollment == null && module != null ? (
+            <EnrollmentPrompt courseID={courseID} message="join-lesson" />
+        ) : undefined;
 
     const enrollment_: LessonButtonProps["enrollment"] =
         enrollment == null
@@ -125,6 +146,7 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.video:
                         return (
                             <VideoLesson
+                                key={lesson.id}
                                 onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}
@@ -133,6 +155,8 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.reading:
                         return (
                             <ReadingLesson
+                                prompt={prompt}
+                                key={lesson.id}
                                 onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}
@@ -141,7 +165,8 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.examination:
                         return (
                             <ExaminationLesson
-                                key={`${examinationInformation?.finalized ?? false}${examinationInformation?.["check-my-answers"] ?? false}`}
+                                prompt={prompt}
+                                key={`${lesson.id}:${examinationInformation?.["finishes-at"] ?? ""}:${examinationInformation?.finalized ?? false}${examinationInformation?.["check-my-answers"] ?? false}`}
                                 lesson={lesson}
                                 enrollment={enrollment_}
                                 {...{ courseID, moduleID, lessonID }}

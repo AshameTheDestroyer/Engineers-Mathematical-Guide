@@ -1,4 +1,4 @@
-import { FC } from "react";
+import { FC, ReactNode, useState } from "react";
 import { twJoin } from "tailwind-merge";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
@@ -12,6 +12,7 @@ import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { JumpToStartButton } from "@/components/JumpToStartButton/JumpToStartButton";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
+import { LessonPractice } from "./LessonPractice";
 
 import check_icon from "@icons/check.svg";
 import check_filled_icon from "@icons/check_filled.svg";
@@ -22,19 +23,25 @@ export type ReadingLessonProps = {
     lesson: LessonDTO & { type: LessonTypeEnum.reading };
     enrollment: "passed" | "enrolled" | "unenrolled";
     onComplete?: () => void;
+    prompt?: ReactNode;
 };
 
 export const ReadingLesson: FC<ReadingLessonProps> = ({
     lesson,
     enrollment,
     onComplete,
+    prompt,
 }) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
+    const [practiced, setPracticed] = useState(enrollment == "passed");
 
     const { data: markdowns } = useGetMarkdownByID(lesson.id, {
         usesSuspense: true,
     });
+    const ready = lesson.ready != false && markdowns.length > 0;
+    const needsPractice = lesson.practice != null && enrollment == "enrolled";
+    const canComplete = ready && (!needsPractice || practiced);
 
     return (
         <Flexbox className="grow" gap="8" direction="column">
@@ -42,11 +49,12 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                 <Typography
                     className="text-xl font-bold max-sm:text-lg"
                     variant="h1"
+                    dir={language == "ar" ? "rtl" : "ltr"}
                 >
-                    {lesson.title}{" "}
-                    <span>
-                        {`(${Intl.DateTimeFormat("en-US", { minute: "numeric" }).format(new Date(0, 0, 0, 0, 0, lesson["estimated-reading-time"]))} minutes)`}
-                    </span>
+                    <bdi>{lesson.title}</bdi>{" "}
+                    <bdi dir={language == "ar" ? "rtl" : "ltr"}>
+                        {`(${Math.max(1, Math.round(lesson["estimated-reading-time"] / 60))} ${GetLocale(locales.lessons.reading.minutes, language)})`}
+                    </bdi>
                 </Typography>
             </Flexbox>
             <Flexbox
@@ -59,7 +67,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                 gap="8"
                 direction="column"
             >
-                {markdowns.length > 0 ? (
+                {ready ? (
                     markdowns.map((markdown, i) => (
                         <Markdown key={i} {...markdown} />
                     ))
@@ -84,6 +92,17 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                     orientation="vertical"
                 />
             </Flexbox>
+            {prompt}
+            {ready && prompt == null && lesson.practice != null && lesson["backend-id"] != null && (
+                <LessonPractice
+                    key={lesson["backend-id"]}
+                    lessonID={lesson["backend-id"]}
+                    question={lesson.practice.question}
+                    options={lesson.practice.options}
+                    multiple={lesson.practice.multiple}
+                    onChecked={setPracticed}
+                />
+            )}
             <ButtonBox direction="reverse-row">
                 <Button
                     className={twJoin(
@@ -93,7 +112,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                     )}
                     thickness="thick"
                     variant={enrollment == "passed" ? "success" : "default"}
-                    disabled={enrollment != "enrolled"}
+                    disabled={enrollment != "enrolled" || !canComplete}
                     onClick={(_e) => onComplete?.()}
                     tabIndex={enrollment != "enrolled" ? 0 : -1}
                     icon={{

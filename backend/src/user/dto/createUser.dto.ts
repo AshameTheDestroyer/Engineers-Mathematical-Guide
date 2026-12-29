@@ -1,6 +1,7 @@
+import { IsPassword } from 'src/utils/password-policy';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength, ValidateNested } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { LocalString } from 'src/utils/local-string';
 import { UserGender } from 'src/utils/types';
 
@@ -13,13 +14,13 @@ export class CreateUserDTO {
   @IsEmail()
   email: string;
 
-  @IsString()
-  @MinLength(8)
+  @IsPassword()
   password: string;
 
+  @Transform(({ value }) => (value === '' || value == null ? undefined : value))
   @IsString()
-  @IsNotEmpty()
-  phoneNumber: string;
+  @IsOptional()
+  phoneNumber?: string;
 
   @ValidateNested()
   @Type(() => LocalString)

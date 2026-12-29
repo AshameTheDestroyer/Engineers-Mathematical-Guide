@@ -93,13 +93,39 @@
         "reading": {
             "empty": {
                 "title": {
-                    "en": "No Data Found",
-                    "ar": "لَمْ يَتِمَّ إيجادُ أيِّ بَيانات"
+                    "en": "This lesson is not ready",
+                    "ar": "هذا الدرس غير جاهز"
                 },
                 "paragraph": {
-                    "en": "The lesson **lesson** has no data yet, try seeing another one.",
-                    "ar": "لا توجَدُ أيُّ بَياناتٍ لِلدَّرسِ **الدرس** حَتَّى الآن، جَرِّبْ رؤيةَ دَرسٍ آخر."
+                    "en": "The lesson **lesson** has no teaching text yet, so it cannot be opened as a finished lesson.",
+                    "ar": "لا يوجد نص تعليمي للدرس **الدرس** بعد، لذلك لا يمكن فتحه كدرس جاهز."
                 }
+            },
+            "minutes": {
+                "en": "minutes",
+                "ar": "دقائق"
+            }
+        },
+        "practice": {
+            "title": {
+                "en": "Try a problem",
+                "ar": "جرّب مسألة"
+            },
+            "check": {
+                "en": "Check answer",
+                "ar": "تحقق من الإجابة"
+            },
+            "correct": {
+                "en": "Correct.",
+                "ar": "صحيح."
+            },
+            "incorrect": {
+                "en": "Not yet.",
+                "ar": "ليس بعد."
+            },
+            "answer": {
+                "en": "The correct answer is",
+                "ar": "الإجابة الصحيحة هي"
             }
         },
         "examination": {

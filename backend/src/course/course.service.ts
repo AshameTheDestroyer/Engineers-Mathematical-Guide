@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
-import { QueryBuilderService } from 'src/query-builder/query-builder.service';
+import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
+import { assertPublishable, courseProblems } from './publish-gate';
 
 @Injectable()
 export class CourseService extends BaseService<Course> {
@@ -22,15 +23,23 @@ export class CourseService extends BaseService<Course> {
   }
 
   async create(createDto: DeepPartial<Course>): Promise<Course> {
+    if (createDto.published) await assertPublishable(this.courseRepo, createDto.chapters as string[], true);
     return await super.create({
       prerequisites: [],
       postrequisites: [],
       chapters: [],
+      published: false,
       ...defined(createDto),
     });
   }
 
   async update(id: string, updateDto: DeepPartial<Course>): Promise<Course> {
+    if (updateDto.published || updateDto.chapters !== undefined) {
+      const course = await this.findOne(id);
+      if (updateDto.published ?? course.published) {
+        await assertPublishable(this.courseRepo, (updateDto.chapters as string[]) ?? course.chapters);
+      }
+    }
     if(updateDto.image !== undefined) {
       const course = await this.findOne(id);
       if(course.image && course.image !== updateDto.image) {
@@ -38,6 +47,28 @@ export class CourseService extends BaseService<Course> {
       }
     }
     return await super.update(id,updateDto);
+  }
+
+  async isOffered(course: Course, admin = false) {
+    if (admin) return true;
+    return course.published === true && (await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0;
+  }
+
+  /** Pages through complete published courses only, filtering before pagination. */
+  async findOffered(options: QueryOptions<Course>) {
+    const filter: any = { published: true };
+    if (options.ids?.length) filter._id = { $in: objectIds(options.ids) };
+    const published = await collectionOf(this.courseRepo, 'courses').find(filter).toArray();
+    const offered: string[] = [];
+    for (const course of published) {
+      if ((await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0) {
+        offered.push(course._id.toHexString());
+      }
+    }
+    if (offered.length === 0) {
+      return { data: [], total: 0, page: options.page || 1, limit: options.limit || 10, totalPages: 0 };
+    }
+    return await super.findAll({ ...options, ids: offered });
   }
 
   async remove(id: string): Promise<boolean> {

@@ -2,7 +2,7 @@ import { Question } from './entities/question.entity';
 
 export type ExamAnswer = number | number[] | null;
 
-export const PASSING_GRADE = 40;
+export const PASSING_GRADE = 70;
 
 /** The exam screen shows at most four options. */
 export function correctOptions(question: Pick<Question, 'options' | 'answer'>): number[] {
@@ -10,11 +10,11 @@ export function correctOptions(question: Pick<Question, 'options' | 'answer'>): 
   const correct = (question.answer ?? [])
     .map((answer) => options.indexOf(answer))
     .filter((index) => index >= 0);
-  return correct.length > 0 ? [...new Set(correct)] : [0];
+  return [...new Set(correct)];
 }
 
 export function toPublicQuestion(question: Question) {
-  const { answer, ...rest } = question;
+  const { answer, explanation, ...rest } = question;
   return { ...rest, multiple: correctOptions(question).length > 1 };
 }
 
@@ -28,6 +28,9 @@ export function sanitizeAnswer(value: unknown, multiple: boolean): ExamAnswer {
 }
 
 export function gradeExam(questions: Question[], answers: ExamAnswer[]) {
+  if (questions.length === 0) {
+    return { grade: 0, XP: 0, passed: false };
+  }
   let possible = 0;
   let gained = 0;
   questions.forEach((question, i) => {
@@ -40,7 +43,7 @@ export function gradeExam(questions: Question[], answers: ExamAnswer[]) {
     possible += points;
     gained += points * Math.max(0, (hits - misses) / (correct.length || 1));
   });
-  const grade = Number((possible > 0 ? (gained / possible) * 100 : 100).toFixed(2));
+  const grade = Number((possible > 0 ? (gained / possible) * 100 : 0).toFixed(2));
   return {
     grade,
     XP: Math.ceil(Number(gained.toFixed(2))),

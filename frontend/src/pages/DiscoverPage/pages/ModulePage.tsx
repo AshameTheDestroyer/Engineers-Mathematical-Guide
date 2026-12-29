@@ -4,6 +4,7 @@ import { Title } from "@/components/Title/Title";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { CogIcon } from "@/components/CogIcon/CogIcon";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
+import { LockedModule, useModuleLock } from "../components/LockedModule";
 import { LessonDropView } from "../components/LessonDropView";
 import { useGetModuleByID } from "@/services/Modules/useGetModuleByID";
 import { DoubleCogIcon } from "@/components/DoubleCogIcon/DoubleCogIcon";
@@ -23,6 +24,8 @@ export const ModulePage: FC = () => {
         usesSuspense: true,
     });
 
+    const unlockedBy = useModuleLock(courseID, moduleID);
+
     if (courseID == null || moduleID == null || module == null) {
         return (
             <SearchResultDisplay
@@ -35,6 +38,10 @@ export const ModulePage: FC = () => {
                 ).replace(/\*\*([^\*]+)\*\*/, `**"${courseID}"**`)}
             />
         );
+    }
+
+    if (unlockedBy != null) {
+        return <LockedModule courseID={courseID} unlockedBy={unlockedBy} />;
     }
 
     return (

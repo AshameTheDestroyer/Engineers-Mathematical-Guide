@@ -1,5 +1,6 @@
+import { IsPassword } from 'src/utils/password-policy';
 import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
-import { IsEmail, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { UserRole } from 'src/utils/types';
 import { CreateUserDTO } from './createUser.dto';
 import { UpdateProfileDto } from './update-profile.dto';
@@ -24,8 +25,7 @@ export class AdminUpdateUserDto extends OmitType(UpdateProfileDto, ['settings'] 
   email?: string;
 
   @IsOptional()
-  @IsString()
-  @MinLength(8)
+  @IsPassword()
   @ApiPropertyOptional()
   password?: string;
 

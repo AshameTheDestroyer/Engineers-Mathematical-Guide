@@ -138,7 +138,7 @@ export class UserService {
         email: createUserDTO.email,
         password: hashedPassword,
         salt,
-        phoneNumber: createUserDTO.phoneNumber,
+        phoneNumber: createUserDTO.phoneNumber ?? '',
         name: createUserDTO.name,
         surname: createUserDTO.surname ?? {},
         country: createUserDTO.country,

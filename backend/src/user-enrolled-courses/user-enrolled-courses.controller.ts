@@ -25,7 +25,7 @@ export class UserEnrolledCoursesController {
   async create(@Body() createUserEnrolledCourseDto: CreateUserEnrolledCourseDto, @Req() request: AuthRequest) : Promise<UserEnrolledCourse> {
     if (createUserEnrolledCourseDto.userId) assertOwner(request, createUserEnrolledCourseDto.userId);
     const course = await this.courseService.findOne(createUserEnrolledCourseDto.courseId);
-    if ((course.chapters ?? []).length === 0) {
+    if (!(await this.courseService.isOffered(course))) {
       throw new ForbiddenException('This course is locked');
     }
     const courseId = course.id.toHexString();
@@ -54,6 +54,12 @@ export class UserEnrolledCoursesController {
   @ApiOperation({ summary: 'Find My Current Exam' })
   findExam(@Req() request: AuthRequest) {
     return this.userEnrolledCoursesService.findExam(currentUserId(request));
+  }
+
+  @Get('exam/review/:chapterId')
+  @ApiOperation({ summary: 'Find My Latest Graded Attempt At An Exam' })
+  findReview(@Param('chapterId') chapterId: string, @Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.findReview(currentUserId(request), chapterId);
   }
 
   @Post('exam')

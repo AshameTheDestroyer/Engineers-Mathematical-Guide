@@ -1,4 +1,14 @@
 {
+    "option-true": {"en": "True", "ar": "نعم"},
+    "option-false": {"en": "False", "ar": "لا"},
+    "option-basic": {"en": "Basic", "ar": "أساسيّ"},
+    "option-intermediate": {"en": "Intermediate", "ar": "مُتَوسِّط"},
+    "option-advanced": {"en": "Advanced", "ar": "مُتَقدِّم"},
+    "option-male": {"en": "Male", "ar": "ذَكَر"},
+    "option-female": {"en": "Female", "ar": "أُنثى"},
+    "option-user": {"en": "User", "ar": "مستخدم"},
+    "option-admin": {"en": "Admin", "ar": "مشرف"},
+    "password-length": {"en": "Password must be 8 to 72 characters long.", "ar": "يجب أن تتكون كلمة المرور من 8 إلى 72 حرفًا."},
     "create": {
         "en": "Create",
         "ar": "إنشاء"
@@ -164,20 +174,8 @@
         "ar": "الأسئلة"
     },
     "quiz-duration": {
-        "en": "Exam duration (minutes, 0 for none)",
-        "ar": "مدة الامتحان (بالدقائق، 0 لعدم وجوده)"
-    },
-    "quiz-xp": {
-        "en": "Exam XP",
-        "ar": "نقاط خبرة الامتحان"
-    },
-    "type": {
-        "en": "Type",
-        "ar": "النوع"
-    },
-    "video": {
-        "en": "Video URL",
-        "ar": "رابط الفيديو"
+        "en": "Exam duration (minutes)",
+        "ar": "مدة الامتحان (بالدقائق)"
     },
     "duration": {
         "en": "Duration (seconds)",
@@ -211,12 +209,52 @@
         "en": "Enter 2 to 4 options and at least one valid correct option number.",
         "ar": "أدخل من 2 إلى 4 خيارات ورقم خيار صحيح واحد على الأقل."
     },
-    "invalid-video": {
-        "en": "Video lessons need a valid URL.",
-        "ar": "تحتاج دروس الفيديو إلى رابط صالح."
-    },
     "saved": {
         "en": "Saved.",
         "ar": "تم الحفظ."
+    },
+    "published": {
+        "en": "Published",
+        "ar": "منشور"
+    },
+    "preview": {
+        "en": "Student preview",
+        "ar": "معاينة الطالب"
+    },
+    "move-up": {
+        "en": "Move up",
+        "ar": "أعلى"
+    },
+    "move-down": {
+        "en": "Move down",
+        "ar": "أسفل"
+    },
+    "options-ar": {
+        "en": "Arabic options (one per line)",
+        "ar": "الخيارات بالعربية (خيار في كل سطر)"
+    },
+    "explanation": {
+        "en": "Answer explanation",
+        "ar": "شرح الإجابة"
+    },
+    "practice-question": {
+        "en": "Practice question",
+        "ar": "سؤال التدريب"
+    },
+    "practice-options": {
+        "en": "Practice options (one per line)",
+        "ar": "خيارات التدريب (خيار في كل سطر)"
+    },
+    "practice-options-ar": {
+        "en": "Arabic practice options (one per line)",
+        "ar": "خيارات التدريب بالعربية (خيار في كل سطر)"
+    },
+    "practice-answers": {
+        "en": "Correct practice option numbers (e.g. 1,3)",
+        "ar": "أرقام خيارات التدريب الصحيحة (مثل 1,3)"
+    },
+    "practice-explanation": {
+        "en": "Practice explanation",
+        "ar": "شرح التدريب"
     }
 }

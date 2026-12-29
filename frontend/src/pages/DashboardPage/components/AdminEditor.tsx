@@ -1,5 +1,7 @@
+import { useToast } from "@/components/ToastProvider/ToastProvider";
 import { queryClient } from "@/contexts";
 import { AppImage } from "@/services/AppImage";
+import { IsValidPassword } from "@/schemas/PasswordSchema";
 import { Modal } from "@/components/Modal/Modal";
 import { Input } from "@/components/Input/Input";
 import { Button } from "@/components/Button/Button";
@@ -27,6 +29,8 @@ import {
 } from "@/services/Admin";
 
 import locales from "@localization/admin.json";
+import { Markdown } from "@/components/Markdown/Markdown";
+import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 
 export type AdminLabel = keyof typeof locales;
 type Values = Record<string, any>;
@@ -170,6 +174,9 @@ export const BilingualField: FC<{
         </div>
     );
 };
+
+const ShowError = (element: HTMLElement | null) =>
+    element?.scrollIntoView({ block: "nearest" });
 
 const SplitTags = (text: string) => text.split(/[,،]/).map((tag) => tag.trim());
 
@@ -322,6 +329,7 @@ export const AdminForm: FC<{
     onDone: () => void;
 }> = ({ config, id, onDone }) => {
     const T = useAdminLocale();
+    const { Alert } = useToast();
     const mode = id == null ? "create" : "edit";
     const fields = config.fields.filter(
         (field) => field.only == null || field.only == mode
@@ -374,9 +382,21 @@ export const AdminForm: FC<{
                     ])
                 ),
             };
+            if (
+                fields.some(
+                    (field) =>
+                        field.kind == "text" &&
+                        field.type == "password" &&
+                        (field.required || data[field.name] != "") &&
+                        !IsValidPassword(data[field.name])
+                )
+            ) {
+                throw new Error(T("password-length"));
+            }
             await (config.save?.(id, data) ??
                 AdminSave(config.resource, id, data));
             await queryClient.invalidateQueries();
+            Alert(T("saved"), { type: "success" });
             onDone();
         } catch (e) {
             setError(ErrorMessage(e));
@@ -386,7 +406,11 @@ export const AdminForm: FC<{
     }
 
     const errorText = error && (
-        <p role="alert" className="text-vibrant-red-normal font-bold">
+        <p
+            ref={ShowError}
+            role="alert"
+            className="text-vibrant-red-normal border-vibrant-red-normal whitespace-pre-line rounded-xl border-2 p-3 font-bold"
+        >
             {error}
         </p>
     );
@@ -439,7 +463,9 @@ export const AdminForm: FC<{
                                 >
                                     {field.options.map((option) => (
                                         <option key={option} value={option}>
-                                            {option.toTitleCase()}
+                                            {`option-${option}` in locales
+                                                ? T(`option-${option}` as AdminLabel)
+                                                : option.toTitleCase()}
                                         </option>
                                     ))}
                                 </select>
@@ -498,6 +524,7 @@ export const AdminForm: FC<{
                                     id={`input-${field.name}`}
                                     className={controlClassName}
                                     rows={4}
+                                    dir={field.name.endsWith("Ar") ? "rtl" : "ltr"}
                                     required={field.required}
                                     value={value}
                                     onChange={(e) => Change(e.target.value)}
@@ -539,6 +566,29 @@ export const AdminForm: FC<{
                         );
                 }
             })}
+            {config.resource == "lessons" && values.content != null && (
+                <div className="grid gap-3 md:grid-cols-2">
+                    {(["en", "ar"] as const).map((language) => (
+                        <div
+                            key={language}
+                            className="border-tertiary-light-active flex flex-col gap-3 rounded-xl border-2 p-3"
+                        >
+                            <p className="font-bold">
+                                {T("preview")} ({T(language == "en" ? "english" : "arabic")})
+                            </p>
+                            {ParseLessonMarkdown(
+                                values.content[language] ?? ""
+                            ).map((block, i) => (
+                                <Markdown
+                                    key={i}
+                                    {...block}
+                                    direction={language == "ar" ? "rtl" : "ltr"}
+                                />
+                            ))}
+                        </div>
+                    ))}
+                </div>
+            )}
             {errorText}
             <div className="flex justify-end gap-3">
                 <Button type="button" onClick={onDone}>
@@ -566,7 +616,11 @@ export const DeleteConfirmation: FC<{
             {name && <p className="font-bold">{name}</p>}
             <p>{T("confirm-delete")}</p>
             {error && (
-                <p role="alert" className="text-vibrant-red-normal font-bold">
+                <p
+                    ref={ShowError}
+                    role="alert"
+                    className="text-vibrant-red-normal border-vibrant-red-normal whitespace-pre-line rounded-xl border-2 p-3 font-bold"
+                >
                     {error}
                 </p>
             )}

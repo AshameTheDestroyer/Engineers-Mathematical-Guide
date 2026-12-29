@@ -1,15 +1,27 @@
-import { RichText } from "../RichText/RichText";
 import { twJoin, twMerge } from "tailwind-merge";
 import { FC, JSX, PropsWithChildren } from "react";
 import { Separator } from "../Separator/Separator";
+import { Typography } from "../Typography/Typography";
 import { MarkdownDTO } from "@/schemas/MarkdownSchema";
 import { MathExpression } from "../MathExpression/MathExpression";
+import { RenderFormulaText } from "../MathExpression/FormulaText";
 import { useLocalization } from "../LocalizationProvider/LocalizationProvider";
 
-export type MarkdownProps = MarkdownDTO;
+export type MarkdownProps = MarkdownDTO & {
+    /** Direction of the text itself, when it differs from the interface. */
+    direction?: "ltr" | "rtl";
+};
 
-export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
-    const { direction } = useLocalization();
+const BUILT_IN = new Set(["ul", "li", "a", "p", "q", "h1", "h2", "h3", "h4", "h5", "h6", "th", "td", "mathjax", "table", "hr"]);
+
+export const Markdown: FC<MarkdownProps> = ({
+    props,
+    element,
+    children,
+    direction: textDirection,
+}) => {
+    const { language } = useLocalization();
+    const direction = textDirection ?? (language == "ar" ? "rtl" : "ltr");
 
     const Element = (() => {
         switch (element) {
@@ -17,10 +29,10 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
                 return ({ className, ...props }) => (
                     <ul
                         className={twMerge(
-                            "list-disc",
-                            direction == "ltr" ? "pl-8" : "pr-8",
+                            "list-disc ps-8",
                             className as string
                         )}
+                        dir={direction}
                         {...props}
                     />
                 );
@@ -41,7 +53,7 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
             case "th":
             case "td":
                 return ({ className, children, ...props }) => (
-                    <RichText
+                    <Typography
                         className={twMerge(
                             (
                                 {
@@ -63,30 +75,19 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
                             className as string
                         )}
                         variant={element}
-                        ExtractedTextRenders={(text) =>
-                            text.startsWith("$") && text.endsWith("$") ? (
-                                <MathExpression
-                                    className="inline-block"
-                                    inline
-                                    variant="span"
-                                >
-                                    {text.slice(1, -1)}
-                                </MathExpression>
-                            ) : (
-                                <span className="text-primary-normal font-bold">
-                                    {text}
-                                </span>
-                            )
-                        }
+                        dir={direction}
                         {...props}
                     >
-                        {children as string}
-                    </RichText>
+                        {typeof children == "string"
+                            ? RenderFormulaText(children)
+                            : children}
+                    </Typography>
                 );
             case "mathjax":
                 return ({ className, children, ...props }) => (
                     <MathExpression
                         variant="p"
+                        dir="ltr"
                         className={twMerge("text-center", className as string)}
                         {...props}
                     >
@@ -123,13 +124,16 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
         }
     })() as (props: PropsWithChildren<MarkdownDTO["props"]>) => JSX.Element;
 
-    return (
-        <Element {...(props as any)}>
-            {children == null
+    const content =
+            children == null
                 ? undefined
                 : typeof children == "string"
                   ? children
-                  : children.map((child, i) => <Markdown key={i} {...child} />)}
-        </Element>
-    );
+                  : children.map((child, i) => <Markdown key={i} {...child} direction={direction} />);
+
+    if (!BUILT_IN.has(element)) {
+        return <Element {...(props as any)}>{content}</Element>;
+    }
+    // Calling the builder keeps formulas mounted across renders.
+    return Element({ ...(props as any), children: content });
 };

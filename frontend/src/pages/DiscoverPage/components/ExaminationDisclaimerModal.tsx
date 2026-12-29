@@ -42,6 +42,7 @@ export const ExaminationDisclaimerModal: FC<
                 isOnline &&
                 myUser != null &&
                 examinationInformation != null &&
+                !examinationInformation.finalized &&
                 [
                     courseID == null,
                     moduleID == null,
