@@ -1,5 +1,6 @@
 /** Published Linear Algebra course: English and Arabic teaching text, practice, and checked exams. */
 const morePractice = require('./more-practice');
+const examBanks = require('./exam-bank');
 
 const L = (en, ar) => ({ en, ar });
 
@@ -1129,6 +1130,16 @@ $$
     ],
   },
 ];
+
+for (const module of modules) {
+  const bank = examBanks[module.key];
+  if (!bank) continue;
+  module.quizLength = bank.quizLength;
+  module.questions = [
+    ...module.questions.map((question, i) => ({ ...question, lesson: bank.links[i] })),
+    ...bank.extra,
+  ];
+}
 
 module.exports = {
   id: 'linear-algebra',
