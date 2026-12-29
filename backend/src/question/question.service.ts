@@ -7,6 +7,7 @@ import { collectionOf, defined } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import { Question } from './entities/question.entity';
 import { kindOf, storedKey } from 'src/answers/answer-key';
+import { assertContentFree, assertNoEdits } from 'src/module-edits/direct-edits';
 import { withoutKey } from './exam-grading';
 import { keepEarlierOrder } from './keep-earlier-order';
 import { assertAddition, assertChapterChange, drafts, isAdmin } from 'src/course/publish-gate';
@@ -51,6 +52,7 @@ export class QuestionService extends BaseService<Question> {
   async create(createDto: DeepPartial<Question>): Promise<Question> {
     createDto = withKey(createDto);
     const chapterId = toObjectId(createDto.chapterId as string);
+    await assertNoEdits(this.questionRepo, [chapterId.toHexString()]);
     await this.checkLink(createDto, { _id: chapterId });
     await assertAddition(this.questionRepo, chapterId.toHexString(), 'quizQuestions', createDto);
     const question = await super.create(createDto);
@@ -63,6 +65,7 @@ export class QuestionService extends BaseService<Question> {
 
   async update(id: string, updateDto: DeepPartial<Question>): Promise<Question> {
     const question = await this.findOne(id);
+    await assertContentFree(this.questionRepo, 'quizQuestions', question.id.toHexString());
     const { chapterId, ...changes } = updateDto as any;
     if (chapterId !== undefined && chapterId !== question.chapterId) {
       throw new BadRequestException('A question cannot move to another module');
@@ -99,6 +102,7 @@ export class QuestionService extends BaseService<Question> {
 
   async remove(id: string): Promise<boolean> {
     const question = await this.findOne(id);
+    await assertContentFree(this.questionRepo, 'quizQuestions', question.id.toHexString());
     await assertChapterChange(this.questionRepo, 'quizQuestions', question.id.toHexString(), null);
     await collectionOf(this.questionRepo, 'chapters').updateMany({}, { $pull: { quizQuestions: question.id.toHexString() } } as any);
     return await super.remove(id);

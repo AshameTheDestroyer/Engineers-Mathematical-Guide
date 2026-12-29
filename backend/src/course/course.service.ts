@@ -7,6 +7,7 @@ import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
+import { assertNoEdits } from 'src/module-edits/direct-edits';
 import { changeModules } from 'src/user-enrolled-courses/progress-fit';
 import { drafts, TEXT_FIELDS, assertPublishable, courseProblems, courseTextProblems } from './publish-gate';
 
@@ -41,6 +42,10 @@ export class CourseService extends BaseService<Course> {
     delete updateDto.showcase;
     if (updateDto.showcaseNotice !== undefined && (await this.findOne(id)).showcase !== true) {
       delete updateDto.showcaseNotice;
+    }
+    if (Array.isArray(updateDto.chapters)) {
+      const kept = updateDto.chapters as string[];
+      await assertNoEdits(this.courseRepo, ((await this.findOne(id)).chapters ?? []).filter((c) => !kept.includes(c)));
     }
     let publishing: string[] = [];
     const checked = ['chapters', ...TEXT_FIELDS].some((field) => (updateDto as any)[field] !== undefined);
@@ -140,6 +145,7 @@ export class CourseService extends BaseService<Course> {
       'users-enrolled-courses',
       'exam-attempts',
       'question-stats',
+      'module-edits',
       'users-bookmarked-courses',
       'users-passed-courses',
     ]) {

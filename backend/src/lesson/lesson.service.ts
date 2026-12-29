@@ -13,6 +13,7 @@ import {
 import { Entry, expectedOf, isRight, readEntry } from 'src/answers/answer-key';
 import { Draw, draw, expectedFor, fill, fits, generatedFaults, isGenerated } from 'src/answers/generated';
 import { countAnswer } from 'src/statistics/counts';
+import { assertContentFree, assertNoEdits } from 'src/module-edits/direct-edits';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson, liveModules, settle } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
@@ -33,6 +34,7 @@ export class LessonService extends BaseService<Lesson> {
     if (chapter) {
       const current = await collectionOf(this.lessonRepo, 'chapters').findOne({ _id: chapter });
       createDto.sortNumber = (current?.lessons ?? []).length + 1;
+      await assertNoEdits(this.lessonRepo, [chapter.toHexString()]);
       await assertAddition(this.lessonRepo, chapter.toHexString(), 'lessons', createDto);
     }
     const lesson = await super.create(createDto);
@@ -52,12 +54,14 @@ export class LessonService extends BaseService<Lesson> {
   async update(id: string, updateDto: DeepPartial<Lesson>): Promise<Lesson> {
     const lesson = await this.findOne(id);
     if (updateDto.practice !== undefined) updateDto.practice = withProblemIds(updateDto.practice as any, practiceProblems(lesson));
+    await assertContentFree(this.lessonRepo, 'lessons', lesson.id.toHexString());
     await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), updateDto);
     return toAdminLesson(await super.update(id, updateDto)) as Lesson;
   }
 
   async remove(id: string): Promise<boolean> {
     const lesson = await this.findOne(id);
+    await assertContentFree(this.lessonRepo, 'lessons', lesson.id.toHexString());
     await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), null);
     const key = lesson.id.toHexString();
     const chapters = await collectionOf(this.lessonRepo, 'chapters').find({ lessons: key }).toArray();

@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { setUpSwagger } from './utils/swagger';
 import { ValidationPipe } from '@nestjs/common';
+import { BarrierInterceptor } from './utils/barrier';
 import { LANGUAGE_HEADER, LocalizeInterceptor } from './utils/localize';
 
 async function bootstrap() {
@@ -21,7 +22,7 @@ async function bootstrap() {
   });
   setUpSwagger(app);
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-  app.useGlobalInterceptors(new LocalizeInterceptor());
+  app.useGlobalInterceptors(new LocalizeInterceptor(), new BarrierInterceptor());
   await app.listen(Number(process.env.PORT || 5000));
 }
 void bootstrap();

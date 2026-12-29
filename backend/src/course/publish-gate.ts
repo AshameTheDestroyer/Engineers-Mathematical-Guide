@@ -17,7 +17,10 @@ type Text = { en?: string; ar?: string } | string | null | undefined;
 type Kind = 'chapters' | 'lessons' | 'questions';
 
 /** A change that has not been written yet. A null value removes the document. */
-export type Change = Partial<Record<Kind, Record<string, object | null>>>;
+export type Change = Partial<Record<Kind, Record<string, object | null>>> & {
+  /** Overrides may add documents under their own ids. */
+  adding?: boolean;
+};
 
 const NEW_ID = '000000000000000000000000';
 
@@ -92,7 +95,7 @@ async function load<T>(repo: Repo, kind: Kind, ids: string[], change: Change): P
   const byId = new Map<string, T>(docs.map(({ _id, ...doc }) => [(_id as ObjectId).toHexString(), doc as T]));
   for (const [id, override] of Object.entries(overrides)) {
     if (override === null) byId.delete(id);
-    else if (byId.has(id) || id === NEW_ID) byId.set(id, { ...byId.get(id), ...plain(override) } as T);
+    else if (byId.has(id) || id === NEW_ID || change.adding) byId.set(id, { ...byId.get(id), ...plain(override) } as T);
   }
   return byId;
 }

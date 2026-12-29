@@ -24,6 +24,7 @@ function apply(doc: any, update: any) {
     const last = keys.pop()!;
     keys.reduce((target, key) => (target[key] ??= {}), doc)[last] = value;
   }
+  for (const path of Object.keys(update.$unset ?? {})) delete doc[path];
   for (const [path, value] of Object.entries<any>(update.$inc ?? {})) doc[path] = (doc[path] ?? 0) + value;
   for (const [path, value] of Object.entries<any>(update.$pull ?? {})) {
     if (doc[path]) doc[path] = doc[path].filter((v: any) => !same(v, value));
@@ -39,7 +40,7 @@ export class MemoryDb {
   data: Record<string, any[]> = {};
 
   add(name: string, doc: any) {
-    const _id = new ObjectId();
+    const _id = (doc._id ?? new ObjectId());
     const stored = Object.defineProperty({ _id, ...doc }, 'id', { value: _id, enumerable: true });
     (this.data[name] ??= []).push(stored);
     return stored;
@@ -62,6 +63,14 @@ export class MemoryDb {
       findOneBy: one,
       count: async (filter: any) => all(filter).length,
       updateOne: async (filter: any, changes: any) => update(all(filter).slice(0, 1), changes),
+      replaceOne: async (filter: any, doc: any) => {
+        const [old] = all(filter);
+        if (!old) return { matchedCount: 0, modifiedCount: 0 };
+        for (const key of Object.keys(old)) if (key !== '_id' && key !== 'id') delete old[key];
+        const { _id, id, ...rest } = doc;
+        Object.assign(old, rest);
+        return { matchedCount: 1, modifiedCount: 1 };
+      },
       updateMany: async (filter: any, changes: any) => update(all(filter), changes),
       deleteOne: async (filter: any) => {
         const [doc] = all(filter);

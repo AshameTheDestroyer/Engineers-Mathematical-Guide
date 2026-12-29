@@ -20,6 +20,7 @@ import { CoursesTagsModule } from './courses-tags/courses-tags.module';
 import { ChapterModule } from './chapter/chapter.module';
 import { MathEquationModule } from './math-equation/math-equation.module';
 import { StatisticsModule } from './statistics/statistics.module';
+import { ModuleEditsModule } from './module-edits/module-edits.module';
 import { PagesModule } from './pages/pages.module';
 import { ImagesModule } from './images/images.module';
 import { AssistantModule } from './assistant/assistant.module';
@@ -51,6 +52,7 @@ import { LearningTrackModule } from './learning-track/learning-track.module';
     ImagesModule,
     PagesModule,
     StatisticsModule,
+    ModuleEditsModule,
   ],
 })
 export class AppModule implements OnModuleInit, OnApplicationBootstrap{

@@ -7,8 +7,8 @@ import { Question } from './entities/question.entity';
  * Attempts stored without a copy read their questions from the bank. Before the bank's
  * order changes, they get a copy of the questions in the order they were asked.
  */
-export async function keepEarlierOrder(repo: MongoRepository<ObjectLiteral>, chapterId: string, bank: string[] | undefined = [], next: string[]) {
-  if (bank.every((id, i) => next[i] === id)) return;
+export async function keepEarlierOrder(repo: MongoRepository<ObjectLiteral>, chapterId: string, bank: string[] | undefined = [], next: string[], always = false) {
+  if (!always && bank.every((id, i) => next[i] === id)) return;
   const enrollments = collectionOf(repo, 'users-enrolled-courses');
   const review = `examReviews.${chapterId}`;
   const [running, reviewed] = await Promise.all([
