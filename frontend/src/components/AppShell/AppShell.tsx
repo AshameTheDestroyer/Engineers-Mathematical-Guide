@@ -112,7 +112,16 @@ function Trail() {
     const { language } = useLocalization();
     const { isScreenSize } = useScreenSize();
     const parts = location.pathname.split("/").filter(Boolean);
-    const label = (part: string) => GetKnownTitle(part) ?? part.replaceAll("-", " ");
+    const names: Record<string, string> = {
+        courses: T("courses"),
+        users: T("users"),
+        "learning-tracks": T("tracks"),
+        "math-equations": T("formulas"),
+        pages: T("pages"),
+        profile: T("profile"),
+        modules: T("courses"),
+    };
+    const label = (part: string) => GetKnownTitle(part) ?? names[part] ?? part.replaceAll("-", " ");
     if (isScreenSize["max-lg"] || parts.length <= 1) {
         return (
             <button type="button" className="font-bold underline" onClick={() => navigate(-1)}>
