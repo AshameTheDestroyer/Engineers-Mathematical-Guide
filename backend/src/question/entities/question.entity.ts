@@ -62,6 +62,10 @@ export class Question {
   @Column()
   rejected?: string[]
 
+  /** Keeps the authored order when the module shuffles choices. */
+  @Column()
+  keepOrder?: boolean
+
   /** The lesson of the same module that teaches this question. */
   @Column({ nullable: true })
   @ApiProperty({ required: false, nullable: true, type: String })

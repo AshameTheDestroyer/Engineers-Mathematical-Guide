@@ -24,6 +24,7 @@ export function correctOptions(question: Pick<Question, 'options' | 'answer'>): 
 
 export function toPublicQuestion<T extends Pick<Question, 'options' | 'answer' | 'explanation'> & AnswerKey>(question: T) {
   const { answer, explanation, ...rest } = withoutKey(question);
+  delete (rest as any).keepOrder;
   if (hasEntry(question)) return { ...rest, ...shapeOf(question), options: [], optionsAr: [], multiple: false };
   return { ...rest, multiple: correctOptions(question).length > 1 };
 }

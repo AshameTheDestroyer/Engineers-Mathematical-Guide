@@ -17,7 +17,7 @@ import { Question } from 'src/question/entities/question.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 import { correctOptions, gradeExam, sanitizeFor, shareFor } from 'src/question/exam-grading';
 import { EntryKind, expectedOf, hasEntry } from 'src/answers/answer-key';
-import { copyQuestion, ExamQuestion, publicCopy } from 'src/question/exam-copy';
+import { copyQuestion, ExamQuestion, publicCopy, shuffleChoices } from 'src/question/exam-copy';
 import { drawQuestions, ExamHistory, noHistory, recordAttempt } from 'src/question/exam-draw';
 import { hasSolvedAll, lessonHasTeachingContent } from 'src/lesson/lesson-public';
 import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
@@ -252,7 +252,9 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (current?.id !== dto.chapterId || !current.hasExam || (enrollment.lessonNum ?? 1) !== current.count) {
       throw new ForbiddenException('Finish the chapter lessons before taking this exam');
     }
-    const bank = (await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? [])).map(copyQuestion);
+    const bank = (await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? [])).map((question) =>
+      current.chapter.shuffleChoices === true ? shuffleChoices(question, copyQuestion(question)) : copyQuestion(question),
+    );
     const questions = drawQuestions(
       bank,
       current.chapter.lessons ?? [],

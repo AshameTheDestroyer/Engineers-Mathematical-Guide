@@ -25,6 +25,10 @@ export class Chapter {
   quizLength?: number | null
 
   @Column()
+  @ApiProperty({ required: false })
+  shuffleChoices?: boolean
+
+  @Column()
   @ApiProperty()
   quizXP: number
   
