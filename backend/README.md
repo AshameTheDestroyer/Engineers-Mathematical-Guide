@@ -15,6 +15,8 @@ Set `JWT_SECRET` in `.env` and make sure MongoDB and MinIO are running. See the 
 npm run seed
 ```
 
+Run it again after upgrading to load newly seeded content. It replaces all course content and keeps accounts and their progress; see the root README.
+
 ## Compile and run the project
 
 ```bash
