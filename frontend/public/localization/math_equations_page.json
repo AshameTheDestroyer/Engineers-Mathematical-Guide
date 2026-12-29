@@ -1,13 +1,13 @@
 {
     "title": {
         "en": "Math Equations",
-        "ar": "المعادلات الرياضية"
+        "ar": "المُعادَلاتُ الرِّياضيّة"
     },
     "inputs": {
         "search": {
             "label": {
                 "en": "Search",
-                "ar": "ابحث"
+                "ar": "ابحَثْ"
             }
         }
     },
@@ -15,29 +15,29 @@
         "error": {
             "title": {
                 "en": "Error!",
-                "ar": "حدث خطأ!"
+                "ar": "حَدثَ خَطأ!"
             },
             "paragraph": {
                 "en": "An error occurred while fetching math equations, try refetching.",
-                "ar": "حدث خطأ ما أثناء جلب المعادلات الرياضية، يرجى المحاولة من جديد."
+                "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المُعادَلاتِ الرِّياضيّة، يُرجى المُحاولةُ مِنْ جَديد."
             },
             "button": {
                 "en": "Refetch Math Equations",
-                "ar": "إعادة جلب المعادلات الرياضية"
+                "ar": "إعادةُ جَلبِ المُعادَلاتِ الرِّياضيّة"
             }
         },
         "empty": {
             "title": {
                 "en": "No Math Equations Found",
-                "ar": "لم يتم إيجاد أي معادلة رياضية"
+                "ar": "لَمْ يَتِمَّ إيجادُ أيِّ مُعادَلةٍ رِياضيّة"
             },
             "paragraph": {
                 "en": "The term **term** was not found, try searching for another thing.",
-                "ar": "لم يتم إيجاد أي معادلة رياضية تتعلق بالاستعلام **الاستعلام** المدخل، يرجى البحث عن شيء آخر."
+                "ar": "لَمْ يَتِمَّ إيجادُ أيِّ مُعادَلةٍ رِياضيّةٍ تَتعلَّقُ بِالاستِعلامِ **الاستعلام** المُدخَلِ، يُرجى البَحثُ عَنْ شَيءٍ آخَر."
             },
             "button": {
                 "en": "Clear Search",
-                "ar": "مسح الاستعلام"
+                "ar": "مَسحُ الاستِعلام"
             }
         }
     },
@@ -45,54 +45,54 @@
         "level-tag": {
             "basic": {
                 "en": "Basic",
-                "ar": "أساسي"
+                "ar": "أساسيّ"
             },
             "intermediate": {
                 "en": "Intermediate",
-                "ar": "متوسط"
+                "ar": "مُتَوسِّط"
             },
             "advanced": {
                 "en": "Advanced",
-                "ar": "متقدم"
+                "ar": "مُتَقدِّم"
             }
         }
     },
     "profile": {
         "description": {
             "en": "Description",
-            "ar": "الوصف"
+            "ar": "الوَصف"
         },
         "discovered-by": {
             "en": "Discovered By",
-            "ar": "اكتشفت من قبل"
+            "ar": "اكتُشِفَتْ مِنْ قِبَل"
         },
         "related-courses": {
             "title": {
                 "en": "Related Courses",
-                "ar": "مقررات ذو علاقة"
+                "ar": "مُقرَّراتٌ ذو عَلاقة"
             },
             "error": {
                 "title": {
                     "en": "Error!",
-                    "ar": "حدث خطأ!"
+                    "ar": "حَدثَ خَطأ!"
                 },
                 "paragraph": {
                     "en": "An error occurred while fetching courses, try refetching.",
-                    "ar": "حدث خطأ ما أثناء جلب المقررات، يرجى المحاولة من جديد."
+                    "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المُقرَّراتِ، يُرجى المُحاولةُ مِنْ جَديد."
                 },
                 "button": {
                     "en": "Refetch Courses",
-                    "ar": "إعادة جلب المقررات"
+                    "ar": "إعادةُ جَلبِ المُقرَّرات"
                 }
             },
             "empty": {
                 "title": {
                     "en": "There Are None",
-                    "ar": "لا يوجد"
+                    "ar": "لا يُوجَد"
                 },
                 "paragraph": {
                     "en": "The math equation **equation** has no related courses from what we offer.",
-                    "ar": "لا يوجد أي مقرر ذي علاقة بالمعادلة الرياضية **المعادلة** مما نقدم من مقررات."
+                    "ar": "لا يُوجَدُ أي مُقرَّرٍ ذي عَلاقةٍ بِالمُعادَلةِ الرِّياضيّةِ **المعادلة** مِمّا نُقَدِّم مِنْ مُقرَّرات."
                 }
             }
         }

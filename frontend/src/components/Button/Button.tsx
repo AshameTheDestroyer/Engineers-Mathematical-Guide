@@ -32,37 +32,37 @@ export const Button: FC<ButtonProps> = ({
 
     const variantClassNames: VariantClassNames = {
         default: {
-            idle: "[&>[data-content]]:bg-background-light [&>*]:border-foreground-darker [&>[data-thickness]]:bg-background-dark text-foreground-darker",
-            hover: "[&:where(&:hover,&:focus-within)]:[&>[data-content]]:bg-background-light-hover [&:where(&:hover,&:focus-within)]:text-foreground-darker",
-            active: "active:[&>[data-content]]:bg-background-light-active active:text-foreground-darker",
+            idle: "[&>[data-content]]:bg-tertiary-light [&>*]:border-tertiary-light-active [&>[data-thickness]]:bg-tertiary-light-active text-tertiary-normal",
+            hover: "[&:where(&:hover,&:focus-within)]:[&>[data-content]]:bg-tertiary-light-hover [&:where(&:hover,&:focus-within)]:text-tertiary-normal-hover [&:where(&:hover,&:focus-within)]:[&>[data-thickness]]:bg-tertiary-light-active [&:where(&:hover,&:focus-within)]:[&>*]:border-tertiary-light-active",
+            active: "active:[&>[data-content]]:bg-tertiary-light-active active:text-tertiary-normal-active active:[&>[data-thickness]]:bg-tertiary-normal-active active:[&>*]:border-tertiary-normal-hover",
         },
         primary: {
-            idle: "[&>[data-content]]:bg-primary-dark [&>*]:border-primary-darker text-white font-bold [&>[data-thickness]]:bg-primary-darker",
-            hover: "[&:where(&:hover,&:focus-within)]:[&>[data-content]]:bg-primary-dark-hover [&:where(&:hover,&:focus-within)]:text-white [&:where(&:hover,&:focus-within)]:[&>[data-thickness]]:bg-primary-darker [&:where(&:hover,&:focus-within)]:[&>*]:border-primary-darker",
-            active: "active:[&>[data-content]]:bg-primary-dark-active active:text-white active:[&>[data-thickness]]:bg-primary-darker active:[&>*]:border-primary-darker",
+            idle: "[&>[data-content]]:bg-primary-normal [&>*]:border-primary-dark text-primary-light font-bold [&>[data-thickness]]:bg-primary-dark",
+            hover: "[&:where(&:hover,&:focus-within)]:[&>[data-content]]:bg-primary-normal-hover [&:where(&:hover,&:focus-within)]:text-primary-light-hover [&:where(&:hover,&:focus-within)]:[&>[data-thickness]]:bg-primary-dark-hover [&:where(&:hover,&:focus-within)]:[&>*]:border-primary-dark-hover",
+            active: "active:[&>[data-content]]:bg-primary-normal-active active:text-primary-light-active active:[&>[data-thickness]]:bg-primary-dark-active active:[&>*]:border-primary-dark-active",
         },
         secondary: {
-            idle: "[&>[data-content]]:bg-secondary-normal [&>*]:border-secondary-dark text-[#151b23] font-bold [&>[data-thickness]]:bg-secondary-dark",
-            hover: "[&:where(&:hover,&:focus-within)]:[&>[data-content]]:bg-secondary-normal-hover [&:where(&:hover,&:focus-within)]:text-[#151b23] [&:where(&:hover,&:focus-within)]:[&>[data-thickness]]:bg-secondary-dark-hover [&:where(&:hover,&:focus-within)]:[&>*]:border-secondary-dark-hover",
-            active: "active:[&>[data-content]]:bg-secondary-normal-active active:text-[#151b23] active:[&>[data-thickness]]:bg-secondary-dark-active active:[&>*]:border-secondary-dark-active",
+            idle: "[&>[data-content]]:bg-secondary-normal [&>*]:border-secondary-dark text-secondary-light font-bold [&>[data-thickness]]:bg-secondary-dark",
+            hover: "[&:where(&:hover,&:focus-within)]:[&>[data-content]]:bg-secondary-normal-hover [&:where(&:hover,&:focus-within)]:text-secondary-light-hover [&:where(&:hover,&:focus-within)]:[&>[data-thickness]]:bg-secondary-dark-hover [&:where(&:hover,&:focus-within)]:[&>*]:border-secondary-dark-hover",
+            active: "active:[&>[data-content]]:bg-secondary-normal-active active:text-secondary-light-active active:[&>[data-thickness]]:bg-secondary-dark-active active:[&>*]:border-secondary-dark-active",
         },
         information: {
-            idle: "[&>[data-content]]:bg-vibrant-blue-dark [&>*]:border-vibrant-blue-dark  text-white [&>[data-thickness]]:bg-vibrant-blue-dark",
+            idle: "[&>[data-content]]:bg-vibrant-blue-normal [&>*]:border-vibrant-blue-dark  text-white [&>[data-thickness]]:bg-vibrant-blue-dark",
             hover: "[&:where(&:hover,&:focus-within)]:saturate-150",
             active: "active:contrast-150",
         },
         warning: {
-            idle: "[&>[data-content]]:bg-vibrant-yellow-normal [&>*]:border-vibrant-yellow-dark  text-[#151b23] [&>[data-thickness]]:bg-vibrant-yellow-dark",
+            idle: "[&>[data-content]]:bg-vibrant-yellow-normal [&>*]:border-vibrant-yellow-dark  text-white [&>[data-thickness]]:bg-vibrant-yellow-dark",
             hover: "[&:where(&:hover,&:focus-within)]:saturate-175 [&:where(&:hover,&:focus-within)]:contrast-75",
             active: "active:contrast-125",
         },
         success: {
-            idle: "[&>[data-content]]:bg-[#3d6b14] [&>*]:border-vibrant-green-dark  text-white [&>[data-thickness]]:bg-vibrant-green-dark",
+            idle: "[&>[data-content]]:bg-vibrant-green-normal [&>*]:border-vibrant-green-dark  text-white [&>[data-thickness]]:bg-vibrant-green-dark",
             hover: "[&:where(&:hover,&:focus-within)]:saturate-150",
             active: "active:contrast-150",
         },
         error: {
-            idle: "[&>[data-content]]:bg-vibrant-red-dark [&>*]:border-vibrant-red-dark  text-white [&>[data-thickness]]:bg-vibrant-red-dark",
+            idle: "[&>[data-content]]:bg-vibrant-red-normal [&>*]:border-vibrant-red-dark  text-white [&>[data-thickness]]:bg-vibrant-red-dark",
             hover: "[&:where(&:hover,&:focus-within)]:saturate-150",
             active: "active:contrast-150",
         },

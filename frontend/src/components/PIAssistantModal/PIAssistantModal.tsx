@@ -224,9 +224,6 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
                     </Flexbox>
                 ))}
             </Flexbox>
-            {myUser == null ? (
-                <p className="font-bold">{StudyText("assistant-signin")}</p>
-            ) : (
             <Flexbox className="grow" gap="4">
                 <Input
                     className="grow"
@@ -248,7 +245,6 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
                     </Locale>
                 </Button>
             </Flexbox>
-            )}
         </Modal>
     );
 };

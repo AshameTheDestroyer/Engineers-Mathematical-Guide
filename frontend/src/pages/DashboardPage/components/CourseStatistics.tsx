@@ -165,7 +165,7 @@ export const CourseStatistics: FC<{ courseID: string }> = ({ courseID }) => {
                                                             {`${Show(student.name)} ${Show(student.surname)}`.trim()} (<bdi>{student.username}</bdi>)
                                                             {" · "}{T("stats-attempts")}: {student.used}
                                                         </span>
-                                                        <Button thickness="thin" variant="secondary" disabled={busy} onClick={() => { if (window.confirm(T("reset-confirm"))) Reset(module.id, student.userId); }}>
+                                                        <Button thickness="thin" variant="secondary" disabled={busy} onClick={() => Reset(module.id, student.userId)}>
                                                             {T("reset-attempts")}
                                                         </Button>
                                                     </li>

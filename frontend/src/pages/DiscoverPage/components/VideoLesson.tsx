@@ -5,6 +5,7 @@ import { Button } from "@/components/Button/Button";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
 import { Typography } from "@/components/Typography/Typography";
+import { useStudyText } from "@/hooks/useStudyText";
 import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
@@ -19,15 +20,18 @@ export type VideoLessonProps = {
     lesson: LessonDTO & { type: LessonTypeEnum.video };
     enrollment: "passed" | "enrolled" | "unenrolled";
     onComplete?: () => void;
+    goesToExam?: boolean;
 };
 
 export const VideoLesson: FC<VideoLessonProps> = ({
     lesson,
     enrollment,
     onComplete,
+    goesToExam,
 }) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
+    const T = useStudyText();
 
     return (
         <Flexbox className="grow" gap="8" direction="column">
@@ -104,15 +108,13 @@ export const VideoLesson: FC<VideoLessonProps> = ({
                                 : check_icon,
                     }}
                 >
-                    <Locale>
-                        {
-                            locales.lessons.buttons[
-                                enrollment == "passed"
-                                    ? "completed"
-                                    : "mark-completeness"
-                            ]
-                        }
-                    </Locale>
+                    {enrollment == "passed" ? (
+                        <Locale>{locales.lessons.buttons.completed}</Locale>
+                    ) : goesToExam ? (
+                        T("complete-exam")
+                    ) : (
+                        T("complete-continue")
+                    )}
                 </Button>
             </ButtonBox>
         </Flexbox>

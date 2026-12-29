@@ -2,6 +2,7 @@ import { FC } from "react";
 import { Link } from "react-router-dom";
 import { Form } from "@/components/Form/Form";
 import { Locale } from "@/components/Locale/Locale";
+import { Button } from "@/components/Button/Button";
 import { RichText } from "@/components/RichText/RichText";
 import { useSchematicForm } from "@/hooks/useSchematicForm";
 import { REGISTRATION_ROUTES } from "@/routes/registration.routes";
@@ -27,6 +28,7 @@ export const ResetPasswordForm: FC<ResetPasswordFormProps> = ({
     const { GetLocale, GetErrorLocale, language } = useLocalization();
 
     const {
+        reset,
         register,
         handleSubmit,
         formState: { errors },
@@ -41,13 +43,18 @@ export const ResetPasswordForm: FC<ResetPasswordFormProps> = ({
                 </Locale>
             }
             buttons={
-                <StateButton
-                    type="submit"
-                    variant="primary"
-                    {...mutationProps}
-                >
-                    <Locale>{locales.buttons["reset-password"]}</Locale>
-                </StateButton>
+                <>
+                    <Button type="reset" onClick={(_e) => reset()}>
+                        <Locale>{locales.buttons.clear}</Locale>
+                    </Button>
+                    <StateButton
+                        type="submit"
+                        variant="primary"
+                        {...mutationProps}
+                    >
+                        <Locale>{locales.buttons["reset-password"]}</Locale>
+                    </StateButton>
+                </>
             }
             lastOptions={
                 <RichText

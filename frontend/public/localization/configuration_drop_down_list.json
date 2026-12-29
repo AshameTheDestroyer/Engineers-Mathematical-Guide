@@ -2,91 +2,91 @@
     "theme-mode": {
         "title": {
             "en": "Theme Mode",
-            "ar": "نمط الألوان"
+            "ar": "نَمط الألوان"
         },
         "values": {
             "light": {
                 "en": "Light",
-                "ar": "فاتح"
+                "ar": "فاتِح"
             },
             "dark": {
                 "en": "Dark",
-                "ar": "داكن"
+                "ar": "داكِن"
             },
             "system": {
                 "en": "System",
-                "ar": "حسب النظام"
+                "ar": "حسب النّظام"
             }
         }
     },
     "theme-palette": {
         "title": {
             "en": "Theme Palette",
-            "ar": "لوح الألوان"
+            "ar": "لَوح الألوان"
         },
         "values": {
             "azure": {
                 "en": "Azure",
-                "ar": "لازوردي"
+                "ar": "لازَوَرديّ"
             },
             "caramel": {
                 "en": "Caramel",
-                "ar": "كراميل"
+                "ar": "كَراميل"
             },
             "crimson": {
                 "en": "Crimson",
-                "ar": "قرمز"
+                "ar": "قُرمُز"
             },
             "dusk": {
                 "en": "Dusk",
-                "ar": "غسق"
+                "ar": "غَسَق"
             },
             "honey": {
                 "en": "Honey",
-                "ar": "عسل"
+                "ar": "عَسَل"
             },
             "lagoon": {
                 "en": "Lagoon",
-                "ar": "بحيرة"
+                "ar": "بُحَيرة"
             },
             "moss": {
                 "en": "Moss",
-                "ar": "طحلب"
+                "ar": "طُحْلُب"
             },
             "pearl": {
                 "en": "Pearl",
-                "ar": "لؤلؤ"
+                "ar": "لُؤلُؤ"
             },
             "sakura": {
                 "en": "Sakura",
-                "ar": "كرز"
+                "ar": "كَرَز"
             }
         }
     },
     "writing-direction": {
         "title": {
             "en": "Writing Direction",
-            "ar": "جهة الكتابة"
+            "ar": "جهةُ الكِتابة"
         },
         "values": {
             "left-to-right": {
                 "en": "Left to Right",
-                "ar": "من اليسار لليمين"
+                "ar": "مِن اليّسار لليّمين"
             },
             "right-to-left": {
                 "en": "Right to Left",
-                "ar": "من اليمين لليسار"
+                "ar": "مِن اليّمين لليّسار"
             },
             "automatic": {
                 "en": "Automatic",
-                "ar": "تلقائي"
+                "ar": "تِلقائيٌّ"
             }
         }
     },
     "language": {
         "title": {
             "en": "Language",
-            "ar": "اللغة"
+            "ar": "اللّغةُ"
         }
     }
 }

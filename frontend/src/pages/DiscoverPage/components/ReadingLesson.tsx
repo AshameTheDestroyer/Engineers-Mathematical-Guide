@@ -1,16 +1,23 @@
 import { FC, ReactNode, useEffect, useState } from "react";
 import { FetchPracticeStatus, PracticeDraw } from "@/services/Backend";
 import { useStudyText } from "@/hooks/useStudyText";
+import { twJoin } from "tailwind-merge";
 import { Button } from "@/components/Button/Button";
+import { Locale } from "@/components/Locale/Locale";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
 import { Typography } from "@/components/Typography/Typography";
 import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { useGetMarkdownByID } from "@/services/Markdown/useGetMarkdownByID";
+import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
+import { JumpToStartButton } from "@/components/JumpToStartButton/JumpToStartButton";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
 import { LessonPractice } from "./LessonPractice";
+
+import check_icon from "@icons/check.svg";
+import check_filled_icon from "@icons/check_filled.svg";
 
 import locales from "@localization/modules_page.json";
 
@@ -31,6 +38,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
     notice,
     goesToExam,
 }) => {
+    const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
     const T = useStudyText();
     const [solved, setSolved] = useState<Array<string>>([]);
@@ -59,15 +67,28 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
         }
     }, [lessonID, practiceRound]);
 
-    const markdownQuery = useGetMarkdownByID(lesson.id, { usesSuspense: false });
+    const markdownQuery = useGetMarkdownByID(lesson.id, {
+        usesSuspense: false,
+    });
     const markdowns = markdownQuery.data ?? [];
-    const contentFailed = markdownQuery.isError || (markdownQuery.failureCount > 0 && markdownQuery.data == null);
+    const contentFailed =
+        markdownQuery.isError ||
+        (markdownQuery.failureCount > 0 && markdownQuery.data == null);
     const ready = lesson.ready != false && markdowns.length > 0;
     if (contentFailed) {
         return (
             <div role="alert" className="flex flex-col gap-2">
-                <p>{language == "ar" ? "تعذّر تحميل الدرس." : "This lesson could not be loaded."}</p>
-                <Button variant="primary" onClick={() => markdownQuery.refetch()}>{language == "ar" ? "إعادة المحاولة" : "Retry"}</Button>
+                <p>
+                    {language == "ar"
+                        ? "تعذّر تحميل الدرس."
+                        : "This lesson could not be loaded."}
+                </p>
+                <Button
+                    variant="primary"
+                    onClick={() => markdownQuery.refetch()}
+                >
+                    {language == "ar" ? "إعادة المحاولة" : "Retry"}
+                </Button>
             </div>
         );
     }
@@ -93,7 +114,16 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                     </bdi>
                 </Typography>
             </Flexbox>
-            <Flexbox className="max-w-3xl grow" gap="6" direction="column">
+            <Flexbox
+                className={twJoin(
+                    "sm:border-background-darker grow overflow-auto sm:h-[60dvh] sm:rounded-2xl sm:border-2 sm:p-8 max-sm:[&::-webkit-scrollbar]:hidden",
+                    isDarkThemed
+                        ? "sm:bg-background-normal/50"
+                        : "sm:bg-background-dark/50"
+                )}
+                gap="8"
+                direction="column"
+            >
                 {ready ? (
                     markdowns.map((markdown, i) => (
                         <Markdown key={i} {...markdown} />
@@ -113,12 +143,26 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                     />
                 )}
 
+                <JumpToStartButton
+                    className="right-0! left-0! bottom-0! place-self-end"
+                    isContainerized
+                    orientation="vertical"
+                />
             </Flexbox>
             {prompt}
             {practiceError && (
                 <div role="alert" className="flex flex-col gap-2">
-                    <p>{language == "ar" ? "تعذّر تحميل مسائل التدريب." : "Practice could not be loaded."}</p>
-                    <Button variant="primary" onClick={() => setPracticeRound((n) => n + 1)}>{language == "ar" ? "إعادة المحاولة" : "Retry"}</Button>
+                    <p>
+                        {language == "ar"
+                            ? "تعذّر تحميل مسائل التدريب."
+                            : "Practice could not be loaded."}
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => setPracticeRound((n) => n + 1)}
+                    >
+                        {language == "ar" ? "إعادة المحاولة" : "Retry"}
+                    </Button>
                 </div>
             )}
             {ready && lessonID != null && !practiceError && (
@@ -135,22 +179,34 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                 <p className="text-end">{T("practice-reminder")}</p>
             )}
             <ButtonBox direction="reverse-row">
-                {enrollment == "passed" ? (
-                    <p className="font-bold">{language == "ar" ? "مكتمل" : "Completed"}</p>
-                ) : (
-                    <Button
-                        thickness="thick"
-                        variant="primary"
-                        disabled={enrollment != "enrolled" || !canComplete}
-                        onClick={(_e) => onComplete?.()}
-                    >
-                        {goesToExam ? T("complete-exam") : T("complete-continue")}
-                    </Button>
-                )}
+                <Button
+                    className={twJoin(
+                        enrollment == "passed" && "font-bold",
+                        enrollment == "unenrolled" &&
+                            "pointer-events-none opacity-0"
+                    )}
+                    thickness="thick"
+                    variant={enrollment == "passed" ? "success" : "default"}
+                    disabled={enrollment != "enrolled" || !canComplete}
+                    onClick={(_e) => onComplete?.()}
+                    tabIndex={enrollment != "enrolled" ? 0 : -1}
+                    icon={{
+                        placement: "right",
+                        source:
+                            enrollment == "passed"
+                                ? check_filled_icon
+                                : check_icon,
+                    }}
+                >
+                    {enrollment == "passed" ? (
+                        <Locale>{locales.lessons.buttons.completed}</Locale>
+                    ) : goesToExam ? (
+                        T("complete-exam")
+                    ) : (
+                        T("complete-continue")
+                    )}
+                </Button>
             </ButtonBox>
-            {needsPractice && !practiced && (
-                <p>{T("problems-left", String(problems.filter((problem) => !solved.includes(problem.id)).length))}</p>
-            )}
         </Flexbox>
     );
 };

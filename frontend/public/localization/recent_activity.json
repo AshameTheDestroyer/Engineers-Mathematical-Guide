@@ -1,7 +1,7 @@
 {
     "title": { "en": "Recent Activity", "ar": "النشاط الأخير" },
     "passed": { "en": "passed the exam of", "ar": "اجتاز امتحان" },
-    "active": { "en": "was active", "ar": "كان نشطا" },
+    "active": { "en": "was active", "ar": "كان نشطًا" },
     "xp": { "en": "XP", "ar": "نقطة خبرة" },
-    "empty": { "en": "No activity in the last 30 days.", "ar": "لا يوجد نشاط خلال آخر 30 يوما." }
+    "empty": { "en": "No activity in the last 30 days.", "ar": "لا يوجد نشاط خلال آخر 30 يومًا." }
 }

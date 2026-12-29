@@ -6,6 +6,7 @@ import { Locale } from "@/components/Locale/Locale";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { ChildlessComponentProps } from "@/types/ComponentProps";
 import { MathEquationLevel } from "@/schemas/MathEquationSchema";
+import { MathEquationsModeEnum } from "../pages/MathEquationsPage";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
 import medal_third_place_icon from "@icons/medal_third_place.svg";
@@ -50,7 +51,7 @@ export const LevelTag: FC<LevelTagProps> = ({ id, ref, level, className }) => {
                 "?" +
                 new URLSearchParams({
                     query: level,
-                    mode: "cards",
+                    mode: MathEquationsModeEnum.cards,
                 })
             }
         >

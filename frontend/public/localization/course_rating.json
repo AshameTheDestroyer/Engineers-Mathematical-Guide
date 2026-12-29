@@ -5,5 +5,5 @@
     "submit": { "en": "Submit Rating", "ar": "إرسال التقييم" },
     "update": { "en": "Update Rating", "ar": "تحديث التقييم" },
     "remove": { "en": "Remove Rating", "ar": "حذف التقييم" },
-    "star": { "en": "Rate #n out of 5", "ar": "قيم #n من 5" }
+    "star": { "en": "Rate #n out of 5", "ar": "قيّم #n من 5" }
 }
