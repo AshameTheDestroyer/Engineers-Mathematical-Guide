@@ -1,3 +1,4 @@
+import { useToast } from "@/components/ToastProvider/ToastProvider";
 import { queryClient } from "@/contexts";
 import { AppImage } from "@/services/AppImage";
 import { IsValidPassword } from "@/schemas/PasswordSchema";
@@ -328,6 +329,7 @@ export const AdminForm: FC<{
     onDone: () => void;
 }> = ({ config, id, onDone }) => {
     const T = useAdminLocale();
+    const { Alert } = useToast();
     const mode = id == null ? "create" : "edit";
     const fields = config.fields.filter(
         (field) => field.only == null || field.only == mode
@@ -394,6 +396,7 @@ export const AdminForm: FC<{
             await (config.save?.(id, data) ??
                 AdminSave(config.resource, id, data));
             await queryClient.invalidateQueries();
+            Alert(T("saved"), { type: "success" });
             onDone();
         } catch (e) {
             setError(ErrorMessage(e));
