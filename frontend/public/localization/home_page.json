@@ -3,27 +3,27 @@
         "en": "Mathware helps engineering students and professionals master the mathematical foundations they need.",
         "ar": "يساعد Mathware طلاب الهندسة والمهندسين على إتقان الأسس الرياضية التي يحتاجونها."
     },
-    "start": { "en": "Start learning", "ar": "ابدأ التعلّم" },
+    "start": { "en": "Start learning", "ar": "ابدأ التعلم" },
     "home": { "en": "Home", "ar": "الرئيسية" },
     "continue": { "en": "Continue", "ar": "تابع" },
     "finished": { "en": "Course finished. You can reread the last lesson.", "ar": "اكتمل المقرر. يمكنك إعادة قراءة الدرس الأخير." },
     "reread": { "en": "Reread the last lesson", "ar": "أعد قراءة الدرس الأخير" },
-    "progress": { "en": "{done} of {total} lessons done", "ar": "أُنجز {done} من {total} من الدروس" },
+    "progress": { "en": "{done} of {total} lessons done", "ar": "أنجز {done} من {total} من الدروس" },
     "nothing": { "en": "You have no course in progress.", "ar": "ليس لديك مقرر قيد الدراسة." },
     "catalog": { "en": "See all courses", "ar": "عرض كل المقررات" },
     "other": { "en": "Other courses in progress", "ar": "مقررات أخرى قيد الدراسة" },
     "bookmarks": { "en": "Bookmarks", "ar": "المحفوظات" },
     "title": {
         "en": "Engineers' Mathematical Guide",
-        "ar": "دَليلُ المُهَنْدِسينَ في الرِّياضِيّات"
+        "ar": "دليل المهندسين في الرياضيات"
     },
     "subtitle": {
         "en": "Learn By Doing!",
-        "ar": "تَعَلَّمْ عَنْ طَريقِ الفِعْل!"
+        "ar": "تعلم عن طريق الفعل!"
     },
     "body": {
         "en": "Are you an engineering student or professional looking to sharpen your math skills? Meet **Mathware** , the revolutionary app designed specifically to help engineers master the mathematical foundations they need to excel in their careers.",
-        "ar": "هَل أنتَ طالبُ هَندسةٍ أو مُهندِسٌ مُحترفٌ وتَسعى لِتطويرِ مَهاراتِكَ في الرّياضيّات؟ تَعرَّفْ على **Mathware**، التّطبيقُ المُبتَكَرُ الّذي صُمِّمَ خِصِّيصاً لِمُساعدةِ المُهندِسينَ على إتقانِ الأُسُسِ الرّياضيّةِ الّتي يَحتاجونَها لِلتّفوُّقِ في حَياتِهم المِهنيّة."
+        "ar": "هل أنت طالب هندسة أو مهندس محترف وتسعى لتطوير مهاراتك في الرياضيات؟ تعرف على **Mathware**، التطبيق المبتكر الذي صمم خصيصا لمساعدة المهندسين على إتقان الأسس الرياضية التي يحتاجونها للتفوق في حياتهم المهنية."
     },
     "study": {
         "title": {
@@ -58,39 +58,39 @@
     "buttons": {
         "login": {
             "en": "Login",
-            "ar": "تَسجيلُ الدُّخول"
+            "ar": "تسجيل الدخول"
         },
         "signup": {
             "en": "Sign up",
-            "ar": "إنشاءُ حِساب"
+            "ar": "إنشاء حساب"
         },
         "logout": {
             "en": "Log out",
-            "ar": "تَسجيلُ الخُروج"
+            "ar": "تسجيل الخروج"
         },
         "start": {
             "en": "Start Your Journey Now",
-            "ar": "إبدأْ رِحلتَكَ الآن"
+            "ar": "ابدأ رحلتك الآن"
         },
         "learn": {
             "en": "Learn More",
-            "ar": "إقرأْ المَزيد"
+            "ar": "اقرأ المزيد"
         }
     },
     "modals": {
         "logout": {
             "title": {
                 "en": "Confirm Logout",
-                "ar": "تأكيدُ تَسجيلِ الخُروج"
+                "ar": "تأكيد تسجيل الخروج"
             },
             "paragraph": {
                 "en": "Are you sure you want to log out of your account?",
-                "ar": "هَلْ أنتَ مُتأكِّدٌ مِنْ أنَّكَ تُريدُ تَسجيلَ الخُروجِ مِنْ حِسابِك؟"
+                "ar": "هل أنت متأكد من أنك تريد تسجيل الخروج من حسابك؟"
             },
             "buttons": {
                 "logout": {
                     "en": "Log out",
-                    "ar": "تَسجيلُ الخُروج"
+                    "ar": "تسجيل الخروج"
                 },
                 "cancel": {
                     "en": "Cancel",

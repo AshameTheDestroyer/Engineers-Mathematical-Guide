@@ -1,13 +1,13 @@
 {
     "title": {
         "en": "Courses",
-        "ar": "المُقرَّرات"
+        "ar": "المقررات"
     },
     "inputs": {
         "search": {
             "label": {
                 "en": "Search",
-                "ar": "ابحَثْ"
+                "ar": "ابحث"
             }
         }
     },
@@ -15,29 +15,29 @@
         "error": {
             "title": {
                 "en": "Error!",
-                "ar": "حَدثَ خَطأ!"
+                "ar": "حدث خطأ!"
             },
             "paragraph": {
                 "en": "An error occurred while fetching courses, try refetching.",
-                "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المُقرَّرات، يُرجى المُحاولةُ مِنْ جَديد."
+                "ar": "حدث خطأ ما أثناء جلب المقررات، يرجى المحاولة من جديد."
             },
             "button": {
                 "en": "Refetch Courses",
-                "ar": "إعادةُ جَلبِ المُقرَّرات"
+                "ar": "إعادة جلب المقررات"
             }
         },
         "empty": {
             "title": {
                 "en": "No Courses Found",
-                "ar": "لَمْ يَتِمَّ إيجادُ أيِّ مُقرَّر"
+                "ar": "لم يتم إيجاد أي مقرر"
             },
             "paragraph": {
                 "en": "The term **term** was not found, try searching for another thing.",
-                "ar": "لَمْ يَتِمَّ إيجادُ أيِّ مُقرَّرٍ يَتعلَّقُ بِالاستِعلامِ **الاستعلام** المُدخَلِ، يُرجى البَحثُ عَنْ شَيءٍ آخَر."
+                "ar": "لم يتم إيجاد أي مقرر يتعلق بالاستعلام **الاستعلام** المدخل، يرجى البحث عن شيء آخر."
             },
             "button": {
                 "en": "Clear Search",
-                "ar": "مَسحُ الاستِعلام"
+                "ar": "مسح الاستعلام"
             }
         }
     },
@@ -52,90 +52,90 @@
         },
         "reviews": {
             "en": "Reviews",
-            "ar": "مُراجعة"
+            "ar": "مراجعة"
         }
     },
     "profile": {
         "introduction": {
             "en": "Introduction",
-            "ar": "مُقَدِّمة"
+            "ar": "مقدمة"
         },
         "description": {
             "en": "Description",
-            "ar": "الوَصف"
+            "ar": "الوصف"
         },
         "modules": {
             "en": "Modules",
-            "ar": "الوِحداتُ الدِّراسيّة"
+            "ar": "الوحدات الدراسية"
         },
         "tags": {
             "en": "Tags",
-            "ar": "الوُسوم"
+            "ar": "الوسوم"
         },
         "top-10-students": {
             "en": "Top 10 Students",
-            "ar": "أفضَلُ 10 طُلّاب"
+            "ar": "أفضل 10 طلاب"
         },
         "related-courses-error": {
             "title": {
                 "en": "Error!",
-                "ar": "حَدثَ خَطأ!"
+                "ar": "حدث خطأ!"
             },
             "paragraph": {
                 "en": "An error occurred while fetching courses, try refetching.",
-                "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المُقرَّرات، يُرجى المُحاولةُ مِنْ جَديد."
+                "ar": "حدث خطأ ما أثناء جلب المقررات، يرجى المحاولة من جديد."
             },
             "button": {
                 "en": "Refetch Courses",
-                "ar": "إعادةُ جَلبِ المُقرَّرات"
+                "ar": "إعادة جلب المقررات"
             }
         },
         "related-courses": {
             "prerequisites": {
                 "title": {
                     "en": "Courses You Need to Finish First",
-                    "ar": "مُقرّراتٌ يَجِبُ عَليكَ إنهاؤُها أوَّلاً"
+                    "ar": "مقررات يجب عليك إنهاؤها أولا"
                 },
                 "empty": {
                     "title": {
                         "en": "There Are None",
-                        "ar": "لا يُوجَد"
+                        "ar": "لا يوجد"
                     },
                     "paragraph": {
                         "en": "The course **course** has no prerequisite courses from what we offer.",
-                        "ar": "لا يُوجَدُ أي مُقرَّرٍ يَسبِقُ المُقرَّرَ **المقرر** مِمّا نُقَدِّم مِنْ مُقرَّرات."
+                        "ar": "لا يوجد أي مقرر يسبق المقرر **المقرر** مما نقدم من مقررات."
                     }
                 }
             },
             "postrequisites": {
                 "title": {
                     "en": "Courses You Unlock When You Finish",
-                    "ar": "المُقرَّراتُ الَّتي تُتَاحُ لَكَ عِندَ إنتِهائِك"
+                    "ar": "المقررات التي تتاح لك عند إنتهائك"
                 },
                 "empty": {
                     "title": {
                         "en": "There Are None",
-                        "ar": "لا يُوجَد"
+                        "ar": "لا يوجد"
                     },
                     "paragraph": {
                         "en": "The course **course** has no postrequisite courses from what we offer.",
-                        "ar": "لا يُوجَدُ أي مُقرَّرٍ يَتبَعُ المُقرَّرَ **المقرر** مِمّا نُقَدِّم مِنْ مُقرَّرات."
+                        "ar": "لا يوجد أي مقرر يتبع المقرر **المقرر** مما نقدم من مقررات."
                     }
                 }
             },
             "similar": {
                 "title": {
                     "en": "Similar Courses",
-                    "ar": "مُقرَّراتٌ مُشابِهة"
+                    "ar": "مقررات مشابهة"
                 },
                 "empty": {
                     "title": {
                         "en": "There Are None",
-                        "ar": "لا يُوجَد"
+                        "ar": "لا يوجد"
                     },
                     "paragraph": {
                         "en": "The course **course** has no postrequisite courses from what we offer.",
-                        "ar": "لا يُوجَدُ أي مُقرَّرٍ يُشابِهُ المُقرَّرَ **المقرر** مِمّا نُقَدِّم مِنْ مُقرَّرات."
+                        "ar": "لا يوجد أي مقرر يشابه المقرر **المقرر** مما نقدم من مقررات."
                     }
                 }
             }
@@ -143,15 +143,15 @@
         "buttons": {
             "enroll-now": {
                 "en": "Enroll Now",
-                "ar": "سَجِّلْ الآن"
+                "ar": "سجل الآن"
             },
             "open": {
                 "en": "Open Course",
-                "ar": "افتَحْ المُقَرَّر"
+                "ar": "افتح المقرر"
             },
             "deroll": {
                 "en": "Leave Course",
-                "ar": "إلغاءُ التَّسجيل"
+                "ar": "إلغاء التسجيل"
             }
         }
     }

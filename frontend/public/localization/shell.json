@@ -12,7 +12,7 @@
     "login": { "en": "Log in", "ar": "تسجيل الدخول" },
     "signup": { "en": "Sign up", "ar": "إنشاء حساب" },
     "back": { "en": "Back", "ar": "رجوع" },
-    "back-to-learning": { "en": "Back to learning", "ar": "العودة إلى التعلّم" },
+    "back-to-learning": { "en": "Back to learning", "ar": "العودة إلى التعلم" },
     "users": { "en": "Users", "ar": "المستخدمون" },
     "pages": { "en": "Pages", "ar": "الصفحات" },
     "assistant": { "en": "Assistant", "ar": "المساعد" },
@@ -25,7 +25,7 @@
     "palette": { "en": "Colours", "ar": "الألوان" },
     "close": { "en": "Close", "ar": "إغلاق" },
     "logout-title": { "en": "Log out?", "ar": "تسجيل الخروج؟" },
-    "logout-text": { "en": "You can log in again at any time.", "ar": "يمكنك تسجيل الدخول مجددًا في أي وقت." },
+    "logout-text": { "en": "You can log in again at any time.", "ar": "يمكنك تسجيل الدخول مجددا في أي وقت." },
     "cancel": { "en": "Cancel", "ar": "إلغاء" },
     "about": { "en": "About", "ar": "من نحن" },
     "contact-us": { "en": "Contact", "ar": "تواصل معنا" },
@@ -39,5 +39,5 @@
     "follow-track": { "en": "Follow this track", "ar": "تابع هذا المسار" },
     "unfollow-track": { "en": "Stop following", "ar": "إيقاف المتابعة" },
     "following": { "en": "Following", "ar": "تتابعه" },
-    "assistant-signin": { "en": "Sign in to ask the assistant.", "ar": "سجّل الدخول لتسأل المساعد." }
+    "assistant-signin": { "en": "Sign in to ask the assistant.", "ar": "سجل الدخول لتسأل المساعد." }
 }

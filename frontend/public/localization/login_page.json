@@ -1,72 +1,72 @@
 {
     "invalid-credentials": {"en": "Incorrect email or password. Please try again.", "ar": "البريد الإلكتروني أو كلمة المرور غير صحيحة. حاول مرة أخرى."},
-    "failed": {"en": "Could not log in. Check your connection and try again.", "ar": "تعذّر تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى."},
+    "failed": {"en": "Could not log in. Check your connection and try again.", "ar": "تعذر تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى."},
     "title": {
         "en": "Enter your information",
-        "ar": "أدخلْ مَعلوماتِك"
+        "ar": "أدخل معلوماتك"
     },
     "inputs": {
         "email": {
             "label": {
                 "en": "Email",
-                "ar": "البَريدُ الإلكترونيّ"
+                "ar": "البريد الإلكتروني"
             },
             "placeholder": {
                 "en": "user@example.com",
-                "ar": "أدخلْ بَريدكَ الإلكترونيّ"
+                "ar": "أدخل بريدك الإلكتروني"
             },
             "errors": {
                 "required": {
                     "en": "Email is required.",
-                    "ar": "البَريدُ الإلكترونيُّ إلزاميّ."
+                    "ar": "البريد الإلكتروني إلزامي."
                 },
                 "pattern": {
                     "en": "Email should be written as 'user@example.com'.",
-                    "ar": "يَجبُ على البَريدِ الإلكترونيّ أنْ يُكتَبَ كالتّالي 'user@example.com'."
+                    "ar": "يجب على البريد الإلكتروني أن يكتب كالتالي 'user@example.com'."
                 }
             }
         },
         "password": {
             "label": {
                 "en": "Password",
-                "ar": "كلمةُ المُرور"
+                "ar": "كلمة المرور"
             },
             "placeholder": {
                 "en": "Enter new password",
-                "ar": "أدخلْ كلمةَ مُرورٍ جديدةٍ"
+                "ar": "أدخل كلمة مرور جديدة"
             },
             "errors": {
                 "required": {
                     "en": "Password is required.",
-                    "ar": "كَلمةُ المُرورِ إلزاميّة."
+                    "ar": "كلمة المرور إلزامية."
                 },
                 "minimum": {
                     "en": "Password should consist of more than 8 characters.",
-                    "ar": "يَجبُ على كَلمةِ المُرورِ أنْ تَتألّفَ مِن أكثرِ مِن 8 حُروف."
+                    "ar": "يجب على كلمة المرور أن تتألف من أكثر من 8 حروف."
                 },
                 "maximum": {
                     "en": "Password should not exceed 72 characters.",
-                    "ar": "يَجبُ على كَلمةِ المُرورِ ألّا تَتعدّى 72 حَرفاً."
+                    "ar": "يجب على كلمة المرور ألا تتعدى 72 حرفا."
                 }
             }
         }
     },
     "forgot-password": {
         "en": "Forgot your password? **Reset Password**.",
-        "ar": "نَسيتَ كَلمةَ مُرورك؟ **أعدْ ضَبطَ كَلمةِ المُرور**."
+        "ar": "نسيت كلمة مرورك؟ **أعد ضبط كلمة المرور**."
     },
     "buttons": {
         "login": {
             "en": "Login",
-            "ar": "تَسجيلُ الدّخول"
+            "ar": "تسجيل الدخول"
         },
         "clear": {
             "en": "Clear",
-            "ar": "مسحُ المَكتوب"
+            "ar": "مسح المكتوب"
         }
     },
     "last-option": {
         "en": "Don't have an account? **Sign up**.",
-        "ar": "لَيسَ لَديكَ حِساب؟ **أنشئْ حِساباً**."
+        "ar": "ليس لديك حساب؟ **أنشئ حسابا**."
     }
 }
