@@ -173,6 +173,9 @@ export const BilingualField: FC<{
     );
 };
 
+const ShowError = (element: HTMLElement | null) =>
+    element?.scrollIntoView({ block: "nearest" });
+
 const SplitTags = (text: string) => text.split(/[,،]/).map((tag) => tag.trim());
 
 function InitialValue(field: AdminField, value: any) {
@@ -388,7 +391,11 @@ export const AdminForm: FC<{
     }
 
     const errorText = error && (
-        <p role="alert" className="text-vibrant-red-normal font-bold">
+        <p
+            ref={ShowError}
+            role="alert"
+            className="text-vibrant-red-normal border-vibrant-red-normal whitespace-pre-line rounded-xl border-2 p-3 font-bold"
+        >
             {error}
         </p>
     );
@@ -587,7 +594,11 @@ export const DeleteConfirmation: FC<{
             {name && <p className="font-bold">{name}</p>}
             <p>{T("confirm-delete")}</p>
             {error && (
-                <p role="alert" className="text-vibrant-red-normal font-bold">
+                <p
+                    ref={ShowError}
+                    role="alert"
+                    className="text-vibrant-red-normal border-vibrant-red-normal whitespace-pre-line rounded-xl border-2 p-3 font-bold"
+                >
                     {error}
                 </p>
             )}

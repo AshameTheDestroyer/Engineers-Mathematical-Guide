@@ -73,7 +73,11 @@ const ListEditor: FC<{
                     {T("create")}
                 </Button>
             </div>
-            {error && <p role="alert">{error}</p>}
+            {error && (
+                <p role="alert" className="text-vibrant-red-normal whitespace-pre-line">
+                    {error}
+                </p>
+            )}
             {items == null && !error && <p>{T("loading")}</p>}
             {items?.length == 0 && <p>{T("empty")}</p>}
             {items?.map((item, index) => {
@@ -97,7 +101,9 @@ const ListEditor: FC<{
                                             ids[index],
                                             ids[index - 1],
                                         ];
-                                        await reorder(ids);
+                                        await reorder(ids).catch((e) =>
+                                            setError(ErrorMessage(e))
+                                        );
                                         Refresh();
                                     }}
                                 >
@@ -112,7 +118,9 @@ const ListEditor: FC<{
                                             ids[index],
                                             ids[index + 1],
                                         ];
-                                        await reorder(ids);
+                                        await reorder(ids).catch((e) =>
+                                            setError(ErrorMessage(e))
+                                        );
                                         Refresh();
                                     }}
                                 >
