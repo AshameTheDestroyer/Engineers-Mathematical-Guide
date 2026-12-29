@@ -4,7 +4,7 @@ import { IsGrid } from "@/schemas/EntrySchema";
 import { Field, controlClassName, useAdminLocale } from "./AdminEditor";
 import { ANSWER_KINDS, AnswerKind, KeyDraft, Resized, WithKind } from "./PracticeDrafts";
 
-const selectClassName = `${controlClassName} bg-background-light`;
+const SelectClassName = () => `${controlClassName} bg-background-light`;
 
 /** The answer type and the key of a practice problem or exam question. */
 export const KeyEditor: FC<{
@@ -35,7 +35,7 @@ export const KeyEditor: FC<{
     const { rows = 1, columns = 1, entries = [] } = draft;
     const Size = (key: string, label: string, value: number, from: number, to: number, set: (n: number) => void) => (
         <Field label={label} htmlFor={id(key)}>
-            <select id={id(key)} className={selectClassName} value={value} onChange={(e) => set(Number(e.target.value))}>
+            <select id={id(key)} className={SelectClassName()} value={value} onChange={(e) => set(Number(e.target.value))}>
                 {Array.from({ length: to - from + 1 }, (_, i) => (
                     <option key={i} value={from + i}>
                         {from + i}
@@ -50,7 +50,7 @@ export const KeyEditor: FC<{
             <Field label={T("problem-kind")} htmlFor={id("kind")}>
                 <select
                     id={id("kind")}
-                    className={selectClassName}
+                    className={SelectClassName()}
                     value={kind}
                     onChange={(e) => onChange(WithKind(draft, e.target.value as AnswerKind))}
                 >
