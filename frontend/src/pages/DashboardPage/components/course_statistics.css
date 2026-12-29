@@ -1,0 +1,50 @@
+.statistics-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.statistics-table th,
+.statistics-table td {
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    padding: 0.4rem 0.5rem;
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.statistics-table td > div {
+    min-width: 0;
+    overflow-x: auto;
+}
+@media (max-width: 639px) {
+    .statistics-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .statistics-table,
+    .statistics-table tbody,
+    .statistics-table tr {
+        display: block;
+    }
+    .statistics-table tr {
+        margin-bottom: 0.75rem;
+        border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+        border-radius: 0.75rem;
+        overflow: hidden;
+    }
+    .statistics-table td {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 0.5rem;
+        border: 0;
+        border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    }
+    .statistics-table td:last-child {
+        border-bottom: 0;
+    }
+    .statistics-table td::before {
+        content: attr(data-label);
+        font-weight: bold;
+    }
+}

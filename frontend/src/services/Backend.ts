@@ -602,7 +602,8 @@ export async function CheckLessonPractice(
     lessonID: string,
     problem: string,
     answer: Array<number> | Entry,
-    drawn?: Array<number>
+    drawn?: Array<number>,
+    submission?: string
 ) {
     return (
         await HTTPManager.post<{
@@ -611,11 +612,15 @@ export async function CheckLessonPractice(
             correctOptions: Array<number>;
             expected?: Entry;
             explanation: LocalString;
-        }>(`/lessons/${lessonID}/practice`, typeof answer == "string"
-                ? { problem, value: answer, drawn }
+        }>(`/lessons/${lessonID}/practice`, {
+            problem,
+            submission,
+            ...(typeof answer == "string"
+                ? { value: answer, drawn }
                 : typeof answer[0] == "string"
-                  ? { problem, values: answer }
-                  : { problem, answer })
+                  ? { values: answer }
+                  : { answer }),
+        })
     ).data;
 }
 

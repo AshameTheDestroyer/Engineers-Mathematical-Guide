@@ -2,7 +2,7 @@ import { EntryInput, EntryView } from "@/components/EntryInput/EntryInput";
 import { Entry, EntryShape, FitEntry } from "@/schemas/EntrySchema";
 import axios from "axios";
 import { CheckLessonPractice, DrawPracticeNumbers, PracticeDraw } from "@/services/Backend";
-import { FC, useState } from "react";
+import { FC, useRef, useState } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
 import { Button } from "@/components/Button/Button";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -53,10 +53,21 @@ const PracticeItem: FC<{
             ? (value ?? "")
             : (language == "ar" ? value.ar : value.en) ?? "";
 
+    const sending = useRef(false);
+    // Retrying an answer whose reply was lost reuses its id, so it counts once.
+    const retry = useRef<{ answer: string; id: string }>(undefined);
+
     async function Check() {
-        if (busy) {
+        if (busy || sending.current) {
             return;
         }
+        sending.current = true;
+        const entry = shape ? FitEntry(shape, typedValue) : chosen;
+        const content = JSON.stringify([entry, drawn?.values]);
+        const submission = retry.current?.answer == content
+            ? retry.current.id
+            : Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+        retry.current = undefined;
         setBusy(true);
         setFailed(false);
         setInvalid(false);
@@ -65,8 +76,9 @@ const PracticeItem: FC<{
             const checked = await CheckLessonPractice(
                 lessonID,
                 id,
-                shape ? FitEntry(shape, typedValue) : chosen,
-                drawn?.values
+                entry,
+                drawn?.values,
+                submission
             );
             setResult(checked);
             onSolved(checked.solved);
@@ -82,9 +94,11 @@ const PracticeItem: FC<{
                 setChanged(true);
             } else {
                 console.error(error);
+                retry.current = { answer: content, id: submission };
                 setFailed(true);
             }
         } finally {
+            sending.current = false;
             setBusy(false);
         }
     }

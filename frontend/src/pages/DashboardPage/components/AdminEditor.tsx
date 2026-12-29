@@ -819,7 +819,7 @@ type Action<T> =
     | { kind: "create" }
     | { kind: "edit"; id: string; datum: T }
     | { kind: "delete"; id: string; datum: T }
-    | { kind: "extra"; id: string; datum: T };
+    | { kind: "extra" | "more"; id: string; datum: T };
 
 export function useAdminControls<T>(
     config: AdminResource,
@@ -829,6 +829,10 @@ export function useAdminControls<T>(
             label: AdminLabel;
             Render: (id: string, datum: T) => ReactNode;
         };
+    more?: {
+        label: AdminLabel;
+        Render: (id: string, datum: T) => ReactNode;
+    };
         canDelete?: (datum: T) => boolean;
     } = {}
 ) {
@@ -836,7 +840,7 @@ export function useAdminControls<T>(
     const [action, setAction] = useState<Action<T>>();
     const Close = () => setAction(undefined);
 
-    async function Open(kind: "edit" | "delete" | "extra", datum: T) {
+    async function Open(kind: "edit" | "delete" | "extra" | "more", datum: T) {
         const id = await (options.GetID?.(datum) ?? (datum as any).id);
         setAction({ kind, id, datum });
     }
@@ -867,6 +871,11 @@ export function useAdminControls<T>(
                         {T(options.extra.label)}
                     </Button>
                 )}
+                {options.more && (
+                    <Button thickness="thin" variant="secondary" onClick={() => Open("more", datum)}>
+                        {T(options.more.label)}
+                    </Button>
+                )}
                 {(options.canDelete?.(datum) ?? true) && (
                     <Button
                         thickness="thin"
@@ -885,7 +894,9 @@ export function useAdminControls<T>(
             title={
                 action == null
                     ? ""
-                    : action.kind == "extra"
+                    : action.kind == "more"
+                      ? T(options.more!.label)
+                      : action.kind == "extra"
                       ? T(options.extra!.label)
                       : T(action.kind)
             }
@@ -914,6 +925,7 @@ export function useAdminControls<T>(
                     onDone={Close}
                 />
             )}
+            {action?.kind == "more" && options.more?.Render(action.id, action.datum)}
             {action?.kind == "extra" &&
                 options.extra?.Render(action.id, action.datum)}
         </AdminModal>

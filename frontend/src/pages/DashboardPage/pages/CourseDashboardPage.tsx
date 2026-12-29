@@ -12,6 +12,7 @@ import { useLocalization } from "@/components/LocalizationProvider/LocalizationP
 
 import { useAdminControls } from "../components/AdminEditor";
 import { CourseResource } from "../components/AdminResources";
+import { CourseStatistics } from "../components/CourseStatistics";
 import { CourseContentEditor } from "../components/CourseContentEditor";
 
 import locales from "@localization/course_dashboard_page.json";
@@ -28,6 +29,10 @@ export const CourseDashboardPage: FC = () => {
         extra: {
             label: "content",
             Render: (id) => <CourseContentEditor courseID={id} />,
+        },
+        more: {
+            label: "statistics",
+            Render: (id) => <CourseStatistics courseID={id} />,
         },
     });
 
