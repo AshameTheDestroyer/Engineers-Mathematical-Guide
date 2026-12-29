@@ -164,6 +164,7 @@ export const LessonPage: FC = () => {
 
     return (
         <Flexbox
+            data-lesson-page
             className="grow"
             gap="8"
             variant="main"
