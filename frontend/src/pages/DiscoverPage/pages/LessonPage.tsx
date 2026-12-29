@@ -1,4 +1,6 @@
+import { ShowcaseNotice } from "../components/ShowcaseNotice";
 import { FC } from "react";
+import { useStudyText } from "@/hooks/useStudyText";
 import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
 import { CompleteLesson } from "@/services/Backend";
@@ -39,7 +41,8 @@ export const LessonPage: FC = () => {
 
     const { examinationInformation } = useExamination();
 
-    useGetCourseByID(courseID, { usesSuspense: true });
+    const T = useStudyText();
+    const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
 
     const { data: module } = useGetModuleByID(courseID, moduleID, {
         usesSuspense: true,
@@ -65,6 +68,17 @@ export const LessonPage: FC = () => {
     const moduleEnrollment = enrollment?.progress.find(
         (progress) => progress.module == module?.id
     );
+
+    if (course == null || (lessonID != null && (module == null || (lesson == null && unlockedBy == null)))) {
+        return (
+            <SearchResultDisplay
+                className="grow"
+                iconType="empty"
+                title={T("lesson-missing")}
+                paragraph={T("lesson-missing-text")}
+            />
+        );
+    }
 
     if (courseID == null || moduleID == null) {
         return (
@@ -98,6 +112,7 @@ export const LessonPage: FC = () => {
         );
     }
 
+    const notice = <ShowcaseNotice text={course["showcase-notice"]} />;
     const index = Number(lessonID ?? 0) - 1;
     const onComplete = () =>
         Run(() => CompleteLesson(courseID, moduleID, lessonID));
@@ -156,6 +171,7 @@ export const LessonPage: FC = () => {
                         return (
                             <ReadingLesson
                                 prompt={prompt}
+                                notice={notice}
                                 key={lesson.id}
                                 onComplete={onComplete}
                                 lesson={lesson}
@@ -166,6 +182,7 @@ export const LessonPage: FC = () => {
                         return (
                             <ExaminationLesson
                                 prompt={prompt}
+                                notice={notice}
                                 key={`${lesson.id}:${examinationInformation?.["finishes-at"] ?? ""}:${examinationInformation?.finalized ?? false}${examinationInformation?.["check-my-answers"] ?? false}`}
                                 lesson={lesson}
                                 enrollment={enrollment_}

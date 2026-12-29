@@ -32,7 +32,7 @@ MINIO_ROOT_USER=mathware MINIO_ROOT_PASSWORD=mathware-minio \
   minio server ./minio-data --address 127.0.0.1:9000 --console-address 127.0.0.1:9001
 ```
 
-The `MINIO_*` values in `backend/.env` must match these credentials. `npm run seed` creates the `mathware-images` bucket and uploads the images from `frontend/public/images`. The MinIO console is at http://127.0.0.1:9001.
+The `MINIO_*` values in `backend/.env` must match these credentials. `npm run seed` creates the `mathware-images` bucket and uploads the images from `backend/seed/images`. The MinIO console is at http://127.0.0.1:9001.
 
 #### Backend and frontend
 
@@ -53,7 +53,7 @@ npm run dev
 
 `npm run seed` creates one local admin from `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in `backend/.env`. The default email is `admin@mathware.local`. Set `ADMIN_PASSWORD` yourself before seeding. Like every password in the app, it must be 8 to 72 characters long. Students create their own accounts. While `MAIL_HOST` is empty, password-reset links are printed in the backend log.
 
-The course content comes from `backend/seed/linear-algebra.js`. Equations and learning tracks come from `frontend/public/data`. Running `npm run seed` again resets all course content, equations, learning tracks, and pages to those files, removes any courses added by hand, and resets the admin's password to `ADMIN_PASSWORD`. Other accounts are kept, along with their XP and their enrollment, progress, bookmarks, and ratings in the seeded course.
+All seeded content lives in `backend/seed`: the course in `linear-algebra.js` with extra practice in `more-practice.js`, and equations, learning tracks, and pages in `data/`. The frontend holds none of it. The seeded course is showcase content: its `showcaseNotice` tells students that it is sample material, and an admin can reword that notice in the dashboard. Running `npm run seed` again resets all course content, equations, learning tracks, and pages to those files, removes any courses added by hand, and resets the admin's password to `ADMIN_PASSWORD`. Other accounts are kept, along with their XP and their enrollment, progress, bookmarks, and ratings in the seeded course.
 
 <hr />
 

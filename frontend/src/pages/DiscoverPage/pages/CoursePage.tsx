@@ -1,3 +1,4 @@
+import { ShowcaseNotice } from "../components/ShowcaseNotice";
 import { EnrollmentPrompt } from "../components/EnrollmentPrompt";
 import { FC, Fragment } from "react";
 import { useMain } from "@/contexts";
@@ -223,6 +224,7 @@ export const CoursePage: FC = () => {
                     </ButtonBox>
                 )}
             </CourseBanner>
+            <ShowcaseNotice text={course["showcase-notice"]} />
             {myUser == null && (
                 <EnrollmentPrompt courseID={course.id} message="join-course" />
             )}

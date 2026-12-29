@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { collectionOf, objectIds } from 'src/utils/collections';
@@ -6,7 +6,8 @@ import { toObjectId } from 'src/utils/object-id';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { Chapter } from './entities/chapter.entity';
 import { BaseService } from 'src/base/base.service';
-import { assertNewChapter, assertStaysComplete } from 'src/course/publish-gate';
+import { UserRole } from 'src/utils/types';
+import { assertNewChapter, assertStaysComplete, offeredCourses } from 'src/course/publish-gate';
 
 @Injectable()
 export class ChapterService extends BaseService<Chapter> {
@@ -15,6 +16,23 @@ export class ChapterService extends BaseService<Chapter> {
     private readonly chapterQueryBuilder: QueryBuilderService<Chapter>
   ) {
     super(chapterRepo,chapterQueryBuilder)
+  }
+
+  /** Drops the modules of courses that are not offered, unless an admin asks. */
+  async visibleTo(chapters: Chapter[], userId?: string): Promise<Chapter[]> {
+    if (chapters.length === 0) return chapters;
+    if (userId) {
+      const user = await collectionOf(this.chapterRepo, 'users').findOne({ _id: toObjectId(userId) });
+      if (user?.role === UserRole.ADMIN) return chapters;
+    }
+    const offered = await offeredCourses(this.chapterRepo, [...new Set(chapters.map((c) => c.courseId))]);
+    return chapters.filter((chapter) => offered.has(chapter.courseId));
+  }
+
+  async findVisible(id: string, userId?: string): Promise<Chapter> {
+    const [chapter] = await this.visibleTo([await this.findOne(id)], userId);
+    if (!chapter) throw new NotFoundException('There is No Document');
+    return chapter;
   }
 
   async create(createDto: DeepPartial<Chapter>): Promise<Chapter> {

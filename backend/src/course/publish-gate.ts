@@ -4,6 +4,7 @@ import { MongoRepository, ObjectLiteral } from 'typeorm';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
 import { correctOptions } from 'src/question/exam-grading';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 
@@ -29,23 +30,31 @@ function plain<T extends object>(value: T): T {
 }
 
 function hasOptions(en: string[], ar: string[]) {
-  return en.length >= 2 && ar.length === en.length && en.every(filled) && ar.every(filled);
+  return validChoiceCount(en.length) && ar.length === en.length && en.every(filled) && ar.every(filled);
 }
 
 export function lessonProblems(lesson: Partial<Lesson>): string[] {
   const problems: string[] = [];
   if (!both(lesson.title)) problems.push('a title in English and Arabic');
   if (!both(lesson.content)) problems.push('teaching text in English and Arabic');
-  if (!both(lesson.practiceQuestion)) problems.push('a practice question in English and Arabic');
-  const options = list(lesson.practiceOptions);
-  if (!hasOptions(options, list(lesson.practiceOptionsAr))) {
-    problems.push('at least two practice choices, each in English and Arabic');
-  }
-  const answer = list(lesson.practiceAnswer);
-  if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
-    problems.push('a correct practice choice');
-  }
-  if (!both(lesson.practiceExplanation)) problems.push('a practice explanation in English and Arabic');
+  const practice = practiceProblems(lesson);
+  if (practice.length === 0) problems.push('at least one practice problem');
+  practice.forEach((problem, n) => {
+    const missing: string[] = [];
+    if (!both(problem.question)) missing.push('a question in English and Arabic');
+    const options = list(problem.options);
+    if (!validChoiceCount(options.length)) {
+      missing.push(`${MIN_CHOICES} to ${MAX_CHOICES} choices (it has ${options.length})`);
+    } else if (!hasOptions(options, list(problem.optionsAr))) {
+      missing.push('every choice in English and Arabic');
+    }
+    const answer = list(problem.answer);
+    if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
+      missing.push('a correct choice');
+    }
+    if (!both(problem.explanation)) missing.push('an explanation in English and Arabic');
+    if (missing.length) problems.push(`practice problem ${n + 1} to have ${missing.join(', ')}`);
+  });
   return problems;
 }
 
@@ -126,10 +135,44 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
   return problems;
 }
 
-export async function assertPublishable(repo: Repo, chapterIds: string[] | undefined, creating = false) {
-  const problems = await courseProblems(repo, chapterIds ?? []);
+export const TEXT_FIELDS = ['title', 'description', 'detailedDescription', 'showcaseNotice'] as const;
+type CourseText = { title?: any; description?: any; detailedDescription?: any; [key: string]: any };
+
+const has = (value: Text, language: 'en' | 'ar') =>
+  value != null && typeof value === 'object' && filled(value[language]);
+
+/** Lists the text of the course itself that is still missing. */
+export function courseTextProblems(course: CourseText): string[] {
+  const problems: string[] = [];
+  for (const field of ['title', 'description'] as const) {
+    if (!has(course[field], 'en')) problems.push(`The course needs an English ${field}.`);
+    if (!has(course[field], 'ar')) problems.push(`The course needs an Arabic ${field}.`);
+  }
+  if (has(course.detailedDescription, 'en') && !has(course.detailedDescription, 'ar')) {
+    problems.push('The course needs an Arabic detailed description because the English one is filled in.');
+  }
+  if (course.showcase === true) {
+    if (!has(course.showcaseNotice, 'en')) problems.push('This showcase course needs an English showcase notice.');
+    if (!has(course.showcaseNotice, 'ar')) problems.push('This showcase course needs an Arabic showcase notice.');
+  }
+  return problems;
+}
+
+export async function assertPublishable(
+  repo: Repo,
+  course: CourseText & { chapters?: any },
+  mode: 'create' | 'publish' | 'edit' = 'publish',
+) {
+  const problems = [...courseTextProblems(course), ...(await courseProblems(repo, course.chapters ?? []))];
   if (problems.length === 0) return;
-  if (creating) problems.push('Create the course as unpublished, add its content, then publish it.');
+  if (mode === 'edit') {
+    throw new BadRequestException([
+      'This change was not saved because the course is published.',
+      ...problems,
+      'To make this change, unpublish the course first.',
+    ]);
+  }
+  if (mode === 'create') problems.push('Create the course as unpublished, add its content, then publish it.');
   throw new BadRequestException(['This course cannot be published yet.', ...problems]);
 }
 
@@ -175,4 +218,17 @@ export async function assertAddition(repo: Repo, chapterId: string, field: 'less
 
 export async function assertNewChapter(repo: Repo, courseId: ObjectId, value: object) {
   await assertStaysComplete(repo, { _id: courseId }, { chapters: { [NEW_ID]: value } }, NEW_ID);
+}
+
+/** Ids of the given courses whose content non-admins may read. */
+export async function offeredCourses(repo: Repo, ids: string[]): Promise<Set<string>> {
+  const offered = new Set<string>();
+  if (ids.length === 0) return offered;
+  const courses = await collectionOf(repo, 'courses').find({ _id: { $in: objectIds(ids) }, published: true }).toArray();
+  for (const course of courses) {
+    if (courseTextProblems(course).length === 0 && (await courseProblems(repo, course.chapters ?? [])).length === 0) {
+      offered.add(course._id.toHexString());
+    }
+  }
+  return offered;
 }

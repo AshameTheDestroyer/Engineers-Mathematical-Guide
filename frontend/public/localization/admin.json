@@ -1,4 +1,17 @@
 {
+    "showcase-notice": {"en": "Showcase notice", "ar": "تنبيه المقرر التجريبي"},
+    "choice-range": {"en": "Each problem needs 2 to 4 choices.", "ar": "تحتاج كل مسألة إلى ما بين 2 و4 خيارات."},
+    "choices": {"en": "Choices", "ar": "الخيارات"},
+    "practice-problems": {"en": "Practice problems", "ar": "مسائل التدريب"},
+    "practice-number": {"en": "Practice problem", "ar": "مسألة التدريب"},
+    "add-practice": {"en": "Add practice problem", "ar": "أضف مسألة تدريب"},
+    "remove-practice": {"en": "Remove problem", "ar": "احذف المسألة"},
+    "edit-practice": {"en": "Edit problem", "ar": "عدّل المسألة"},
+    "hide-practice": {"en": "Hide fields", "ar": "أخفِ الحقول"},
+    "choice": {"en": "Choice", "ar": "الخيار"},
+    "add-choice": {"en": "Add choice", "ar": "أضف خيارًا"},
+    "remove-choice": {"en": "Remove choice", "ar": "احذف الخيار"},
+    "correct-choice": {"en": "Correct choice", "ar": "الخيار الصحيح"},
     "option-true": {"en": "True", "ar": "نعم"},
     "option-false": {"en": "False", "ar": "لا"},
     "option-basic": {"en": "Basic", "ar": "أساسيّ"},
@@ -240,18 +253,6 @@
     "practice-question": {
         "en": "Practice question",
         "ar": "سؤال التدريب"
-    },
-    "practice-options": {
-        "en": "Practice options (one per line)",
-        "ar": "خيارات التدريب (خيار في كل سطر)"
-    },
-    "practice-options-ar": {
-        "en": "Arabic practice options (one per line)",
-        "ar": "خيارات التدريب بالعربية (خيار في كل سطر)"
-    },
-    "practice-answers": {
-        "en": "Correct practice option numbers (e.g. 1,3)",
-        "ar": "أرقام خيارات التدريب الصحيحة (مثل 1,3)"
     },
     "practice-explanation": {
         "en": "Practice explanation",

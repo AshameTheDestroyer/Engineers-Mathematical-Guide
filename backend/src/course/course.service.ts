@@ -7,7 +7,7 @@ import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
-import { assertPublishable, courseProblems } from './publish-gate';
+import { TEXT_FIELDS, assertPublishable, courseProblems, courseTextProblems } from './publish-gate';
 
 @Injectable()
 export class CourseService extends BaseService<Course> {
@@ -23,7 +23,9 @@ export class CourseService extends BaseService<Course> {
   }
 
   async create(createDto: DeepPartial<Course>): Promise<Course> {
-    if (createDto.published) await assertPublishable(this.courseRepo, createDto.chapters as string[], true);
+    delete createDto.showcase;
+    delete createDto.showcaseNotice;
+    if (createDto.published) await assertPublishable(this.courseRepo, createDto, 'create');
     return await super.create({
       prerequisites: [],
       postrequisites: [],
@@ -34,10 +36,17 @@ export class CourseService extends BaseService<Course> {
   }
 
   async update(id: string, updateDto: DeepPartial<Course>): Promise<Course> {
-    if (updateDto.published || updateDto.chapters !== undefined) {
+    // Only the seeder marks a course as showcase content.
+    delete updateDto.showcase;
+    if (updateDto.showcaseNotice !== undefined && (await this.findOne(id)).showcase !== true) {
+      delete updateDto.showcaseNotice;
+    }
+    const checked = ['chapters', ...TEXT_FIELDS].some((field) => (updateDto as any)[field] !== undefined);
+    if (updateDto.published || checked) {
       const course = await this.findOne(id);
       if (updateDto.published ?? course.published) {
-        await assertPublishable(this.courseRepo, (updateDto.chapters as string[]) ?? course.chapters);
+        const next = { ...course, ...defined(updateDto as object), chapters: updateDto.chapters ?? course.chapters };
+        await assertPublishable(this.courseRepo, next, course.published ? 'edit' : 'publish');
       }
     }
     if(updateDto.image !== undefined) {
@@ -51,7 +60,7 @@ export class CourseService extends BaseService<Course> {
 
   async isOffered(course: Course, admin = false) {
     if (admin) return true;
-    return course.published === true && (await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0;
+    return course.published === true && courseTextProblems(course).length === 0 && (await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0;
   }
 
   /** Pages through complete published courses only, filtering before pagination. */
@@ -61,7 +70,7 @@ export class CourseService extends BaseService<Course> {
     const published = await collectionOf(this.courseRepo, 'courses').find(filter).toArray();
     const offered: string[] = [];
     for (const course of published) {
-      if ((await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0) {
+      if (courseTextProblems(course).length === 0 && (await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0) {
         offered.push(course._id.toHexString());
       }
     }

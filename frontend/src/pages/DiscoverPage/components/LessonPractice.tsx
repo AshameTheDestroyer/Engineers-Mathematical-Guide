@@ -10,77 +10,66 @@ import { useLocalization } from "@/components/LocalizationProvider/LocalizationP
 
 import locales from "@localization/modules_page.json";
 
-export type LessonPracticeProps = {
-    lessonID: string;
+export type PracticeProblem = {
+    id: string;
     question: string;
     options: Array<string>;
     multiple: boolean;
-    onChecked: (correct: boolean) => void;
 };
 
-export const LessonPractice: FC<LessonPracticeProps> = ({
-    lessonID,
-    question,
-    options,
-    multiple,
-    onChecked,
-}) => {
+type Result = Awaited<ReturnType<typeof CheckLessonPractice>>;
+
+const PracticeItem: FC<{
+    lessonID: string;
+    number: number;
+    problem: PracticeProblem;
+    solved: boolean;
+    onSolved: (solved: Array<string>) => void;
+}> = ({ lessonID, number, problem, solved, onSolved }) => {
+    const { id, question, options, multiple } = problem;
     const { language, GetLocale } = useLocalization();
     const [chosen, setChosen] = useState<Array<number>>([]);
     const T = useStudyText();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
-    const [result, setResult] = useState<{
-        correct: boolean;
-        explanation: string;
-        correctOptions: Array<number>;
-    }>();
+    const [result, setResult] = useState<Result>();
 
-    const explanationText = (
-        value: { en?: string; ar?: string } | string | undefined
-    ) => {
-        if (value == null) {
-            return "";
-        }
-        if (typeof value == "string") {
-            return value;
-        }
-        return (language == "ar" ? value.ar : value.en) || value.en || value.ar || "";
-    };
+    const value = result?.explanation;
+    const explanation =
+        value == null || typeof value == "string"
+            ? (value ?? "")
+            : (language == "ar" ? value.ar : value.en) ?? "";
 
     return (
-        <Flexbox
-            className="border-background-darker rounded-2xl border-2 p-4"
-            gap="4"
-            direction="column"
+        <section
+            aria-label={T("practice-problem", String(number))}
+            className="border-background-darker flex min-w-0 flex-col gap-4 rounded-2xl border-2 p-4"
         >
-            <Typography className="text-lg font-bold" variant="h2">
-                {GetLocale(locales.lessons.practice.title, language)}
-            </Typography>
-            <FormulaText
-                variant="p">
-                {question}
-            </FormulaText>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Typography className="font-bold" variant="h3">
+                    {T("practice-problem", String(number))}
+                </Typography>
+                {solved && (
+                    <span className="border-vibrant-green-normal text-vibrant-green-normal rounded-full border-2 px-3 text-sm font-bold">
+                        ✓ {T("practice-solved")}
+                    </span>
+                )}
+            </div>
+            <FormulaText variant="p">{question}</FormulaText>
             {options.map((option, i) => (
                 <Checkbox
                     key={i}
                     isControlled
                     isRadio={!multiple}
-                    name={`practice-${lessonID}-${i}`}
+                    name={`practice-${lessonID}-${id}-${i}`}
                     checked={chosen.includes(i)}
-                    label={
-                            <FormulaText
-                                variant="span"
-                            >
-                            {option}
-                        </FormulaText>
-                    }
+                    label={<FormulaText variant="span">{option}</FormulaText>}
                     onChange={(e) =>
                         setChosen((current) =>
                             multiple
                                 ? e.target.checked
                                     ? [...current, i]
-                                    : current.filter((value) => value != i)
+                                    : current.filter((other) => other != i)
                                 : [i]
                         )
                     }
@@ -93,14 +82,13 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                     setBusy(true);
                     setFailed(false);
                     try {
-                        const checked = await CheckLessonPractice(lessonID, chosen);
-                        const explanation = explanationText(checked.explanation);
-                        setResult({
-                            correct: checked.correct,
-                            explanation,
-                            correctOptions: checked.correctOptions,
-                        });
-                        onChecked(checked.correct);
+                        const checked = await CheckLessonPractice(
+                            lessonID,
+                            id,
+                            chosen
+                        );
+                        setResult(checked);
+                        onSolved(checked.solved);
                     } catch (error) {
                         console.error(error);
                         setFailed(true);
@@ -124,7 +112,8 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                                 ? "text-vibrant-green-normal font-bold"
                                 : "text-vibrant-red-normal font-bold"
                         }
-                        variant="p">
+                        variant="p"
+                    >
                         {GetLocale(
                             result.correct
                                 ? locales.lessons.practice.correct
@@ -132,10 +121,7 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                             language
                         )}
                     </Typography>
-                    <FormulaText
-                        variant="p">
-                        {result.explanation}
-                    </FormulaText>
+                    <FormulaText variant="p">{explanation}</FormulaText>
                     {!result.correct && (
                         <FormulaText variant="p">
                             {`${GetLocale(locales.lessons.practice.answer, language)} ${result.correctOptions
@@ -145,6 +131,47 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                     )}
                 </Flexbox>
             )}
+        </section>
+    );
+};
+
+export const LessonPractice: FC<{
+    lessonID: string;
+    problems: Array<PracticeProblem>;
+    solved: Array<string>;
+    onSolved: (solved: Array<string>) => void;
+}> = ({ lessonID, problems, solved, onSolved }) => {
+    const { language, GetLocale } = useLocalization();
+    const T = useStudyText();
+    const done = problems.filter((p) => solved.includes(p.id)).length;
+
+    return (
+        <Flexbox
+            id="lesson-practice"
+            className="min-w-0"
+            gap="4"
+            direction="column"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Typography className="text-lg font-bold" variant="h2">
+                    {GetLocale(locales.lessons.practice.title, language)}
+                </Typography>
+                <p aria-live="polite" className="font-bold" id="practice-count">
+                    {T("practice-count")
+                        .replace("{done}", String(done))
+                        .replace("{total}", String(problems.length))}
+                </p>
+            </div>
+            {problems.map((problem, i) => (
+                <PracticeItem
+                    key={problem.id}
+                    lessonID={lessonID}
+                    number={i + 1}
+                    problem={problem}
+                    solved={solved.includes(problem.id)}
+                    onSolved={onSolved}
+                />
+            ))}
         </Flexbox>
     );
 };

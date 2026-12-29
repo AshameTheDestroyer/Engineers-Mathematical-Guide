@@ -4,7 +4,7 @@ import { LocalStorageManager } from "@/managers/LocalStorageManager";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { CourseDTO, DetailedCourseDTO } from "@/schemas/CourseSchema";
 import { ModuleDTO } from "@/schemas/ModuleSchema";
-import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
+import { HasValidPracticeChoices, LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { EnrollmentDTO } from "@/schemas/EnrollmentSchema";
 import { DetailedUserDTO, RoleEnum, UserDTO } from "@/schemas/UserSchema";
@@ -16,6 +16,7 @@ import {
 } from "@/schemas/MathEquationSchema";
 
 import countries from "@json/countries.json";
+import studyText from "@localization/study.json";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 
 type LocalString = { en?: string; ar?: string } | string | undefined;
@@ -25,6 +26,8 @@ type BackendCourse = {
     title: LocalString;
     description: LocalString;
     detailedDescription?: LocalString;
+    showcase?: boolean;
+    showcaseNotice?: LocalString;
     image?: string;
     enrollmentCount?: number;
     ratingsCount?: number;
@@ -57,11 +60,13 @@ type BackendLesson = {
     type: "video" | "reading";
     XP?: number;
     ready?: boolean;
-    practiceQuestion?: LocalString;
-    practiceOptions?: Array<string>;
-    practiceOptionsAr?: Array<string>;
-    practiceMultiple?: boolean;
-    practiceExplanation?: LocalString;
+    practice?: Array<{
+        id: string;
+        question?: LocalString;
+        options?: Array<string>;
+        optionsAr?: Array<string>;
+        multiple?: boolean;
+    }>;
 };
 
 type BackendQuestion = {
@@ -395,6 +400,9 @@ export async function FetchCourse(
     return {
         ...ToCourse(course, tags),
         modules: chapters.map((chapter) => chapter.id),
+        "showcase-notice": course.showcase
+            ? PublishedText(course.showcaseNotice)
+            : undefined,
         "detailed-description":
             Text(course.detailedDescription) || Text(course.description),
         prerequisites: course.prerequisites ?? [],
@@ -479,15 +487,21 @@ export async function FetchLessons(
         LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
 
     const result: Array<LessonDTO> = lessons.map((lesson, i) => {
-        const practiceQuestion = PublishedText(lesson.practiceQuestion);
-        const practiceOptions =
-            language == "ar"
-                ? lesson.practiceOptionsAr ?? []
-                : (lesson.practiceOptions ?? []);
-        const hasPractice =
-            practiceQuestion != "" &&
-            practiceOptions.length >= 2 &&
-            practiceOptions.every((option) => option.trim() != "");
+        const practice = (lesson.practice ?? []).flatMap((problem) => {
+            const question = PublishedText(problem.question);
+            const options =
+                (language == "ar" ? problem.optionsAr : problem.options) ?? [];
+            return question != "" &&
+                HasValidPracticeChoices(options.length) &&
+                options.every((option) => option.trim() != "")
+                ? [{
+                      id: problem.id,
+                      question,
+                      options,
+                      multiple: problem.multiple == true,
+                  }]
+                : [];
+        });
         const base = {
             id: `${lesson.id}-${i + 1}`,
             title: PublishedText(lesson.title),
@@ -496,13 +510,7 @@ export async function FetchLessons(
                 lesson.ready != false &&
                 PublishedText(lesson.content) != "" &&
                 PublishedText(lesson.title) != "",
-            practice: hasPractice
-                ? {
-                      question: practiceQuestion,
-                      options: practiceOptions,
-                      multiple: lesson.practiceMultiple == true,
-                  }
-                : undefined,
+            practice,
         };
         const duration = Math.max(0, Math.round(lesson.duration ?? 0));
         return {
@@ -515,7 +523,7 @@ export async function FetchLessons(
     if (HasExam(chapter)) {
         result.push({
             id: `${chapter.id}-${result.length + 1}`,
-            title: `${Text({ en: "Examination", ar: "الامتحان" })}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
+            title: `${Text(studyText["examination"])}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
             questions: questions.map(ToQuestion),
             time: Math.round(chapter.quizDuration ?? 0),
@@ -548,16 +556,27 @@ export async function FetchLessonContent(id: string | undefined) {
     return ParseLessonMarkdown(content);
 }
 
+/** Ids of the practice problems the signed-in student has solved in a lesson. */
+export async function FetchSolvedPractice(lessonID: string) {
+    const { solved } = await Get<{ solved: Array<string> }>(
+        `/lessons/${lessonID}/practice`,
+        false
+    );
+    return solved;
+}
+
 export async function CheckLessonPractice(
     lessonID: string,
+    problem: string,
     answer: Array<number>
 ) {
     return (
         await HTTPManager.post<{
+            solved: Array<string>;
             correct: boolean;
             correctOptions: Array<number>;
             explanation: LocalString;
-        }>(`/lessons/${lessonID}/practice`, { answer })
+        }>(`/lessons/${lessonID}/practice`, { problem, answer })
     ).data;
 }
 
@@ -968,7 +987,8 @@ export async function FetchEnrollment(
                 "finished-lessons":
                     i < chapterNum - 1
                         ? count
-                        : Math.min(count, Math.max(0, lessonNum - 1)),
+                        : // Only passing the exam finishes the last step of the current module.
+                          Math.max(0, Math.min(count - 1, lessonNum - 1)),
                 grade: enrollment.grades?.[chapter.id],
             };
         }),

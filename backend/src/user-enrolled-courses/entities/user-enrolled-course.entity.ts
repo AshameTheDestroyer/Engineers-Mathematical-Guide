@@ -66,6 +66,7 @@ export class UserEnrolledCourse {
   @Column({ default: {} })
   examReviews?: Record<string, ExamAttempt>;
 
+  /** Solved practice as `lessonId:problemId`. A bare lesson id is that lesson's original problem. */
   @Column({ default: [] })
   practicedLessons?: string[];
 }

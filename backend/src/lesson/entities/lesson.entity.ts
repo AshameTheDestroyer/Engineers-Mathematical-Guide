@@ -3,6 +3,16 @@ import { LocalString } from "src/utils/local-string";
 import { LessonType } from "src/utils/types";
 import { Column, Entity, ObjectId, ObjectIdColumn } from "typeorm";
 
+/** One multiple-choice practice problem of a lesson. */
+export type PracticeProblem = {
+  id: string;
+  question?: LocalString;
+  options?: string[];
+  optionsAr?: string[];
+  answer?: number[];
+  explanation?: LocalString;
+};
+
 @Entity('lessons')
 export class Lesson {
   @ObjectIdColumn()
@@ -43,23 +53,24 @@ export class Lesson {
   @ApiProperty()
   XP: number
 
+  /** Practice problems in the order students see them. */
   @Column({ nullable: true })
-  @ApiProperty({ required: false })
-  practiceQuestion?: LocalString
+  @ApiProperty({ required: false, type: [Object] })
+  practice?: PracticeProblem[]
+
+  // Single practice problem stored by earlier versions.
+  @Column({ nullable: true })
+    practiceQuestion?: LocalString
 
   @Column({ nullable: true })
-  @ApiProperty({ required: false })
-  practiceOptions?: string[]
+    practiceOptions?: string[]
 
   @Column({ nullable: true })
-  @ApiProperty({ required: false })
-  practiceOptionsAr?: string[]
+    practiceOptionsAr?: string[]
 
   @Column({ nullable: true })
-  @ApiProperty({ required: false })
-  practiceAnswer?: number[]
+    practiceAnswer?: number[]
 
   @Column({ nullable: true })
-  @ApiProperty({ required: false })
-  practiceExplanation?: LocalString
+    practiceExplanation?: LocalString
 }

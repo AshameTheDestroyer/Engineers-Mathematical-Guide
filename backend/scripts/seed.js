@@ -7,9 +7,11 @@ const bcrypt = require('bcryptjs');
 const { MongoClient, ObjectId } = require('mongodb');
 const { Client: MinioClient } = require('minio');
 
-const PUBLIC_DIR = path.resolve(__dirname, '../../frontend/public');
-const DATA_DIR = path.join(PUBLIC_DIR, 'data');
+const SEED_DIR = path.resolve(__dirname, '../seed');
+const DATA_DIR = path.join(SEED_DIR, 'data');
 const courseSeed = require('../seed/linear-algebra');
+const { reseededProgress } = require('./seed-progress');
+const showcase = require('./seed-course').showcaseFields(courseSeed);
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
 const glossary = require('./arabic-glossary.json');
@@ -32,7 +34,7 @@ const ref = (kind, key) => idFor(kind, key).toHexString();
 
 function upload(source) {
   if (!source) return '';
-  return fs.existsSync(path.join(PUBLIC_DIR, source)) ? path.basename(source) : '';
+  return fs.existsSync(path.join(SEED_DIR, source)) ? path.basename(source) : '';
 }
 
 async function uploadImages() {
@@ -45,7 +47,7 @@ async function uploadImages() {
   });
   const bucket = process.env.MINIO_BUCKET || 'mathware-images';
   if (!(await minio.bucketExists(bucket))) await minio.makeBucket(bucket);
-  const dir = path.join(PUBLIC_DIR, 'images');
+  const dir = path.join(SEED_DIR, 'images');
   const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
   const files = fs.readdirSync(dir).filter((file) => types[path.extname(file).toLowerCase()]);
   for (const file of files) {
@@ -156,11 +158,7 @@ async function main() {
         duration: lesson.duration,
         type: 'reading',
         XP: 0,
-        practiceQuestion: lesson.practice.question,
-        practiceOptions: lesson.practice.options,
-        practiceOptionsAr: lesson.practice.optionsAr,
-        practiceAnswer: lesson.practice.answer,
-        practiceExplanation: lesson.practice.explanation,
+        practice: lesson.practice,
       });
       return lessonId;
     });
@@ -233,6 +231,11 @@ async function main() {
       },
     );
   }
+  for (const enrollment of enrollments) {
+    // Hand-added lessons are gone, so nobody may stay past the reseeded exam.
+    const changes = reseededProgress(enrollment, chapters);
+    if (changes) await db.collection('users-enrolled-courses').updateOne({ _id: enrollment._id }, { $set: changes });
+  }
   console.log(`users-enrolled-courses: ${enrollments.length} kept`);
   const ratingsSum = ratings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);
 
@@ -242,6 +245,7 @@ async function main() {
       title: courseSeed.title,
       description: courseSeed.description,
       detailedDescription: courseSeed.detailedDescription,
+      ...showcase,
       image: upload(courseSeed.image),
       enrollmentCount: enrollments.length,
       ratingsCount: ratings.length,
@@ -260,7 +264,7 @@ async function main() {
   await replaceAll(db, 'tags', tags);
   await replaceAll(db, 'courses-tags', courseTags);
 
-  const equations = read('detailed_math_equations.dummy.json');
+  const equations = read('math-equations.json');
   await replaceAll(
     db,
     'math-equations',
@@ -277,7 +281,7 @@ async function main() {
     })),
   );
 
-  const tracks = read('detailed_learning_tracks.dummy.json');
+  const tracks = read('learning-tracks.json');
   const trackIds = tracks.map((track) => ref('learning-track', track.id));
   await users.updateMany(
     { specialization: { $nin: [null, '', ...trackIds] } },
@@ -305,7 +309,7 @@ async function main() {
     })),
   );
 
-  const routes = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'localization/routes.json'), 'utf8'));
+  const routes = read('pages.json');
   await replaceAll(
     db,
     'pages',

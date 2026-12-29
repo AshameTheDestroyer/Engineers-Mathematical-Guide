@@ -26,6 +26,7 @@ export const CourseSchema = z.object({
 export const DetailedCourseSchema = z.intersection(
     CourseSchema,
     z.object({
+        "showcase-notice": z.string().optional(),
         modules: z.array(z.string(), { required_error: "required" }),
         "detailed-description": z.string({ required_error: "required" }),
         prerequisites: z.array(z.string(), { required_error: "required" }),

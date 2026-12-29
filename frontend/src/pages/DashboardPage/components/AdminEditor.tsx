@@ -9,6 +9,7 @@ import { Typography } from "@/components/Typography/Typography";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import {
     FC,
+    Fragment,
     ReactNode,
     useEffect,
     useState,
@@ -31,6 +32,9 @@ import {
 import locales from "@localization/admin.json";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
+import { QuestionPreview } from "./QuestionPreview";
+import { PracticeEditor } from "./PracticeEditor";
+import { FromPracticeDrafts, ToPracticeDrafts } from "./PracticeDrafts";
 
 export type AdminLabel = keyof typeof locales;
 type Values = Record<string, any>;
@@ -40,6 +44,8 @@ type FieldBase = {
     label: AdminLabel;
     required?: boolean;
     only?: "create" | "edit";
+    /** Name of a flag the loaded record must have for this field to appear. */
+    shownBy?: string;
 };
 
 export type AdminField = FieldBase &
@@ -56,6 +62,7 @@ export type AdminField = FieldBase &
         | { kind: "tags" }
         | { kind: "courses" }
         | { kind: "lines" }
+        | { kind: "practice" }
     );
 
 export type AdminResource = {
@@ -197,6 +204,8 @@ function InitialValue(field: AdminField, value: any) {
             return (value ?? []).join("\n");
         case "courses":
             return value ?? [];
+        case "practice":
+            return ToPracticeDrafts(value);
         case "number":
             return value ?? field.min ?? 0;
         case "select":
@@ -222,6 +231,8 @@ function FinalValue(field: AdminField, value: any) {
                 .filter(Boolean);
         case "number":
             return Number(value);
+        case "practice":
+            return FromPracticeDrafts(value);
         default:
             return value;
     }
@@ -331,8 +342,12 @@ export const AdminForm: FC<{
     const T = useAdminLocale();
     const { Alert } = useToast();
     const mode = id == null ? "create" : "edit";
-    const fields = config.fields.filter(
+    const candidates = config.fields.filter(
         (field) => field.only == null || field.only == mode
+    );
+    const [flags, setFlags] = useState<Values>({});
+    const fields = candidates.filter(
+        (field) => field.shownBy == null || flags[field.shownBy] === true
     );
     const [values, setValues] = useState<Values>();
     const [error, setError] = useState<string>();
@@ -340,16 +355,18 @@ export const AdminForm: FC<{
 
     useEffect(() => {
         let active = true;
-        const Fill = (record: Values) =>
-            active &&
+        const Fill = (record: Values) => {
+            if (active) setFlags(record);
+            return active &&
             setValues(
                 Object.fromEntries(
-                    fields.map((field) => [
+                    candidates.map((field) => [
                         field.name,
                         InitialValue(field, record[field.name]),
                     ])
                 )
             );
+        };
         if (id == null) {
             Fill(config.defaults ?? {});
         } else {
@@ -422,172 +439,212 @@ export const AdminForm: FC<{
     return (
         <form className="flex flex-col gap-4" onSubmit={Submit}>
             {fields.map((field) => {
-                const value = values[field.name];
-                const label = T(field.label);
-                const Change = (next: unknown) => Set(field.name, next);
-                switch (field.kind) {
-                    case "localized":
-                        return (
-                            <BilingualField
-                                key={field.name}
-                                name={field.name}
-                                label={label}
-                                value={value}
-                                required={field.required}
-                                multiline={field.multiline}
-                                onChange={Change}
-                            />
-                        );
-                    case "tags":
-                        return (
-                            <BilingualField
-                                key={field.name}
-                                name={field.name}
-                                label={label}
-                                value={value}
-                                onChange={Change}
-                            />
-                        );
-                    case "select":
-                        return (
-                            <Field
-                                key={field.name}
-                                label={label}
-                                htmlFor={`input-${field.name}`}
-                            >
-                                <select
-                                    id={`input-${field.name}`}
-                                    className={`${controlClassName} bg-background-light`}
+                const content = () => {
+                    const value = values[field.name];
+                    const label = T(field.label);
+                    const Change = (next: unknown) => Set(field.name, next);
+                    switch (field.kind) {
+                        case "practice":
+                            return (
+                                <PracticeEditor
+                                    key={field.name}
+                                    label={label}
                                     value={value}
-                                    onChange={(e) => Change(e.target.value)}
+                                    onChange={Change}
+                                />
+                            );
+                        case "localized":
+                            return (
+                                <BilingualField
+                                    key={field.name}
+                                    name={field.name}
+                                    label={label}
+                                    value={value}
+                                    required={field.required}
+                                    multiline={field.multiline}
+                                    onChange={Change}
+                                />
+                            );
+                        case "tags":
+                            return (
+                                <BilingualField
+                                    key={field.name}
+                                    name={field.name}
+                                    label={label}
+                                    value={value}
+                                    onChange={Change}
+                                />
+                            );
+                        case "select":
+                            return (
+                                <Field
+                                    key={field.name}
+                                    label={label}
+                                    htmlFor={`input-${field.name}`}
                                 >
-                                    {field.options.map((option) => (
-                                        <option key={option} value={option}>
-                                            {`option-${option}` in locales
-                                                ? T(`option-${option}` as AdminLabel)
-                                                : option.toTitleCase()}
-                                        </option>
+                                    <select
+                                        id={`input-${field.name}`}
+                                        className={`${controlClassName} bg-background-light`}
+                                        value={value}
+                                        onChange={(e) => Change(e.target.value)}
+                                    >
+                                        {field.options.map((option) => (
+                                            <option key={option} value={option}>
+                                                {`option-${option}` in locales
+                                                    ? T(`option-${option}` as AdminLabel)
+                                                    : option.toTitleCase()}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </Field>
+                            );
+                        case "image":
+                            return (
+                                <ImageField
+                                    key={field.name}
+                                    name={field.name}
+                                    label={label}
+                                    value={value}
+                                    onChange={Change}
+                                    onError={setError}
+                                    setBusy={setBusy}
+                                />
+                            );
+                        case "courses":
+                            return (
+                                <CoursesField
+                                    key={field.name}
+                                    label={label}
+                                    value={value}
+                                    exclude={
+                                        config.resource == "courses"
+                                            ? id
+                                            : undefined
+                                    }
+                                    onChange={Change}
+                                />
+                            );
+                        case "number":
+                            return (
+                                <Input
+                                    key={field.name}
+                                    name={field.name}
+                                    type="number"
+                                    label={label}
+                                    min={field.min}
+                                    max={field.max}
+                                    step={1}
+                                    required
+                                    functionallyRequired
+                                    value={value}
+                                    onChange={(e) => Change(e.target.value)}
+                                />
+                            );
+                        case "lines":
+                            return (
+                                <Field
+                                    key={field.name}
+                                    label={label}
+                                    htmlFor={`input-${field.name}`}
+                                >
+                                    <textarea
+                                        id={`input-${field.name}`}
+                                        className={controlClassName}
+                                        rows={4}
+                                        dir={field.name.endsWith("Ar") ? "rtl" : "ltr"}
+                                        required={field.required}
+                                        value={value}
+                                        onChange={(e) => Change(e.target.value)}
+                                    />
+                                </Field>
+                            );
+                        default:
+                            return field.multiline ? (
+                                <Field
+                                    key={field.name}
+                                    label={label}
+                                    htmlFor={`input-${field.name}`}
+                                >
+                                    <textarea
+                                        id={`input-${field.name}`}
+                                        className={controlClassName}
+                                        rows={3}
+                                        required={field.required}
+                                        value={value}
+                                        onChange={(e) => Change(e.target.value)}
+                                    />
+                                </Field>
+                            ) : (
+                                <Input
+                                    key={field.name}
+                                    name={field.name}
+                                    type={field.type ?? "text"}
+                                    label={label}
+                                    required={field.required}
+                                    functionallyRequired={field.required}
+                                    autoComplete={
+                                        field.type == "password"
+                                            ? "new-password"
+                                            : "off"
+                                    }
+                                    value={value}
+                                    onChange={(e) => Change(e.target.value)}
+                                />
+                            );
+                    }
+                };
+                return config.resource == "lessons" && field.name == "content" ? (
+                    <Fragment key={field.name}>
+                        {content()}
+                        <div className="grid gap-3 md:grid-cols-2">
+                            {(["en", "ar"] as const).map((language) => (
+                                <div
+                                    key={language}
+                                    className="border-tertiary-light-active flex flex-col gap-3 rounded-xl border-2 p-3"
+                                >
+                                    <p className="font-bold">
+                                        {T("preview")} ({T(language == "en" ? "english" : "arabic")})
+                                    </p>
+                                    {ParseLessonMarkdown(
+                                        values.content[language] ?? ""
+                                    ).map((block, i) => (
+                                        <Markdown
+                                            key={i}
+                                            {...block}
+                                            direction={language == "ar" ? "rtl" : "ltr"}
+                                        />
                                     ))}
-                                </select>
-                            </Field>
-                        );
-                    case "image":
-                        return (
-                            <ImageField
-                                key={field.name}
-                                name={field.name}
-                                label={label}
-                                value={value}
-                                onChange={Change}
-                                onError={setError}
-                                setBusy={setBusy}
-                            />
-                        );
-                    case "courses":
-                        return (
-                            <CoursesField
-                                key={field.name}
-                                label={label}
-                                value={value}
-                                exclude={
-                                    config.resource == "courses"
-                                        ? id
-                                        : undefined
-                                }
-                                onChange={Change}
-                            />
-                        );
-                    case "number":
-                        return (
-                            <Input
-                                key={field.name}
-                                name={field.name}
-                                type="number"
-                                label={label}
-                                min={field.min}
-                                max={field.max}
-                                step={1}
-                                required
-                                functionallyRequired
-                                value={value}
-                                onChange={(e) => Change(e.target.value)}
-                            />
-                        );
-                    case "lines":
-                        return (
-                            <Field
-                                key={field.name}
-                                label={label}
-                                htmlFor={`input-${field.name}`}
-                            >
-                                <textarea
-                                    id={`input-${field.name}`}
-                                    className={controlClassName}
-                                    rows={4}
-                                    dir={field.name.endsWith("Ar") ? "rtl" : "ltr"}
-                                    required={field.required}
-                                    value={value}
-                                    onChange={(e) => Change(e.target.value)}
-                                />
-                            </Field>
-                        );
-                    default:
-                        return field.multiline ? (
-                            <Field
-                                key={field.name}
-                                label={label}
-                                htmlFor={`input-${field.name}`}
-                            >
-                                <textarea
-                                    id={`input-${field.name}`}
-                                    className={controlClassName}
-                                    rows={3}
-                                    required={field.required}
-                                    value={value}
-                                    onChange={(e) => Change(e.target.value)}
-                                />
-                            </Field>
-                        ) : (
-                            <Input
-                                key={field.name}
-                                name={field.name}
-                                type={field.type ?? "text"}
-                                label={label}
-                                required={field.required}
-                                functionallyRequired={field.required}
-                                autoComplete={
-                                    field.type == "password"
-                                        ? "new-password"
-                                        : "off"
-                                }
-                                value={value}
-                                onChange={(e) => Change(e.target.value)}
-                            />
-                        );
-                }
-            })}
-            {config.resource == "lessons" && values.content != null && (
-                <div className="grid gap-3 md:grid-cols-2">
-                    {(["en", "ar"] as const).map((language) => (
-                        <div
-                            key={language}
-                            className="border-tertiary-light-active flex flex-col gap-3 rounded-xl border-2 p-3"
-                        >
-                            <p className="font-bold">
-                                {T("preview")} ({T(language == "en" ? "english" : "arabic")})
-                            </p>
-                            {ParseLessonMarkdown(
-                                values.content[language] ?? ""
-                            ).map((block, i) => (
-                                <Markdown
-                                    key={i}
-                                    {...block}
-                                    direction={language == "ar" ? "rtl" : "ltr"}
-                                />
+                                </div>
                             ))}
                         </div>
-                    ))}
-                </div>
+                                    </Fragment>
+                ) : (
+                    content()
+                );
+            })}
+            {config.resource == "questions" && values.question != null && (
+                <QuestionPreview
+                    value={{
+                        question: values.question,
+                        explanation: values.explanation,
+                        choices: (() => {
+                            const [en, ar] = ["options", "optionsAr"].map(
+                                (name) =>
+                                    FinalValue(
+                                        { name, label: "options", kind: "lines" },
+                                        values[name]
+                                    ) as Array<string>
+                            );
+                            return Array.from(
+                                { length: Math.max(en.length, ar.length) },
+                                (_, i) => ({ en: en[i] ?? "", ar: ar[i] ?? "" })
+                            );
+                        })(),
+                        answer: String(values.answers ?? "")
+                            .split(",")
+                            .map((value) => Number(value.trim()) - 1),
+                    }}
+                />
             )}
             {errorText}
             <div className="flex justify-end gap-3">

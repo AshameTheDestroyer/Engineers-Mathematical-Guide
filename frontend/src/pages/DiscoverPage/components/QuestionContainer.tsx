@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { Locale } from "@/components/Locale/Locale";
 import { Dispatch, FC, SetStateAction } from "react";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -38,6 +39,8 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
     setChosenAnswers,
     showCorrectAnswers,
 }) => {
+    const T = useStudyText();
+
     function GetVariant(i: number): Variant {
         if (!showCorrectAnswers) {
             return "default";
@@ -85,6 +88,25 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
         return "default";
     }
 
+    function Mark({ i }: { i: number }) {
+        const variant = GetVariant(i);
+        if (variant == "default") {
+            return null;
+        }
+        const marks = [
+            ...(variant == "error" ? [] : [`✓ ${T("review-correct")}`]),
+            ...(variant == "primary" ? [] : [`${variant == "error" ? "✗ " : ""}${T("review-yours")}`]),
+        ];
+        return marks.map((mark) => (
+            <span
+                key={mark}
+                className={`ms-2 inline-block rounded-full border-2 px-2 text-sm font-bold ${variant == "error" ? "border-vibrant-red-normal" : "border-current"}`}
+            >
+                {mark}
+            </span>
+        ));
+    }
+
     return (
         <Flexbox gap="8" direction="column">
             <Flexbox
@@ -130,11 +152,10 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                                 : chosenAnswers.includes(i)
                         }
                         label={
-                            <FormulaText
-                                variant="span"
-                            >
-                                {option}
-                            </FormulaText>
+                            <span>
+                                <FormulaText variant="span">{option}</FormulaText>
+                                {showCorrectAnswers && Mark({ i })}
+                            </span>
                         }
                         onChange={(e) =>
                             !showCorrectAnswers &&

@@ -1,4 +1,6 @@
 /** Published Linear Algebra course: English and Arabic teaching text, practice, and checked exams. */
+const morePractice = require('./more-practice');
+
 const L = (en, ar) => ({ en, ar });
 
 function lesson(key, title, content, practice) {
@@ -7,7 +9,8 @@ function lesson(key, title, content, practice) {
     title,
     content,
     duration: 420,
-    practice,
+    // Id '1' keeps credit for students who solved this problem before there were two.
+    practice: [{ id: '1', ...practice }, { id: '2', ...morePractice[key] }],
   };
 }
 
@@ -226,8 +229,8 @@ In $\\mathbb{R}^n$, more than $n$ vectors are always dependent. Two vectors in $
         ),
         {
           question: L(
-            'Are $[1, 2]$ and $[2, 4]$ linearly independent?',
-            'هل $[1, 2]$ و $[2, 4]$ مستقلان خطيًا؟',
+            'Are $[3, 1]$ and $[6, 2]$ linearly independent?',
+            'هل $[3, 1]$ و $[6, 2]$ مستقلان خطيًا؟',
           ),
           options: [
             'Yes, because neither vector is zero',
@@ -243,19 +246,19 @@ In $\\mathbb{R}^n$, more than $n$ vectors are always dependent. Two vectors in $
           ],
           answer: [1],
           explanation: L(
-            '$[2, 4] = 2[1, 2]$, so a nontrivial combination gives zero. Their span is a line, not the plane.',
-            '$[2, 4] = 2[1, 2]$، فتركيب غير تافه يعطي الصفر. مداهما مستقيم وليس المستوي.',
+            '$[6, 2] = 2[3, 1]$, so a nontrivial combination gives zero. Their span is a line, not the plane.',
+            '$[6, 2] = 2[3, 1]$، فتركيب غير تافه يعطي الصفر. مداهما مستقيم وليس المستوي.',
           ),
         },
       ),
     ],
     questions: [
       q(
-        L('Which pair solves $2x + y = 5$ and $x - y = 1$?', 'أي زوج يحل $2x + y = 5$ و $x - y = 1$؟'),
-        ['$(1, 3)$', '$(2, 1)$', '$(3, -1)$', '$(0, 5)$'],
-        ['$(1, 3)$', '$(2, 1)$', '$(3, -1)$', '$(0, 5)$'],
+        L('Which pair solves $3x + y = 10$ and $x - y = 2$?', 'أي زوج يحل $3x + y = 10$ و $x - y = 2$؟'),
+        ['$(2, 4)$', '$(3, 1)$', '$(4, -2)$', '$(5, 3)$'],
+        ['$(2, 4)$', '$(3, 1)$', '$(4, -2)$', '$(5, 3)$'],
         [1],
-        L('Adding the equations gives $3x = 6$, so $x = 2$ and $y = 1$.', 'جمع المعادلتين يعطي $3x = 6$، إذن $x = 2$ و $y = 1$.'),
+        L('Adding the equations gives $4x = 12$, so $x = 3$ and $y = 1$.', 'جمع المعادلتين يعطي $4x = 12$، إذن $x = 3$ و $y = 1$.'),
       ),
       q(
         L('The equations $x + y = 1$ and $x + y = 3$ describe', 'المعادلتان $x + y = 1$ و $x + y = 3$ تصفان'),
@@ -295,19 +298,19 @@ In $\\mathbb{R}^n$, more than $n$ vectors are always dependent. Two vectors in $
           'أي مجموعة مستقلة خطيًا في $\\mathbb{R}^2$؟',
         ),
         [
-          '$\\{[1, 2], [2, 4]\\}$',
-          '$\\{[1, 0], [0, 1]\\}$',
+          '$\\{[2, 1], [6, 3]\\}$',
+          '$\\{[1, 3], [2, 1]\\}$',
           '$\\{[1, 1], [2, 2], [3, 3]\\}$',
           '$\\{[0, 0], [1, 0]\\}$',
         ],
         [
-          '$\\{[1, 2], [2, 4]\\}$',
-          '$\\{[1, 0], [0, 1]\\}$',
+          '$\\{[2, 1], [6, 3]\\}$',
+          '$\\{[1, 3], [2, 1]\\}$',
           '$\\{[1, 1], [2, 2], [3, 3]\\}$',
           '$\\{[0, 0], [1, 0]\\}$',
         ],
         [1],
-        L('The standard basis vectors are independent. The other sets contain a multiple, three vectors in $\\mathbb{R}^2$, or the zero vector.', 'متجها الأساس القياسي مستقلان. المجموعات الأخرى فيها مضاعف، أو ثلاثة متجهات في $\\mathbb{R}^2$، أو المتجه الصفري.'),
+        L('$[1, 3]$ and $[2, 1]$ are independent because neither is a multiple of the other. The other sets contain a multiple, three vectors in $\\mathbb{R}^2$, or the zero vector.', 'المتجهان $[1, 3]$ و $[2, 1]$ مستقلان لأن أيًا منهما ليس مضاعفًا للآخر. المجموعات الأخرى فيها مضاعف، أو ثلاثة متجهات في $\\mathbb{R}^2$، أو المتجه الصفري.'),
       ),
     ],
   },
@@ -409,25 +412,25 @@ $$
         ),
         {
           question: L(
-            'What is $\\begin{bmatrix} 1 & 2 \\\\ 0 & 1 \\end{bmatrix}\\begin{bmatrix} 3 \\\\ 4 \\end{bmatrix}$?',
-            'ما ناتج $\\begin{bmatrix} 1 & 2 \\\\ 0 & 1 \\end{bmatrix}\\begin{bmatrix} 3 \\\\ 4 \\end{bmatrix}$؟',
+            'What is $\\begin{bmatrix} 2 & 1 \\\\ 0 & 3 \\end{bmatrix}\\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}$?',
+            'ما ناتج $\\begin{bmatrix} 2 & 1 \\\\ 0 & 3 \\end{bmatrix}\\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}$؟',
           ),
           options: [
-            '$\\begin{bmatrix} 3 \\\\ 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 11 \\\\ 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 7 \\\\ 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 11 \\\\ 3 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 4 \\\\ 6 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 3 \\\\ 6 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 4 \\\\ 5 \\end{bmatrix}$',
           ],
           optionsAr: [
-            '$\\begin{bmatrix} 3 \\\\ 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 11 \\\\ 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 7 \\\\ 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 11 \\\\ 3 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 4 \\\\ 6 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 3 \\\\ 6 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 4 \\\\ 5 \\end{bmatrix}$',
           ],
           answer: [1],
           explanation: L(
-            'The first entry is $1\\cdot 3 + 2\\cdot 4 = 11$. The second entry is $0\\cdot 3 + 1\\cdot 4 = 4$.',
-            'المدخل الأول $1\\cdot 3 + 2\\cdot 4 = 11$. المدخل الثاني $0\\cdot 3 + 1\\cdot 4 = 4$.',
+            'The first entry is $2\\cdot 1 + 1\\cdot 2 = 4$. The second entry is $0\\cdot 1 + 3\\cdot 2 = 6$.',
+            'المدخل الأول $2\\cdot 1 + 1\\cdot 2 = 4$. المدخل الثاني $0\\cdot 1 + 3\\cdot 2 = 6$.',
           ),
         },
       ),
@@ -466,19 +469,19 @@ $$
         ),
         {
           question: L(
-            'Which matrix is the inverse of $\\begin{bmatrix} 2 & 0 \\\\ 0 & 4 \\end{bmatrix}$?',
-            'أي مصفوفة هي معكوس $\\begin{bmatrix} 2 & 0 \\\\ 0 & 4 \\end{bmatrix}$؟',
+            'Which matrix is the inverse of $\\begin{bmatrix} 3 & 0 \\\\ 0 & 5 \\end{bmatrix}$?',
+            'أي مصفوفة هي معكوس $\\begin{bmatrix} 3 & 0 \\\\ 0 & 5 \\end{bmatrix}$؟',
           ),
           options: [
-            '$\\begin{bmatrix} 2 & 0 \\\\ 0 & 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 1/2 & 0 \\\\ 0 & 1/4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 4 & 0 \\\\ 0 & 2 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 3 & 0 \\\\ 0 & 5 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 1/3 & 0 \\\\ 0 & 1/5 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 5 & 0 \\\\ 0 & 3 \\end{bmatrix}$',
             '$\\begin{bmatrix} -2 & 0 \\\\ 0 & -4 \\end{bmatrix}$',
           ],
           optionsAr: [
-            '$\\begin{bmatrix} 2 & 0 \\\\ 0 & 4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 1/2 & 0 \\\\ 0 & 1/4 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 4 & 0 \\\\ 0 & 2 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 3 & 0 \\\\ 0 & 5 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 1/3 & 0 \\\\ 0 & 1/5 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 5 & 0 \\\\ 0 & 3 \\end{bmatrix}$',
             '$\\begin{bmatrix} -2 & 0 \\\\ 0 & -4 \\end{bmatrix}$',
           ],
           answer: [1],
@@ -529,15 +532,15 @@ $\\det(AB) = (\\det A)(\\det B)$. وعلى الخصوص $\\det(A^{-1}) = 1/\\det
         ),
         {
           question: L(
-            'What is $\\det\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$?',
-            'ما قيمة $\\det\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$؟',
+            'What is $\\det\\begin{bmatrix} 3 & 5 \\\\ 2 & 1 \\end{bmatrix}$?',
+            'ما قيمة $\\det\\begin{bmatrix} 3 & 5 \\\\ 2 & 1 \\end{bmatrix}$؟',
           ),
-          options: ['$2$', '$-2$', '$10$', '$-10$'],
-          optionsAr: ['$2$', '$-2$', '$10$', '$-10$'],
+          options: ['$7$', '$-7$', '$13$', '$-13$'],
+          optionsAr: ['$7$', '$-7$', '$13$', '$-13$'],
           answer: [1],
           explanation: L(
-            'The determinant is $1\\cdot 4 - 2\\cdot 3 = -2$.',
-            'المحدد هو $1\\cdot 4 - 2\\cdot 3 = -2$.',
+            'The determinant is $3\\cdot 1 - 5\\cdot 2 = -7$.',
+            'المحدد هو $3\\cdot 1 - 5\\cdot 2 = -7$.',
           ),
         },
       ),
@@ -655,8 +658,8 @@ The line $H = \\{ [x, 2x] : x \\in \\mathbb{R} \\}$ is a subspace of $\\mathbb{R
         ),
         {
           question: L(
-            'Why is the line $x + y = 1$ not a subspace of $\\mathbb{R}^2$?',
-            'لماذا المستقيم $x + y = 1$ ليس فضاءً جزئيًا من $\\mathbb{R}^2$؟',
+            'Why is the line $x + y = 5$ not a subspace of $\\mathbb{R}^2$?',
+            'لماذا المستقيم $x + y = 5$ ليس فضاءً جزئيًا من $\\mathbb{R}^2$؟',
           ),
           options: [
             'It does not contain the zero vector',
@@ -672,8 +675,8 @@ The line $H = \\{ [x, 2x] : x \\in \\mathbb{R} \\}$ is a subspace of $\\mathbb{R
           ],
           answer: [0],
           explanation: L(
-            'The origin has $0+0 = 0 \\neq 1$, so it is not on the line. A subspace must contain zero.',
-            'المبدأ يحقق $0+0 = 0 \\neq 1$، فهو ليس على المستقيم. الفضاء الجزئي يجب أن يحتوي الصفر.',
+            'The origin has $0+0 = 0 \\neq 5$, so it is not on the line. A subspace must contain zero.',
+            'المبدأ يحقق $0+0 = 0 \\neq 5$، فهو ليس على المستقيم. الفضاء الجزئي يجب أن يحتوي الصفر.',
           ),
         },
       ),
@@ -745,15 +748,15 @@ The set $\\{ [1, 0], [0, 1] \\}$ is a basis of $\\mathbb{R}^2$. The set $\\{ [1,
         ),
         {
           question: L(
-            'What is the dimension of the line of multiples of $[1, 2]$ in $\\mathbb{R}^2$?',
-            'ما بعد مستقيم مضاعفات $[1, 2]$ في $\\mathbb{R}^2$؟',
+            'What is the dimension of the line of multiples of $[4, -1]$ in $\\mathbb{R}^2$?',
+            'ما بعد مستقيم مضاعفات $[4, -1]$ في $\\mathbb{R}^2$؟',
           ),
           options: ['$0$', '$1$', '$2$', '$3$'],
           optionsAr: ['$0$', '$1$', '$2$', '$3$'],
           answer: [1],
           explanation: L(
-            'The single nonzero vector $[1, 2]$ is a basis of the line, so the dimension is $1$.',
-            'المتجه غير الصفري $[1, 2]$ وحده قاعدة للمستقيم، فالبعد $1$.',
+            'The single nonzero vector $[4, -1]$ is a basis of the line, so the dimension is $1$.',
+            'المتجه غير الصفري $[4, -1]$ وحده قاعدة للمستقيم، فالبعد $1$.',
           ),
         },
       ),
@@ -898,15 +901,15 @@ For $A = \\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}$, the eigenvalues are 
         ),
         {
           question: L(
-            'Which vector is an eigenvector of $\\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}$ for eigenvalue $2$?',
-            'أي متجه ذاتي لـ $\\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}$ للقيمة الذاتية $2$؟',
+            'Which vector is an eigenvector of $\\begin{bmatrix} 5 & 0 \\\\ 0 & 4 \\end{bmatrix}$ for eigenvalue $5$?',
+            'أي متجه ذاتي لـ $\\begin{bmatrix} 5 & 0 \\\\ 0 & 4 \\end{bmatrix}$ للقيمة الذاتية $5$؟',
           ),
-          options: ['$[0, 1]$', '$[1, 0]$', '$[1, 1]$', '$[2, 3]$'],
-          optionsAr: ['$[0, 1]$', '$[1, 0]$', '$[1, 1]$', '$[2, 3]$'],
+          options: ['$[0, 1]$', '$[1, 0]$', '$[1, 1]$', '$[5, 4]$'],
+          optionsAr: ['$[0, 1]$', '$[1, 0]$', '$[1, 1]$', '$[5, 4]$'],
           answer: [1],
           explanation: L(
-            '$A[1, 0] = [2, 0] = 2[1, 0]$. The vector $[0, 1]$ belongs to eigenvalue $3$.',
-            '$A[1, 0] = [2, 0] = 2[1, 0]$. المتجه $[0, 1]$ يخص القيمة الذاتية $3$.',
+            '$A[1, 0] = [5, 0] = 5[1, 0]$. The vector $[0, 1]$ belongs to eigenvalue $4$.',
+            '$A[1, 0] = [5, 0] = 5[1, 0]$. المتجه $[0, 1]$ يخص القيمة الذاتية $4$.',
           ),
         },
       ),
@@ -933,25 +936,25 @@ $A = \\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}$ قطرية أصلًا. إ
         ),
         {
           question: L(
-            'What is $\\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}^3$?',
-            'ما قيمة $\\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}^3$؟',
+            'What is $\\begin{bmatrix} 3 & 0 \\\\ 0 & 4 \\end{bmatrix}^2$?',
+            'ما قيمة $\\begin{bmatrix} 3 & 0 \\\\ 0 & 4 \\end{bmatrix}^2$؟',
           ),
           options: [
-            '$\\begin{bmatrix} 6 & 0 \\\\ 0 & 9 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 8 & 0 \\\\ 0 & 27 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 8 & 0 \\\\ 0 & 9 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 6 & 0 \\\\ 0 & 8 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 9 & 0 \\\\ 0 & 16 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 3 & 0 \\\\ 0 & 4 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 9 & 0 \\\\ 0 & 8 \\end{bmatrix}$',
           ],
           optionsAr: [
-            '$\\begin{bmatrix} 6 & 0 \\\\ 0 & 9 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 8 & 0 \\\\ 0 & 27 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 2 & 0 \\\\ 0 & 3 \\end{bmatrix}$',
-            '$\\begin{bmatrix} 8 & 0 \\\\ 0 & 9 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 6 & 0 \\\\ 0 & 8 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 9 & 0 \\\\ 0 & 16 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 3 & 0 \\\\ 0 & 4 \\end{bmatrix}$',
+            '$\\begin{bmatrix} 9 & 0 \\\\ 0 & 8 \\end{bmatrix}$',
           ],
           answer: [1],
           explanation: L(
-            'A diagonal matrix is powered by cubing each diagonal entry: $2^3 = 8$ and $3^3 = 27$.',
-            'قوة المصفوفة القطرية تُحسب بتكعيب كل مدخل قطري: $2^3 = 8$ و $3^3 = 27$.',
+            'Squaring a diagonal matrix squares each diagonal entry: $3^2 = 9$ and $4^2 = 16$.',
+            'تربيع المصفوفة القطرية يعني تربيع كل مدخل قطري: $3^2 = 9$ و $4^2 = 16$.',
           ),
         },
       ),
@@ -986,15 +989,15 @@ $$
         ),
         {
           question: L(
-            'What is the orthogonal projection of $[1, 1]$ onto the line of $[1, 0]$?',
-            'ما الإسقاط العمودي لـ $[1, 1]$ على مستقيم $[1, 0]$؟',
+            'What is the orthogonal projection of $[2, 3]$ onto the line of $[0, 2]$?',
+            'ما الإسقاط العمودي لـ $[2, 3]$ على مستقيم $[0, 2]$؟',
           ),
-          options: ['$[1, 1]$', '$[1, 0]$', '$[0, 1]$', '$[0, 0]$'],
-          optionsAr: ['$[1, 1]$', '$[1, 0]$', '$[0, 1]$', '$[0, 0]$'],
+          options: ['$[2, 3]$', '$[0, 3]$', '$[2, 0]$', '$[0, 0]$'],
+          optionsAr: ['$[2, 3]$', '$[0, 3]$', '$[2, 0]$', '$[0, 0]$'],
           answer: [1],
           explanation: L(
-            '$\\frac{[1,1]\\cdot[1,0]}{[1,0]\\cdot[1,0]}[1,0] = [1, 0]$.',
-            '$\\frac{[1,1]\\cdot[1,0]}{[1,0]\\cdot[1,0]}[1,0] = [1, 0]$.',
+            '$\\frac{[2,3]\\cdot[0,2]}{[0,2]\\cdot[0,2]}[0,2] = [0, 3]$.',
+            '$\\frac{[2,3]\\cdot[0,2]}{[0,2]\\cdot[0,2]}[0,2] = [0, 3]$.',
           ),
         },
       ),
@@ -1029,15 +1032,15 @@ $$
         ),
         {
           question: L(
-            'The least-squares constant fit to the values $1$ and $3$ is',
-            'ملاءمة الثابت بالمربعات الصغرى للقيمتين $1$ و $3$ هي',
+            'The least-squares constant fit to the values $4$ and $6$ is',
+            'ملاءمة الثابت بالمربعات الصغرى للقيمتين $4$ و $6$ هي',
           ),
-          options: ['$1$', '$2$', '$3$', '$4$'],
-          optionsAr: ['$1$', '$2$', '$3$', '$4$'],
+          options: ['$4$', '$5$', '$6$', '$10$'],
+          optionsAr: ['$4$', '$5$', '$6$', '$10$'],
           answer: [1],
           explanation: L(
-            'The normal equation is $2c = 4$, so $c = 2$, the average of $1$ and $3$.',
-            'المعادلة الناظمية $2c = 4$، إذن $c = 2$، وهو متوسط $1$ و $3$.',
+            'The normal equation is $2c = 10$, so $c = 5$, the average of $4$ and $6$.',
+            'المعادلة الناظمية $2c = 10$، إذن $c = 5$، وهو متوسط $4$ و $6$.',
           ),
         },
       ),
@@ -1130,13 +1133,17 @@ $$
 module.exports = {
   id: 'linear-algebra',
   title: L('Linear Algebra', 'الجبر الخطي'),
+  showcaseNotice: L(
+    'Sample content for demonstration only. This is not real course material.',
+    'محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية.',
+  ),
   description: L(
-    'A first course in systems, matrices, vector spaces, and eigenvalues.',
-    'مقرر أول في الأنظمة والمصفوفات وفضاءات المتجهات والقيم الذاتية.',
+    'A sample course with short lessons on systems, matrices, vector spaces, and eigenvalues.',
+    'مقرر تجريبي فيه دروس قصيرة عن الأنظمة والمصفوفات وفضاءات المتجهات والقيم الذاتية.',
   ),
   detailedDescription: L(
-    'After this course you can solve a linear system, read its geometry, compute with matrices, test independence, and use eigenvalues and projections. Every lesson teaches the idea, shows a worked example, and asks you to try a problem with feedback.',
-    'بعد هذا المقرر تستطيع حل نظام خطي وقراءة هندسته والحساب بالمصفوفات واختبار الاستقلال واستخدام القيم الذاتية والإسقاطات. كل درس يشرح الفكرة ويعرض مثالًا محلولًا ويطلب مسألة مع تغذية راجعة.',
+    'This sample shows how a course works on the platform. Every lesson explains an idea, shows a worked example, and asks you to try practice problems with feedback. Each module ends with a sample exam.',
+    'يوضح هذا النموذج كيف يعمل المقرر على المنصة. كل درس يشرح فكرة ويعرض مثالًا محلولًا ويطلب حل مسائل تدريب مع تغذية راجعة. وتنتهي كل وحدة بامتحان تجريبي.',
   ),
   image: 'images/linear_algebra.jpg',
   tags: ['algebra', 'linear-algebra'],
