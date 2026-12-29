@@ -25,18 +25,20 @@ type Statistics = {
 
 /** A plain table whose rows stack on narrow screens. */
 const Plain: FC<{ id: string; head: Array<string>; rows: Array<{ key: string; cells: Array<ReactNode> }> }> = ({ id, head, rows }) => (
-    <table id={id} className="statistics-table">
-        <thead>
-            <tr>{head.map((label) => <th key={label} scope="col">{label}</th>)}</tr>
-        </thead>
-        <tbody>
-            {rows.map(({ key, cells }) => (
-                <tr key={key}>
-                    {cells.map((cell, i) => <td key={i} data-label={head[i]}><div>{cell}</div></td>)}
-                </tr>
-            ))}
-        </tbody>
-    </table>
+    <div className="statistics-scroll">
+        <table id={id} className="statistics-table">
+            <thead>
+                <tr>{head.map((label) => <th key={label} scope="col">{label}</th>)}</tr>
+            </thead>
+            <tbody>
+                {rows.map(({ key, cells }) => (
+                    <tr key={key}>
+                        {cells.map((cell, i) => <td key={i} data-label={head[i]}><div>{cell}</div></td>)}
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    </div>
 );
 
 const Valid = (value: string) => /^\d+$/.test(value) && Number(value) >= 1;

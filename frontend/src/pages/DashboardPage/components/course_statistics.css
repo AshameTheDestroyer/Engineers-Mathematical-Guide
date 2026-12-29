@@ -1,3 +1,7 @@
+.statistics-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
 .statistics-table {
     width: 100%;
     border-collapse: collapse;
@@ -8,11 +12,25 @@
     padding: 0.4rem 0.5rem;
     text-align: start;
     vertical-align: top;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
 }
 .statistics-table td > div {
     min-width: 0;
     overflow-x: auto;
+}
+@media (min-width: 640px) {
+    #stats-missed {
+        font-size: 0.9em;
+    }
+    #stats-missed td:first-child {
+        width: 40%;
+    }
+    #stats-missed td:first-child > div {
+        contain: inline-size;
+        min-width: 7rem;
+        overflow-wrap: anywhere;
+    }
 }
 @media (max-width: 639px) {
     .statistics-table thead {
@@ -35,6 +53,7 @@
     }
     .statistics-table td {
         display: grid;
+        overflow-wrap: anywhere;
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         gap: 0.5rem;
         border: 0;
