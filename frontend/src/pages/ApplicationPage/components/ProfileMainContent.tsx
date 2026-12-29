@@ -1,6 +1,5 @@
-import { FC, Fragment, useRef } from "react";
+import { FC, useRef } from "react";
 import { ProfileHeader } from "./ProfileHeader";
-import { ProfileBanner } from "./ProfileBanner";
 import { Gender } from "@/schemas/SignupSchema";
 import { Title } from "@/components/Title/Title";
 import { Locale } from "@/components/Locale/Locale";
@@ -8,7 +7,6 @@ import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { DetailedUserDTO } from "@/schemas/UserSchema";
 import { ProfileInformation } from "./ProfileInformation";
 import { RelatedUsersDisplay } from "./RelatedUsersDisplay";
-import { Separator } from "@/components/Separator/Separator";
 import { useGetFollowers } from "@/services/Users/useGetFollowers";
 import { useGetFollowees } from "@/services/Users/useGetFollowees";
 import { useElementInformation } from "@/hooks/useElementInformation";
@@ -57,21 +55,6 @@ export const ProfileMainContent: FC<ProfileMainContentProps> = ({ user }) => {
         },
     ];
 
-    const relatedCourses = [
-        {
-            query: finishedCoursesQuery,
-            locales: locales["related-courses"].finished,
-        },
-        {
-            query: enrolledCoursesQuery,
-            locales: locales["related-courses"].enrolled,
-        },
-        {
-            query: bookmarkedCoursesQuery,
-            locales: locales["related-courses"].bookmarked,
-        },
-    ];
-
     const RenderedRelatedUsers = (usersData: (typeof relatedUsers)[number]) => {
         const errorLocales = locales["related-users-error"];
         return (
@@ -107,92 +90,35 @@ export const ProfileMainContent: FC<ProfileMainContentProps> = ({ user }) => {
         );
     };
 
-    const RenderedRelatedCourses = (
-        coursesData: (typeof relatedCourses)[number]
-    ) => {
-        const errorLocales = locales["related-courses-error"];
-        return (
-            <Flexbox className="lg:col-span-2" gap="4" direction="column">
-                <Locale
-                    className="text-lg font-bold"
-                    variant="h2"
-                    gender={user.gender as Gender}
-                >
-                    {coursesData.locales.title}
-                </Locale>
-                <RelatedCoursesDisplay
-                    {...coursesData.query}
-                    skeletonArray={skeletonArray}
-                    errorDisplay={{
-                        title: GetLocale(errorLocales.title, language),
-                        button: GetLocale(errorLocales.button, language),
-                        paragraph: GetLocale(errorLocales.paragraph, language),
-                    }}
-                    emptyDisplay={{
-                        title: GetLocale(
-                            coursesData.locales.empty.title,
-                            language
-                        ),
-                        paragraph: GetGenderedLocale(
-                            coursesData.locales.empty.paragraph,
-                            language,
-                            user.gender
-                        ).replace(/\*\*([^\*]+)\*\*/, `**"${user.name}"**`),
-                    }}
-                />
-            </Flexbox>
-        );
-    };
+    const courseGroups = [
+        { query: enrolledCoursesQuery, title: language == "ar" ? "مقررات قيد الدراسة" : "Courses in progress", empty: user["enrolled-courses"].length == 0 },
+        { query: finishedCoursesQuery, title: language == "ar" ? "مقررات مكتملة" : "Finished courses", empty: user["finished-courses"].length == 0 },
+        { query: bookmarkedCoursesQuery, title: language == "ar" ? "المحفوظات" : "Bookmarks", empty: user["bookmarked-courses"].length == 0 },
+    ];
 
     return (
-        <Flexbox variant="main" direction="column" gap="8">
+        <Flexbox className="mx-auto w-full max-w-4xl" variant="main" direction="column" gap="5">
             <Title>{`${user.name} ${user.surname ?? ""}`}</Title>
-
-            <ProfileBanner user={user} profilePictureRef={profilePictureRef} />
-            <ProfileHeader
-                user={user}
-                profilePictureRect={profilePictureRect}
-            />
-            <ProfileInformation
-                user={user}
-                profilePictureRect={profilePictureRect}
-            />
-
-            <Flexbox className="lg:col-span-2" direction="column" gap="4">
-                {relatedUsers.map((usersData, i) => (
-                    <Fragment key={i}>
-                        {i > 0 && (
-                            <Separator
-                                className="border-background-dark-hover"
-                                thickness="thick"
-                                orientation="horizontal"
-                            />
-                        )}
-                        <RenderedRelatedUsers {...usersData} />
-                    </Fragment>
-                ))}
-            </Flexbox>
-
-            <Separator
-                className="border-background-dark-hover"
-                thickness="thick"
-                orientation="horizontal"
-            />
-
-            <Flexbox className="lg:col-span-2" direction="column" gap="4">
-                {relatedCourses.map((coursesData, i) => (
-                    <Fragment key={i}>
-                        {i > 0 && (
-                            <Separator
-                                className="border-background-dark-hover"
-                                thickness="thick"
-                                orientation="horizontal"
-                            />
-                        )}
-                        <RenderedRelatedCourses {...coursesData} />
-                    </Fragment>
-                ))}
-            </Flexbox>
+            <ProfileHeader user={user} profilePictureRect={profilePictureRect} />
+            <p className="font-bold">{user.xp} XP · {user["day-streak"]} {language == "ar" ? "يوم" : user["day-streak"] == 1 ? "day" : "days"}</p>
+            <ProfileInformation user={user} profilePictureRect={profilePictureRect} />
+            {courseGroups.filter((group) => !group.empty).map((group) => (
+                <section key={group.title} className="flex flex-col gap-3">
+                    <h2 className="text-lg font-bold">{group.title}</h2>
+                    <RelatedCoursesDisplay
+                        {...group.query}
+                        skeletonArray={skeletonArray}
+                        errorDisplay={{
+                            title: GetLocale(locales["related-courses-error"].title, language),
+                            button: GetLocale(locales["related-courses-error"].button, language),
+                            paragraph: GetLocale(locales["related-courses-error"].paragraph, language),
+                        }}
+                        emptyDisplay={{ title: group.title, paragraph: "" }}
+                    />
+                </section>
+            ))}
+            {(followersQuery.data?.length ?? 0) > 0 && <RenderedRelatedUsers {...relatedUsers[0]} />}
+            {(followeesQuery.data?.length ?? 0) > 0 && <RenderedRelatedUsers {...relatedUsers[1]} />}
         </Flexbox>
     );
 };

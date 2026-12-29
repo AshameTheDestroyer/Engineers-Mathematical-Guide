@@ -59,7 +59,7 @@
     "other-exam-title": {"en": "Another exam is in progress", "ar": "لديك امتحان آخر قيد التقدم"},
     "other-exam": {"en": "Finish or end that exam before starting this one.", "ar": "أنهِ ذلك الامتحان قبل بدء هذا الامتحان."},
     "go-to-exam": {"en": "Go to that exam", "ar": "اذهب إلى ذلك الامتحان"},
-    "retake": {"en": "Retake exam", "ar": "أعد الامتحان"},
+    "retake": {"en": "Retake", "ar": "إعادة المحاولة"},
     "close-review": {"en": "Close review", "ar": "أغلق المراجعة"},
     "reviewing": {"en": "Reviewing your answers. Score: {name}", "ar": "تراجع إجاباتك. النتيجة: {name}"},
     "review-title": {"en": "Your last exam result: {name}", "ar": "نتيجة امتحانك الأخير: {name}"},

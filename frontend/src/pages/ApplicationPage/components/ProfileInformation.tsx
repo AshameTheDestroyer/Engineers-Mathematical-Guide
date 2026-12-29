@@ -1,5 +1,4 @@
 import { FC, Fragment } from "react";
-import { GenderBadge } from "./GenderBadge";
 import { Icon } from "@/components/Icon/Icon";
 import { useNavigate } from "react-router-dom";
 import { Gender } from "@/schemas/SignupSchema";
@@ -205,7 +204,6 @@ export const ProfileInformation: FC<ProfileInformationProps> = ({
                     direction="row-reverse"
                 >
                     <DayStreakBadge user={user} />
-                    <GenderBadge gender={user.gender} />
                 </Flexbox>
             </Flexbox>
 
