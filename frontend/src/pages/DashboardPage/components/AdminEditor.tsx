@@ -44,6 +44,8 @@ type FieldBase = {
     label: AdminLabel;
     required?: boolean;
     only?: "create" | "edit";
+    /** Name of a flag the loaded record must have for this field to appear. */
+    shownBy?: string;
 };
 
 export type AdminField = FieldBase &
@@ -340,8 +342,12 @@ export const AdminForm: FC<{
     const T = useAdminLocale();
     const { Alert } = useToast();
     const mode = id == null ? "create" : "edit";
-    const fields = config.fields.filter(
+    const candidates = config.fields.filter(
         (field) => field.only == null || field.only == mode
+    );
+    const [flags, setFlags] = useState<Values>({});
+    const fields = candidates.filter(
+        (field) => field.shownBy == null || flags[field.shownBy] === true
     );
     const [values, setValues] = useState<Values>();
     const [error, setError] = useState<string>();
@@ -349,16 +355,18 @@ export const AdminForm: FC<{
 
     useEffect(() => {
         let active = true;
-        const Fill = (record: Values) =>
-            active &&
+        const Fill = (record: Values) => {
+            if (active) setFlags(record);
+            return active &&
             setValues(
                 Object.fromEntries(
-                    fields.map((field) => [
+                    candidates.map((field) => [
                         field.name,
                         InitialValue(field, record[field.name]),
                     ])
                 )
             );
+        };
         if (id == null) {
             Fill(config.defaults ?? {});
         } else {

@@ -23,6 +23,8 @@ export class CourseService extends BaseService<Course> {
   }
 
   async create(createDto: DeepPartial<Course>): Promise<Course> {
+    delete createDto.showcase;
+    delete createDto.showcaseNotice;
     if (createDto.published) await assertPublishable(this.courseRepo, createDto, 'create');
     return await super.create({
       prerequisites: [],
@@ -34,6 +36,11 @@ export class CourseService extends BaseService<Course> {
   }
 
   async update(id: string, updateDto: DeepPartial<Course>): Promise<Course> {
+    // Only the seeder marks a course as showcase content.
+    delete updateDto.showcase;
+    if (updateDto.showcaseNotice !== undefined && (await this.findOne(id)).showcase !== true) {
+      delete updateDto.showcaseNotice;
+    }
     const checked = ['chapters', ...TEXT_FIELDS].some((field) => (updateDto as any)[field] !== undefined);
     if (updateDto.published || checked) {
       const course = await this.findOne(id);

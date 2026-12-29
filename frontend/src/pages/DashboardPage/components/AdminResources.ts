@@ -30,6 +30,13 @@ export const CourseResource: AdminResource = {
         title,
         description,
         detailedDescription,
+        {
+            name: "showcaseNotice",
+            label: "showcase-notice",
+            kind: "localized",
+            multiline: true,
+            shownBy: "showcase",
+        },
         image,
         tags,
         { name: "prerequisites", label: "prerequisites", kind: "courses" },

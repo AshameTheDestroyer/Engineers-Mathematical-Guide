@@ -26,6 +26,8 @@ type BackendCourse = {
     title: LocalString;
     description: LocalString;
     detailedDescription?: LocalString;
+    showcase?: boolean;
+    showcaseNotice?: LocalString;
     image?: string;
     enrollmentCount?: number;
     ratingsCount?: number;
@@ -398,6 +400,9 @@ export async function FetchCourse(
     return {
         ...ToCourse(course, tags),
         modules: chapters.map((chapter) => chapter.id),
+        "showcase-notice": course.showcase
+            ? PublishedText(course.showcaseNotice)
+            : undefined,
         "detailed-description":
             Text(course.detailedDescription) || Text(course.description),
         prerequisites: course.prerequisites ?? [],

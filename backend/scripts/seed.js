@@ -11,6 +11,7 @@ const SEED_DIR = path.resolve(__dirname, '../seed');
 const DATA_DIR = path.join(SEED_DIR, 'data');
 const courseSeed = require('../seed/linear-algebra');
 const { reseededProgress } = require('./seed-progress');
+const showcase = require('./seed-course').showcaseFields(courseSeed);
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
 const glossary = require('./arabic-glossary.json');
@@ -244,6 +245,7 @@ async function main() {
       title: courseSeed.title,
       description: courseSeed.description,
       detailedDescription: courseSeed.detailedDescription,
+      ...showcase,
       image: upload(courseSeed.image),
       enrollmentCount: enrollments.length,
       ratingsCount: ratings.length,

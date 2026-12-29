@@ -1,3 +1,4 @@
+import { ShowcaseNotice } from "../components/ShowcaseNotice";
 import { FC } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
 import { useMain } from "@/contexts";
@@ -111,6 +112,7 @@ export const LessonPage: FC = () => {
         );
     }
 
+    const notice = <ShowcaseNotice text={course["showcase-notice"]} />;
     const index = Number(lessonID ?? 0) - 1;
     const onComplete = () =>
         Run(() => CompleteLesson(courseID, moduleID, lessonID));
@@ -169,6 +171,7 @@ export const LessonPage: FC = () => {
                         return (
                             <ReadingLesson
                                 prompt={prompt}
+                                notice={notice}
                                 key={lesson.id}
                                 onComplete={onComplete}
                                 lesson={lesson}
@@ -179,6 +182,7 @@ export const LessonPage: FC = () => {
                         return (
                             <ExaminationLesson
                                 prompt={prompt}
+                                notice={notice}
                                 key={`${lesson.id}:${examinationInformation?.["finishes-at"] ?? ""}:${examinationInformation?.finalized ?? false}${examinationInformation?.["check-my-answers"] ?? false}`}
                                 lesson={lesson}
                                 enrollment={enrollment_}

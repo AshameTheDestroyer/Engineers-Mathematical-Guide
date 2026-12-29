@@ -34,6 +34,7 @@ export type ExaminationLessonProps = {
     moduleID: string;
     lessonID: string;
     prompt?: ReactNode;
+    notice?: ReactNode;
     enrollment: "passed" | "enrolled" | "unenrolled";
     lesson: LessonDTO & { type: LessonTypeEnum.examination };
 };
@@ -45,6 +46,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     lessonID,
     enrollment,
     prompt,
+    notice,
 }) => {
     const { myUser } = useMain();
     const { isDarkThemed } = useThemeMode();
@@ -212,6 +214,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     return (
         <Flexbox className="grow" gap="8" direction="column">
             <ExaminationResultModal />
+            {notice}
             <Flexbox gap="4" placeItems="end" placeContent="space-between">
                 <Typography
                     className="text-xl font-bold max-sm:text-lg"

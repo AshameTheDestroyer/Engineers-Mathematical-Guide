@@ -1133,13 +1133,17 @@ $$
 module.exports = {
   id: 'linear-algebra',
   title: L('Linear Algebra', 'الجبر الخطي'),
+  showcaseNotice: L(
+    'Sample content for demonstration only. This is not real course material.',
+    'محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية.',
+  ),
   description: L(
-    'A first course in systems, matrices, vector spaces, and eigenvalues.',
-    'مقرر أول في الأنظمة والمصفوفات وفضاءات المتجهات والقيم الذاتية.',
+    'A sample course with short lessons on systems, matrices, vector spaces, and eigenvalues.',
+    'مقرر تجريبي فيه دروس قصيرة عن الأنظمة والمصفوفات وفضاءات المتجهات والقيم الذاتية.',
   ),
   detailedDescription: L(
-    'After this course you can solve a linear system, read its geometry, compute with matrices, test independence, and use eigenvalues and projections. Every lesson teaches the idea, shows a worked example, and asks you to try problems with feedback.',
-    'بعد هذا المقرر تستطيع حل نظام خطي وقراءة هندسته والحساب بالمصفوفات واختبار الاستقلال واستخدام القيم الذاتية والإسقاطات. كل درس يشرح الفكرة ويعرض مثالًا محلولًا ويطلب حل مسائل مع تغذية راجعة.',
+    'This sample shows how a course works on the platform. Every lesson explains an idea, shows a worked example, and asks you to try practice problems with feedback. Each module ends with a sample exam.',
+    'يوضح هذا النموذج كيف يعمل المقرر على المنصة. كل درس يشرح فكرة ويعرض مثالًا محلولًا ويطلب حل مسائل تدريب مع تغذية راجعة. وتنتهي كل وحدة بامتحان تجريبي.',
   ),
   image: 'images/linear_algebra.jpg',
   tags: ['algebra', 'linear-algebra'],

@@ -26,6 +26,7 @@ export type ReadingLessonProps = {
     enrollment: "passed" | "enrolled" | "unenrolled";
     onComplete?: () => void;
     prompt?: ReactNode;
+    notice?: ReactNode;
 };
 
 export const ReadingLesson: FC<ReadingLessonProps> = ({
@@ -33,6 +34,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
     enrollment,
     onComplete,
     prompt,
+    notice,
 }) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
@@ -60,7 +62,8 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
     const canComplete = ready && (!needsPractice || practiced);
 
     return (
-        <Flexbox className="grow" gap="8" direction="column">
+        <Flexbox className="min-w-0 grow" gap="8" direction="column">
+            {notice}
             <Flexbox gap="4" placeItems="end" placeContent="space-between">
                 <Typography
                     className="text-xl font-bold max-sm:text-lg"

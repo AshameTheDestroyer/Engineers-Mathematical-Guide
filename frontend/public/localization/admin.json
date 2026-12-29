@@ -1,4 +1,5 @@
 {
+    "showcase-notice": {"en": "Showcase notice", "ar": "تنبيه المقرر التجريبي"},
     "choice-range": {"en": "Each problem needs 2 to 4 choices.", "ar": "تحتاج كل مسألة إلى ما بين 2 و4 خيارات."},
     "choices": {"en": "Choices", "ar": "الخيارات"},
     "practice-problems": {"en": "Practice problems", "ar": "مسائل التدريب"},

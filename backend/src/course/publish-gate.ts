@@ -135,7 +135,7 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
   return problems;
 }
 
-export const TEXT_FIELDS = ['title', 'description', 'detailedDescription'] as const;
+export const TEXT_FIELDS = ['title', 'description', 'detailedDescription', 'showcaseNotice'] as const;
 type CourseText = { title?: any; description?: any; detailedDescription?: any; [key: string]: any };
 
 const has = (value: Text, language: 'en' | 'ar') =>
@@ -150,6 +150,10 @@ export function courseTextProblems(course: CourseText): string[] {
   }
   if (has(course.detailedDescription, 'en') && !has(course.detailedDescription, 'ar')) {
     problems.push('The course needs an Arabic detailed description because the English one is filled in.');
+  }
+  if (course.showcase === true) {
+    if (!has(course.showcaseNotice, 'en')) problems.push('This showcase course needs an English showcase notice.');
+    if (!has(course.showcaseNotice, 'ar')) problems.push('This showcase course needs an Arabic showcase notice.');
   }
   return problems;
 }
