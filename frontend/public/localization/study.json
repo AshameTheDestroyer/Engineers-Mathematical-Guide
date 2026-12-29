@@ -1,4 +1,6 @@
 {
+    "lesson-missing": {"en": "Lesson not found", "ar": "الدرس غير موجود"},
+    "lesson-missing-text": {"en": "This lesson does not exist or is not available.", "ar": "هذا الدرس غير موجود أو غير متاح."},
     "review-correct": {"en": "Correct answer", "ar": "الإجابة الصحيحة"},
     "review-yours": {"en": "Your answer", "ar": "إجابتك"},
     "practice-count": {"en": "{done} of {total} solved", "ar": "تم حل {done} من {total}"},

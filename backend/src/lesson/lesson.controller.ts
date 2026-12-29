@@ -1,5 +1,5 @@
 import { AdminOnly, Authenticated, currentUserId } from 'src/auth/access';
-import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, Req, UseGuards, NotFoundException } from '@nestjs/common';
 import { LessonService } from './lesson.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
@@ -66,6 +66,7 @@ export class LessonController {
   @UsePipes(ValidationPipe)
   async findOne(@Param('id') id: string, @Req() request: AuthRequest) {
     const [view] = await this.lessonService.viewsFor([await this.lessonService.findOne(id)], request.userId?.toHexString());
+    if (!view) throw new NotFoundException('There is No Document');
     return view;
   }
 

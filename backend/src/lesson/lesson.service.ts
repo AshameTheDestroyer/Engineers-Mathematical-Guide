@@ -12,7 +12,7 @@ import {
 } from './lesson-public';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson } from 'src/user-enrolled-courses/progress-fit';
-import { assertAddition, assertChapterChange } from 'src/course/publish-gate';
+import { assertAddition, assertChapterChange, offeredCourses } from 'src/course/publish-gate';
 
 @Injectable()
 export class LessonService extends BaseService<Lesson> {
@@ -79,7 +79,10 @@ export class LessonService extends BaseService<Lesson> {
     const course = await collectionOf(this.lessonRepo, 'courses').findOne({ _id: { $in: objectIds([courseId]) } });
     const chapters: string[] = course?.chapters ?? [];
     const index = chapters.indexOf(chapterId);
-    if (index < 0 || index >= (await this.reached(courseId, userId, chapters.length))) {
+    if (index < 0 || (await offeredCourses(this.lessonRepo, [courseId])).size === 0) {
+      throw new NotFoundException('There is No Document');
+    }
+    if (index >= (await this.reached(courseId, userId, chapters.length))) {
       throw new ForbiddenException('Pass the previous module exam to unlock this module');
     }
   }
@@ -95,6 +98,8 @@ export class LessonService extends BaseService<Lesson> {
     const courses = await collectionOf(this.lessonRepo, 'courses')
       .find({ _id: { $in: objectIds([...new Set(chapters.map((c) => c.courseId as string))]) } })
       .toArray();
+    const offered = await offeredCourses(this.lessonRepo, courses.map((c) => c._id.toHexString()));
+    const hidden = new Set<string>(chapters.filter((c) => !offered.has(c.courseId)).flatMap((c) => c.lessons ?? []));
     const locked = new Set<string>();
     for (const course of courses) {
       const order: string[] = course.chapters ?? [];
@@ -105,7 +110,7 @@ export class LessonService extends BaseService<Lesson> {
         }
       }
     }
-    return lessons.map((lesson) =>
+    return lessons.filter((lesson) => !hidden.has(lesson.id.toHexString())).map((lesson) =>
       locked.has(lesson.id.toHexString())
         ? {
             id: lesson.id,

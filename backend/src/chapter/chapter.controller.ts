@@ -1,5 +1,7 @@
 import { AdminOnly } from 'src/auth/access';
-import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
+import { AuthRequest } from 'src/utils/types';
 import { ChapterService } from './chapter.service';
 import { CreateChapterDto } from './dto/create-chapter.dto';
 import { UpdateChapterDto } from './dto/update-chapter.dto';
@@ -24,14 +26,17 @@ export class ChapterController {
   }
 
   @Get()
+  @UseGuards(OptionalAuthorizedGuard)
   @ApiOperation({ summary: 'Find Chapters' })
   @ApiResponse({ status: 200,type:[Chapter] })
   @UsePipes(ValidationPipe)
-  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<Chapter>> {
-    return await this.chapterService.findAll(option as QueryOptions<Chapter>);
+  async findAll(@Query() option: QueryOptionsDto, @Req() request: AuthRequest) : Promise<PaginatedResult<Chapter>> {
+    const page = await this.chapterService.findAll({ ...option, fields: undefined } as QueryOptions<Chapter>);
+    return { ...page, data: await this.chapterService.visibleTo(page.data, request.userId?.toHexString()) };
   }
 
   @Get(':id')
+  @UseGuards(OptionalAuthorizedGuard)
   @ApiOperation({ summary: 'Find Chapter' })
   @ApiParam({
     name: 'id',
@@ -41,8 +46,8 @@ export class ChapterController {
   @ApiResponse({ status: 200,type:Chapter })
   @ApiResponse({ status: 404,description:"NOT FOUND" })
   @UsePipes(ValidationPipe)
-  async findOne(@Param('id') id: string) : Promise<Chapter> {
-    return await this.chapterService.findOne(id);
+  async findOne(@Param('id') id: string, @Req() request: AuthRequest) : Promise<Chapter> {
+    return await this.chapterService.findVisible(id, request.userId?.toHexString());
   }
 
   @Patch(':id/lessons')

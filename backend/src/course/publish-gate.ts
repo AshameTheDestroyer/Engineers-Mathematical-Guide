@@ -215,3 +215,16 @@ export async function assertAddition(repo: Repo, chapterId: string, field: 'less
 export async function assertNewChapter(repo: Repo, courseId: ObjectId, value: object) {
   await assertStaysComplete(repo, { _id: courseId }, { chapters: { [NEW_ID]: value } }, NEW_ID);
 }
+
+/** Ids of the given courses whose content non-admins may read. */
+export async function offeredCourses(repo: Repo, ids: string[]): Promise<Set<string>> {
+  const offered = new Set<string>();
+  if (ids.length === 0) return offered;
+  const courses = await collectionOf(repo, 'courses').find({ _id: { $in: objectIds(ids) }, published: true }).toArray();
+  for (const course of courses) {
+    if (courseTextProblems(course).length === 0 && (await courseProblems(repo, course.chapters ?? [])).length === 0) {
+      offered.add(course._id.toHexString());
+    }
+  }
+  return offered;
+}
