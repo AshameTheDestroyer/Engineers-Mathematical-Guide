@@ -1,4 +1,5 @@
 {
+    "copy-choices": {"en": "Copy choices into empty boxes of the other language", "ar": "انسخ الخيارات إلى الحقول الفارغة في اللغة الأخرى"},
     "question-order-hint": {"en": "The order applies to later attempts. With questions per attempt set, linked lessons come in lesson order and this order counts only among questions of the same lesson.", "ar": "ينطبق هذا الترتيب على المحاولات اللاحقة. عند تحديد عدد الأسئلة في كل محاولة تأتي الدروس المرتبطة بترتيب الدروس، ولا يُعتد بهذا الترتيب إلا بين أسئلة الدرس نفسه."},
     "row-lesson": {"en": "Lesson", "ar": "الدرس"},
     "draft": {"en": "Draft", "ar": "مسودة"},
