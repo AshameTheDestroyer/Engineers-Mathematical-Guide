@@ -91,7 +91,7 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
             <Flexbox
                 ref={profilePictureRef}
                 className={twJoin(
-                    "absolute bottom-0 z-[1] aspect-square h-[80%] w-min translate-y-1/2 max-md:-translate-x-1/2",
+                    "absolute bottom-0 z-[1] aspect-square h-[80%] w-min translate-y-1/2 max-md:h-[min(48vh,95vw)] max-md:w-[min(48vh,95vw)] max-md:-translate-x-1/2",
                     direction == "ltr"
                         ? "max-md:left-1/2 md:left-[6vw]"
                         : "max-md:left-1/2 md:right-[6vw]"
