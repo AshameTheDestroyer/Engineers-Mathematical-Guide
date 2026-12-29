@@ -2,6 +2,11 @@ import axios from "axios";
 import { LocalStorageManager } from "./LocalStorageManager";
 import { EnvironmentVariables } from "./EnvironmentVariables";
 
+/** The dashboard asks for refusals in Arabic while it is shown in Arabic. */
+export const ArabicDashboard = () =>
+    LocalStorageManager.Instance.items.language == "ar" &&
+    /^#\/dashboard(\/|\?|$)/.test(window.location.hash);
+
 export const HTTPManager = axios.create({
     timeout: 5000,
     baseURL: EnvironmentVariables.BACKEND_API_URL,
@@ -13,6 +18,9 @@ HTTPManager.interceptors.request.use(
         const token = LocalStorageManager.Instance.items.token;
         if (token != null) {
             config.headers.Authorization = `Bearer ${token}`;
+        }
+        if (ArabicDashboard()) {
+            config.headers["x-refusal-language"] = "ar";
         }
         return config;
     },

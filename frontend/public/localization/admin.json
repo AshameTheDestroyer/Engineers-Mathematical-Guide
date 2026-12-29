@@ -1,4 +1,6 @@
 {
+    "error-network": {"en": "The server could not be reached. Try again.", "ar": "تعذّر الوصول إلى الخادم. حاول مجددًا."},
+    "error-request": {"en": "The request could not be completed. Try again.", "ar": "تعذّر تنفيذ الطلب. حاول مجددًا."},
     "copy-module": {"en": "Copy module", "ar": "نسخ الوحدة"},
     "copy-to": {"en": "Copy to course", "ar": "النسخ إلى المقرر"},
     "copy-here": {"en": "this course", "ar": "هذا المقرر"},
