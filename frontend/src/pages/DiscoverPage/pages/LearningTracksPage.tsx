@@ -8,10 +8,8 @@ import { LearningTracksDisplay } from "../components/LearningTracksDisplay";
 import { useGetLearningTracks } from "@/services/LearningTracks/useGetLearningTracks";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
-import { EnglishOnly } from "@/functions/EnglishOnly";
 
 import locales from "@localization/learning_tracks_page.json";
-import shell from "@localization/shell.json";
 
 export const LearningTracksPage: FC = () => {
     const { language, GetLocale } = useLocalization();
@@ -27,13 +25,6 @@ export const LearningTracksPage: FC = () => {
     } = useGetLearningTracks(debouncedSearchQuery);
 
     const skeletonArray = new Array(20).fill(null);
-    const listed = learningTracks?.filter((track) => track["courses-count"] >= 2);
-    const englishOnly = listed?.some(
-        (track) =>
-            EnglishOnly(language, track.title) ||
-            EnglishOnly(language, track.description) ||
-            EnglishOnly(language, track["detailed-description"])
-    );
 
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
@@ -43,11 +34,6 @@ export const LearningTracksPage: FC = () => {
                 title={GetLocale(locales.title, language)}
                 inputLabel={GetLocale(locales.inputs.search.label, language)}
             />
-            {englishOnly && (
-                <p className="font-bold">
-                    {GetLocale(shell["english-only"], language)}
-                </p>
-            )}
             <Flexbox className="flex flex-col pt-10">
                 {isLoading || learningTracks == null ? (
                     <LearningTracksDisplay
@@ -69,14 +55,6 @@ export const LearningTracksPage: FC = () => {
                             </Button>
                         }
                     />
-                ) : (listed?.length ?? 0) == 0 ? (
-                    <SearchResultDisplay
-                        className="grow"
-                        iconType="empty"
-                        title={language == "ar" ? "لا توجد مسارات بعد" : "No tracks to show"}
-                        paragraph={language == "ar" ? "لا يوجد مسار فيه مقرران منشوران بعد." : "No track has two published courses yet."}
-                        buttons={<Button link="/discover/courses">{language == "ar" ? "الذهاب إلى المقررات" : "Go to Courses"}</Button>}
-                    />
                 ) : learningTracks.length == 0 ? (
                     <SearchResultDisplay
                         className="grow"
@@ -96,7 +74,7 @@ export const LearningTracksPage: FC = () => {
                         }
                     />
                 ) : (
-                    <LearningTracksDisplay learningTracks={listed!} />
+                    <LearningTracksDisplay learningTracks={learningTracks} />
                 )}
             </Flexbox>
         </Flexbox>

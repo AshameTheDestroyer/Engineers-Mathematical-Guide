@@ -60,9 +60,6 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
 
     const country =
         countries.find((item) => item.name == user.country)?.name ??
-        countries.find(
-            (item) => item.code.toLowerCase() == user.country.toLowerCase()
-        )?.name ??
         countries.find((item) => item.code.toLowerCase() == user.flag)?.name ??
         user.country;
 
@@ -70,9 +67,7 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
         try {
             await mutation.mutateAsync({
                 ...data,
-                country:
-                    data.country == country ? user.country : data.country,
-                gender: data.gender || undefined,
+                country: data.country == country ? user.country : data.country,
             });
             setImageError(undefined);
             try {

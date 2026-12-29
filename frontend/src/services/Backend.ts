@@ -44,7 +44,6 @@ type BackendChapter = {
     title: LocalString;
     description: LocalString;
     quizDuration?: number;
-    quizLength?: number | null;
     quizXP?: number;
     sortNumber?: number;
     quizQuestions?: Array<string>;
@@ -109,7 +108,7 @@ type BackendUser = {
     coverImage?: string;
     XP?: number;
     streak?: number;
-    type?: "male" | "female" | null;
+    type: "male" | "female";
     role?: "user" | "admin";
     specialization?: string | null;
     settings?: UserSettings;
@@ -554,10 +553,6 @@ export async function FetchLessons(
             title: `${Text(studyText["examination"])}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
             questions: questions.map((question) => ToQuestion(question)),
-            asked:
-                chapter.quizLength != null && chapter.quizLength > 0
-                    ? Math.min(chapter.quizLength, questions.length)
-                    : questions.length,
             time: Math.round(chapter.quizDuration ?? 0),
         });
     }
@@ -669,12 +664,9 @@ const countryAliases: Record<string, string> = {
 };
 
 function FlagOf(country: string) {
-    if (country == null || country == "") {
-        return "";
-    }
     return (
         countryAliases[country] ??
-        countries.find((item) => item.name == country || item.code == country.toUpperCase())?.code.toLowerCase() ??
+        countries.find((item) => item.name == country)?.code.toLowerCase() ??
         ""
     );
 }
@@ -685,7 +677,7 @@ function ToUser(user: BackendUser): UserDTO {
         username: user.username,
         name: Text(user.name) || user.username,
         surname: Text(user.surname) || undefined,
-        gender: user.type == "female" ? GenderEnum.female : user.type == "male" ? GenderEnum.male : undefined,
+        gender: user.type == "female" ? GenderEnum.female : GenderEnum.male,
         country: user.country ?? "",
         "phone-number": user.phoneNumber ?? "",
         email: user.email ?? "",
@@ -830,8 +822,8 @@ export type ProfileChanges = {
     username: string;
     name: string;
     surname?: string;
-    gender?: Gender;
-    country?: string;
+    gender: Gender;
+    country: string;
     "phone-number"?: string;
     city?: string;
     biography?: string;
@@ -1257,15 +1249,6 @@ export type WebsitePageSlug = "about" | "contact-us" | "help" | "references";
 export async function FetchWebsitePage(slug: WebsitePageSlug) {
     const page = await Get<{ content: LocalString }>(`/pages/${slug}`);
     return Text(page.content);
-}
-
-export async function FetchWebsitePageContent(slug: WebsitePageSlug) {
-    const page = await Get<{ content: LocalString }>(`/pages/${slug}`);
-    const content = page.content;
-    if (content == null || typeof content == "string") {
-        return { en: typeof content == "string" ? content : "", ar: typeof content == "string" ? content : "" };
-    }
-    return { en: content.en ?? "", ar: content.ar ?? "" };
 }
 
 /* Course ratings */

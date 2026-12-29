@@ -1,13 +1,13 @@
 {
     "title": {
         "en": "Learning Tracks",
-        "ar": "المسارات الدراسية"
+        "ar": "المَساراتُ الدِّراسيّة"
     },
     "inputs": {
         "search": {
             "label": {
                 "en": "Search",
-                "ar": "ابحث"
+                "ar": "ابحَثْ"
             }
         }
     },
@@ -15,187 +15,187 @@
         "error": {
             "title": {
                 "en": "Error!",
-                "ar": "حدث خطأ!"
+                "ar": "حَدثَ خَطأ!"
             },
             "paragraph": {
                 "en": "An error occurred while fetching learning tracks, try refetching.",
-                "ar": "حدث خطأ ما أثناء جلب المسارات الدراسية، يرجى المحاولة من جديد."
+                "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المَساراتُ الدِّراسيّة، يُرجى المُحاولةُ مِنْ جَديد."
             },
             "button": {
                 "en": "Refetch Learning Tracks",
-                "ar": "إعادة جلب المسارات الدراسية"
+                "ar": "إعادةُ جَلبِ المَساراتُ الدِّراسيّة"
             }
         },
         "empty": {
             "title": {
                 "en": "No Learning Tracks Found",
-                "ar": "لم يتم إيجاد أي مسار دراسي"
+                "ar": "لَمْ يَتِمَّ إيجادُ أيِّ مَسارٍ دِراسيّ"
             },
             "paragraph": {
                 "en": "The term **term** was not found, try searching for another thing.",
-                "ar": "لم يتم إيجاد أي مسار دراسي يتعلق بالاستعلام **الاستعلام** المدخل، يرجى البحث عن شيء آخر."
+                "ar": "لَمْ يَتِمَّ إيجادُ أيِّ مَسارٍ دِراسيٍّ يَتعلَّقُ بِالاستِعلامِ **الاستعلام** المُدخَلِ، يُرجى البَحثُ عَنْ شَيءٍ آخَر."
             },
             "button": {
                 "en": "Clear Search",
-                "ar": "مسح الاستعلام"
+                "ar": "مَسحُ الاستِعلام"
             }
         }
     },
     "card": {
         "specialization": {
             "en": "Specialized Students",
-            "ar": "طالب مختص"
+            "ar": "طالِبٍ مُخْتَصّ"
         },
         "reviews": {
             "en": "Reviews",
-            "ar": "مراجعة"
+            "ar": "مُراجعة"
         },
         "buttons": {
             "discover": {
                 "en": "Discover Specialization",
-                "ar": "استكشف الاختصاص"
+                "ar": "استَكشِفْ الاخْتِصاص"
             }
         },
         "courses": {
             "en": "Courses",
-            "ar": "مقررات"
+            "ar": "مُقرَّرات"
         }
     },
     "profile": {
         "introduction": {
             "en": "Introduction",
-            "ar": "مقدمة"
+            "ar": "مُقَدِّمة"
         },
         "description": {
             "en": "Description",
-            "ar": "الوصف"
+            "ar": "الوَصف"
         },
         "tags": {
             "en": "Tags",
-            "ar": "الوسوم"
+            "ar": "الوُسوم"
         },
         "courses": {
             "title": {
                 "en": "Courses",
-                "ar": "المقررات"
+                "ar": "المُقرَّرات"
             },
             "progress": {
                 "en": "Progress",
-                "ar": "نسبة الإنجاز"
+                "ar": "نِسبةُ الإِنجاز"
             },
             "unenrollment": {
                 "title": {
                     "en": "Unenrolled",
                     "ar": {
-                        "male": "غير مسجل",
-                        "female": "غير مسجلة"
+                        "male": "غَيرُ مُسَجِّل",
+                        "female": "غَيرُ مُسَجِّلة"
                     }
                 },
                 "paragraph": {
                     "en": "You haven't enrolled in this course yet.",
                     "ar": {
-                        "male": "لم تقم بالتسجيل في هذا المقرر بعد.",
-                        "female": "لم تقومي بالتسجيل في هذا المقرر بعد."
+                        "male": "لَمْ تَقُمْ بِالتَّسجيلِ في هَذا المُقَرَّرِ بَعد.",
+                        "female": "لَمْ تَقومي بِالتَّسجيلِ في هَذا المُقَرَّرِ بَعد."
                     }
                 }
             },
             "error": {
                 "title": {
                     "en": "Error!",
-                    "ar": "حدث خطأ!"
+                    "ar": "حَدثَ خَطأ!"
                 },
                 "paragraph": {
                     "en": "An error occurred while fetching courses, try refetching.",
-                    "ar": "حدث خطأ ما أثناء جلب المقررات، يرجى المحاولة من جديد."
+                    "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المُقرَّرات، يُرجى المُحاولةُ مِنْ جَديد."
                 },
                 "button": {
                     "en": "Refetch Courses",
-                    "ar": "إعادة جلب المقررات"
+                    "ar": "إعادةُ جَلبِ المُقرَّرات"
                 }
             },
             "empty": {
                 "title": {
                     "en": "No Courses Found",
-                    "ar": "لم يتم إيجاد أي مقرر"
+                    "ar": "لَمْ يَتِمَّ إيجادُ أيِّ مُقرَّر"
                 },
                 "paragraph": {
                     "en": "The learning track **track** has no courses yet, try seeing another one.",
-                    "ar": "لا يوجد أي مقرر للمسار الدراسي **االمسار** حتى الآن، جرب رؤية مسار دراسي آخر."
+                    "ar": "لا يوجَدُ أيُّ مُقَرَّرٍ لِلمَسارِ الدِّراسيِّ **االمسار** حَتَّى الآن، جَرِّبْ رؤيةَ مَسارٍ دِراسيٍّ آخر."
                 }
             }
         },
         "specialized-users": {
             "title": {
                 "en": "Specialized Users",
-                "ar": "المستخدمون المختصون"
+                "ar": "المُستَخدِمونَ المُختَصّون"
             },
             "error": {
                 "title": {
                     "en": "Error!",
-                    "ar": "حدث خطأ!"
+                    "ar": "حَدثَ خَطأ!"
                 },
                 "paragraph": {
                     "en": "An error occurred while fetching specialized users, try refetching.",
-                    "ar": "حدث خطأ ما أثناء جلب المستخدمين المختصين، يرجى المحاولة من جديد."
+                    "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المُستَخدِمينَ المُختَصّين، يُرجى المُحاولةُ مِنْ جَديد."
                 },
                 "button": {
                     "en": "Refetch Specialized Users",
-                    "ar": "إعادة جلب المستخدمين المختصين"
+                    "ar": "إعادةُ جَلبِ المُستَخدِمينَ المُختَصّين"
                 }
             },
             "empty": {
                 "title": {
                     "en": "There Are None",
-                    "ar": "لا يوجد"
+                    "ar": "لا يُوجَد"
                 },
                 "paragraph": {
                     "en": "The learning track **track** has no specialized users yet.",
-                    "ar": "لا يوجد أي مستخدم قام بالاختصاص في المسار الدراسي **المسار** حتى الآن."
+                    "ar": "لا يُوجَدُ أي مُستَخدِمٍ قامَ بِالاختِصاصِ في المَسارَ الدِّراسيَّ **المسار** حَتَّى الآن."
                 }
             }
         },
         "similar-learning-tracks": {
             "title": {
                 "en": "Similar Learning Tracks",
-                "ar": "مسارات دراسية مشابهة"
+                "ar": "مَساراتٌ دِراسيّةٌ مُشابِهةٌ"
             },
             "error": {
                 "title": {
                     "en": "Error!",
-                    "ar": "حدث خطأ!"
+                    "ar": "حَدثَ خَطأ!"
                 },
                 "paragraph": {
                     "en": "An error occurred while fetching learning tracks, try refetching.",
-                    "ar": "حدث خطأ ما أثناء جلب المسارات الدراسية، يرجى المحاولة من جديد."
+                    "ar": "حَدثَ خَطأٌ ما أثْناءَ جَلبِ المَساراتِ الدِّراسيّة، يُرجى المُحاولةُ مِنْ جَديد."
                 },
                 "button": {
                     "en": "Refetch Learning Tracks",
-                    "ar": "إعادة جلب المسارات الدراسية"
+                    "ar": "إعادةُ جَلبِ المَساراتِ الدِّراسيّة"
                 }
             },
             "empty": {
                 "title": {
                     "en": "There Are None",
-                    "ar": "لا يوجد"
+                    "ar": "لا يُوجَد"
                 },
                 "paragraph": {
                     "en": "The learning track **track** has no similar learning tracks from what we offer.",
-                    "ar": "لا يوجد أي مسار دراسي يشابه المسار الدراسي **المسار** مما نقدم من مسارات دراسية."
+                    "ar": "لا يُوجَدُ أي مَسارٍ دِراسيٍّ يُشابِهُ المَسارَ الدِّراسيَّ **المسار** مِمّا نُقَدِّم مِنْ مَساراتٍ دِراسيّة."
                 }
             }
         },
         "buttons": {
             "specialize-now": {
                 "en": "Specialize Now",
-                "ar": "اختص الآن"
+                "ar": "اختَصَّ الآن"
             },
             "open": {
                 "en": "Open Specialization",
-                "ar": "افتح التخصص"
+                "ar": "افتَحْ التَّخَصُّص"
             },
             "despecialize": {
                 "en": "Despecialize",
-                "ar": "غادر التخصص"
+                "ar": "غادِرْ التَّخَصُّص"
             }
         }
     }

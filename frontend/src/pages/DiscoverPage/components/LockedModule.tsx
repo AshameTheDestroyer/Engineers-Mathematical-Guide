@@ -62,13 +62,15 @@ export const LockedModule: FC<{ courseID: string; unlockedBy: string }> = ({
             iconType="custom"
             iconProps={{ source: locked_icon }}
             title={T("locked-title")}
-            paragraph={T("locked-plain", unlockedBy)}
+            paragraph={T("locked-by", unlockedBy)}
             buttons={
                 <Button
                     variant="primary"
-                    link={DISCOVER_ROUTES.base.routes.courseID.MapVariable(courseID)}
+                    link={DISCOVER_ROUTES.base.routes.modules.MapVariables({
+                        courseID,
+                    })}
                 >
-                    {T("go-to-current")}
+                    {T("back-to-modules")}
                 </Button>
             }
         />

@@ -12,7 +12,7 @@ import female_icon from "@icons/female.svg";
 import locales from "@localization/profile_page.json";
 
 export type GenderBadgeProps = ChildlessComponentProps<HTMLDivElement> & {
-    gender?: GenderEnum;
+    gender: GenderEnum;
 };
 
 export const GenderBadge: FC<GenderBadgeProps> = ({
@@ -21,7 +21,6 @@ export const GenderBadge: FC<GenderBadgeProps> = ({
     gender,
     className,
 }) => {
-    if (gender == null) return null;
     return (
         <Flexbox
             id={id}

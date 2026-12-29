@@ -53,22 +53,6 @@ export const CoursesPage: FC = () => {
                             </Button>
                         }
                     />
-                ) : (offered == null || offered.length == 0) &&
-                  debouncedSearchQuery.trim() == "" ? (
-                    <SearchResultDisplay
-                        className="grow"
-                        iconType="empty"
-                        title={GetLocale(locales.display.none.title, language)}
-                        paragraph={GetLocale(
-                            locales.display.none.paragraph,
-                            language
-                        )}
-                        buttons={
-                            <Button link="/website">
-                                <Locale>{locales.display.none.button}</Locale>
-                            </Button>
-                        }
-                    />
                 ) : offered == null || offered.length == 0 ? (
                     <SearchResultDisplay
                         className="grow"

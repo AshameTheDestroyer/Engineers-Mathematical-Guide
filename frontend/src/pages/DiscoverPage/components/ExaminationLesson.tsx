@@ -1,5 +1,5 @@
 import { useMain } from "@/contexts";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { FC, ReactNode, useEffect, useState } from "react";
@@ -12,9 +12,7 @@ import {
 import { Entry } from "@/schemas/EntrySchema";
 import { ExamEntry, ExamEntryReview } from "./ExamEntry";
 import { RetakeNotice, useRetakeRules } from "./RetakeRules";
-import { ExamAccess } from "@/services/Backend";
-import { RefreshUserData } from "@/contexts";
-import { useGetCourseByID } from "@/services/Courses/useGetCourseByID";
+import { ExaminationResultModal } from "./ExaminationResultModal";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
@@ -70,7 +68,6 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         LeaveReview,
         StartExamination,
         FinalizeExamination,
-        SubmitExamination,
         TerminateExamination,
         examinationInformation: activeExam,
         SetExaminationChosenAnswers,
@@ -84,34 +81,10 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
             ? activeExam
             : undefined;
 
-    const [searchParams, setSearchParams] = useSearchParams();
-    const questionCount =
-        examinationInformation?.questions?.length ??
-        lesson.questions?.length ??
-        0;
-    const QuestionIndex = (count: number, fallback: number) => {
-        const asked = Number(searchParams.get("tab"));
-        if (
-            searchParams.get("tab") != null &&
-            Number.isInteger(asked) &&
-            asked >= 1 &&
-            asked <= count
-        ) {
-            return asked - 1;
-        }
-        if (count <= 0) {
-            return Math.max(fallback, 0);
-        }
-        return Math.min(Math.max(fallback, 0), count - 1);
-    };
-
     const [timer, setTimer] = useState(CalculateTimeLeft());
-    const [tab, setTab] = useState(
-        QuestionIndex(questionCount, examinationInformation?.["last-tab"] ?? 0)
-    );
+    const [tab, setTab] = useState(examinationInformation?.["last-tab"] ?? 0);
 
     const [isStarting, setIsStarting] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
     const T = useStudyText();
     const [review, setReview] = useState<Examination>();
     const hasExam = examinationInformation?.moduleID == moduleID;
@@ -143,12 +116,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     if (examKey != loadedExam) {
         setLoadedExam(examKey);
         if (examKey != null) {
-            setTab(
-                QuestionIndex(
-                    questionCount,
-                    examinationInformation!["last-tab"]
-                )
-            );
+            setTab(examinationInformation!["last-tab"]);
         }
     }
 
@@ -156,17 +124,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         if (examKey != null) {
             StoreTab(tab);
         }
-        if (examKey == null || questionCount == 0) {
-            return;
-        }
-        const next = `${tab + 1}`;
-        if (searchParams.get("tab") == next) {
-            return;
-        }
-        const updated = new URLSearchParams(searchParams);
-        updated.set("tab", next);
-        setSearchParams(updated, { replace: true });
-    }, [tab, examKey]);
+    }, [tab]);
 
     useEffect(() => {
         if (examinationInformation == null) {
@@ -277,14 +235,9 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     }
     const limited = rules.access?.left != null || rules.blocked;
 
-    useEffect(() => {
-        if (examinationInformation?.finalized && examinationInformation.result == null && examinationInformation.moduleID == moduleID) {
-            SubmitExamination().catch(console.error);
-        }
-    }, [examinationInformation?.finalized, examinationInformation?.result, moduleID]);
-
     return (
         <Flexbox className="grow" gap="8" direction="column">
+            <ExaminationResultModal />
             {notice}
             <Flexbox gap="4" placeItems="end" placeContent="space-between">
                 <Typography
@@ -376,12 +329,13 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                   )
                                 : enrollment == "passed"
                                   ? T("no-review")
-                                  : (() => {
-                                      const asked = lesson.asked ?? lesson.questions.length;
-                                      return language == "ar"
-                                          ? `هذا الامتحان فيه ${asked == 1 ? "سؤال واحد" : `${asked} أسئلة`}، ومدته ${lesson.time} دقيقة. تحتاج إلى 70٪ للنجاح. لا يمكنك فتح صفحات أخرى حتى ينتهي الامتحان.`
-                                          : `This exam has ${asked} ${asked == 1 ? "question" : "questions"} and lasts ${lesson.time} minutes. You need 70% to pass. Other pages are unavailable until the exam ends.`;
-                                  })()
+                                  : GetGenderedLocale(
+                            locales.lessons.examination.disclaimer.paragraph,
+                            language,
+                            myUser?.gender ?? "male"
+                        ).replace(/\*\*([^\*]+)\*\*/g, (text) =>
+                            text.startsWith("**#") ? `**${lesson.time}**` : text
+                        )
                         }
                         buttons={
                             <>
@@ -467,16 +421,6 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                 </Locale>
                             </Button>
                         }
-                    />
-                ) : examinationInformation.result != null && !examinationInformation["check-my-answers"] ? (
-                    <ExamResult
-                        courseID={courseID}
-                        moduleID={moduleID}
-                        result={examinationInformation.result}
-                        blocked={rules.blocked}
-                        access={rules.access}
-                        onReview={() => ReviewExamination({ ...examinationInformation, "check-my-answers": true })}
-                        onRetake={Start}
                     />
                 ) : (
                     <Flexbox
@@ -642,7 +586,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             <Typography
                                 className="bg-tertiary-normal text-tertiary-light min-w-[calc(3ch+2rem)] place-self-start text-nowrap rounded-full px-4 py-2 text-center font-bold"
                                 variant="p">
-                                {language == "ar" ? `${tab + 1} من ${questions.length}` : `${tab + 1} of ${questions.length}`}
+                                {tab + 1}
                             </Typography>
                             <Button
                                 className="min-w-[calc(8ch+1rem)]"
@@ -693,74 +637,19 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                 isExaminationDue &&
                 !examinationInformation.finalized &&
                 timer != -1 && (
-                    <div className="flex flex-col items-end gap-2">
-                        {!isExaminationFinished && (
-                            <p>{language == "ar" ? "أجب عن كل سؤال قبل التسليم." : "Every question needs an answer before you submit."}</p>
-                        )}
+                    <ButtonBox direction="reverse-row">
                         <Button
                             thickness="thick"
-                            variant="primary"
-                            disabled={!isExaminationFinished || submitting}
-                            onClick={async () => {
-                                if (!window.confirm(language == "ar" ? "هل تريد تسليم الامتحان؟" : "Submit this exam?")) return;
-                                setSubmitting(true);
-                                try {
-                                    FinalizeExamination();
-                                    await SubmitExamination();
-                                    await RefreshUserData();
-                                } catch (error) {
-                                    console.error(error);
-                                } finally {
-                                    setSubmitting(false);
-                                }
-                            }}
+                            disabled={!isExaminationFinished}
+                            onClick={() => FinalizeExamination()}
                         >
-                            {language == "ar" ? "تسليم" : "Submit"}
+                            <Locale>
+                                {locales.lessons.buttons["finish-exam"]}
+                            </Locale>
                         </Button>
-                    </div>
+                    </ButtonBox>
                 )
             )}
         </Flexbox>
-    );
-};
-
-const ExamResult: FC<{
-    courseID: string;
-    moduleID: string;
-    result: { grade: number; XP: number; passed: boolean };
-    blocked: boolean;
-    access?: ExamAccess;
-    onReview: () => void;
-    onRetake: () => void;
-}> = ({ courseID, moduleID, result, blocked, access, onReview, onRetake }) => {
-    const { language } = useLocalization();
-    const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
-    const index = course?.modules.indexOf(moduleID) ?? -1;
-    const next = index >= 0 ? course?.modules[index + 1] : undefined;
-    const nextHref = next == null
-        ? DISCOVER_ROUTES.base.routes.courseID.MapVariable(courseID)
-        : DISCOVER_ROUTES.base.routes.lessonID.MapVariables({ courseID, moduleID: next, lessonID: "1" });
-    return (
-        <section className="flex w-full flex-col gap-3 p-4" data-exam-result>
-            <h2 className="text-xl font-bold">
-                {result.passed
-                    ? (language == "ar" ? "نجحت في الامتحان" : "You passed")
-                    : (language == "ar" ? "لم تنجح في الامتحان" : "You did not pass")}
-            </h2>
-            <p>{language == "ar" ? `النتيجة ${result.grade}٪. حد النجاح 70٪. نقاط الخبرة ${result.XP}.` : `Score ${result.grade}%. Pass mark 70%. XP ${result.XP}.`}</p>
-            {result.passed ? (
-                <Button variant="primary" link={nextHref}>
-                    {next == null
-                        ? (language == "ar" ? "العودة إلى المقرر" : "Back to the course")
-                        : (language == "ar" ? "الوحدة التالية" : "Next module")}
-                </Button>
-            ) : (
-                <>
-                    <Button variant="primary" onClick={onReview}>{language == "ar" ? "مراجعة إجاباتي" : "Review my answers"}</Button>
-                    {!blocked && <Button onClick={onRetake}>{language == "ar" ? "إعادة المحاولة" : "Retake"}</Button>}
-                    <RetakeNotice access={access} />
-                </>
-            )}
-        </section>
     );
 };

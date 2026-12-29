@@ -23,8 +23,7 @@ import profile_locales from "@localization/profile_page.json";
 
 const EditProfileSchema = SignupStepSchemas["personal-information"].extend({
     // Seeded accounts can have no country, so editing a profile keeps it.
-    country: z.string().optional().or(z.literal("")),
-    gender: z.nativeEnum(GenderEnum).optional().or(z.literal("")),
+    country: z.string({ required_error: "required" }),
     city: z.string().max(100).optional(),
     biography: z.string().max(500).optional(),
 });
@@ -188,7 +187,7 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
                 )}
             />
             <Select
-                placeholderOfNone={language == "ar" ? "بدون تحديد" : "Not set"}
+                required
                 {...register("gender")}
                 value={profile?.gender}
                 options={Object.getEnumValues(GenderEnum)}
@@ -203,6 +202,7 @@ export const PersonalInformationForm: FC<PersonalInformationFormProps> = ({
                 )}
             />
             <CountrySelect
+                required
                 autoComplete="off"
                 {...register("country")}
                 initialCountry={profile?.country}

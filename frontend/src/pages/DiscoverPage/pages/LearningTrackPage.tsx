@@ -19,8 +19,6 @@ import { RelatedLearningTracksDisplay } from "../components/RelatedLearningTrack
 import { useGetSpecializedUsers } from "@/services/LearningTracks/useGetSpecializedUsers";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
 import { useGetLearningTrackByID } from "@/services/LearningTracks/useGetLearningTrackByID";
-import { EnglishOnly } from "@/functions/EnglishOnly";
-import shell from "@localization/shell.json";
 import { RelatedUsersDisplay } from "@/pages/ApplicationPage/components/RelatedUsersDisplay";
 import { useGetSimilarLearningTracks } from "@/services/LearningTracks/useGetSimilarLearningTracks";
 
@@ -63,14 +61,6 @@ export const LearningTrackPage: FC = () => {
     );
 
     const skeletonArray = new Array(5).fill(null);
-    const englishOnly =
-        learningTrack != null &&
-        (EnglishOnly(language, learningTrack.title) ||
-            EnglishOnly(language, learningTrack.description) ||
-            EnglishOnly(language, learningTrack["detailed-description"]) ||
-            learningTrack.tags.some((tag) => EnglishOnly(language, tag)));
-    const textDirection = (text: string) =>
-        EnglishOnly(language, text) ? "ltr" : undefined;
 
     if (learningTrack == null) {
         return (
@@ -89,11 +79,6 @@ export const LearningTrackPage: FC = () => {
     return (
         <Flexbox variant="main" direction="column" gap="8">
             <Title>{learningTrack.title}</Title>
-            {englishOnly && (
-                <p className="font-bold">
-                    {GetLocale(shell["english-only"], language)}
-                </p>
-            )}
             <LearningTrackBanner learningTrack={learningTrack}>
                 {myUser != null && (
                     <ButtonBox
@@ -166,10 +151,7 @@ export const LearningTrackPage: FC = () => {
                         <Locale className="text-lg font-bold" variant="h2">
                             {locales.profile.introduction}
                         </Locale>
-                        <Typography
-                            variant="p"
-                            dir={textDirection(learningTrack.description)}
-                        >
+                        <Typography variant="p">
                             {learningTrack.description}
                         </Typography>
                     </Flexbox>
@@ -177,13 +159,7 @@ export const LearningTrackPage: FC = () => {
                         <Locale className="text-lg font-bold" variant="h2">
                             {locales.profile.description}
                         </Locale>
-                        <Typography
-                            className="text-justify"
-                            variant="p"
-                            dir={textDirection(
-                                learningTrack["detailed-description"]
-                            )}
-                        >
+                        <Typography className="text-justify" variant="p">
                             {learningTrack["detailed-description"]}
                         </Typography>
                     </Flexbox>
@@ -208,7 +184,6 @@ export const LearningTrackPage: FC = () => {
                             {learningTrack.tags.map((tag, i) => (
                                 <Link
                                     key={i}
-                                    dir={textDirection(tag)}
                                     className="bg-background-dark active:bg-background-normal-active [&:where(:hover,:focus-within)]:bg-background-normal-hover cursor-pointer rounded-full px-3 py-1 transition duration-200"
                                     to={
                                         DISCOVER_ROUTES.base.routes[

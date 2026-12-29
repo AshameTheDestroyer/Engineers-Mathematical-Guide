@@ -1,18 +1,18 @@
 {
     "title": {
         "en": "Error!",
-        "ar": "حدث خطأ!"
+        "ar": "حَدثَ خَطأ!"
     },
     "subtitle": {
         "en": "An unexpected error occurred, please try resetting to resolve the issue.",
-        "ar": "حدث خطأ غير متوقع، يرجى محاولة إعادة الضبط لحل المشكلة."
+        "ar": "حَدثَ خَطأٌ غَيرُ مُتوَقّعٍ، يُرجى مُحاولةُ إعادة الضَّبطِ لِحَلِّ المُشكلة."
     },
     "details": {
         "en": "Details",
-        "ar": "التفاصيل"
+        "ar": "التَّفاصيل"
     },
     "button": {
         "en": "Reset Error",
-        "ar": "إعادة ضبط الخطأ"
+        "ar": "إعادةُ ضَبطِ الخَطأ"
     }
 }

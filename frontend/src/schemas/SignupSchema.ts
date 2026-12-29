@@ -45,8 +45,10 @@ export const SignupStepSchemas = {
             .max(20, "maximum")
             .optional()
             .or(z.literal("")),
-        gender: z.nativeEnum(GenderEnum).optional(),
-        country: z.string().optional().or(z.literal("")),
+        gender: z.nativeEnum(GenderEnum, {
+            errorMap: () => ({ message: "required" }),
+        }),
+        country: z.string({ required_error: "required" }).nonempty("empty"),
         "phone-number": z
             .string()
             .regex(

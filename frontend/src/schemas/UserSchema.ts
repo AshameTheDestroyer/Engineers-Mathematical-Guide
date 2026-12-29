@@ -14,8 +14,10 @@ export const UserSchema = ZodIntersectMany(
         username: z.string({ required_error: "required" }),
         name: z.string({ required_error: "required" }),
         surname: z.string().optional(),
-        gender: z.nativeEnum(GenderEnum).optional(),
-        country: z.string().optional().default(""),
+        gender: z.nativeEnum(GenderEnum, {
+            errorMap: () => ({ message: "required" }),
+        }),
+        country: z.string({ required_error: "required" }),
         "phone-number": z.string({ required_error: "required" }),
         email: z.string({ required_error: "required" }),
     }),

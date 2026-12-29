@@ -1,200 +1,338 @@
-import { FC, useState } from "react";
-import { useMain } from "@/contexts";
-import { RefreshUserData } from "@/contexts";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Title } from "@/components/Title/Title";
-import { Button } from "@/components/Button/Button";
-import { Flexbox } from "@/components/Flexbox/Flexbox";
-import { Typography } from "@/components/Typography/Typography";
-import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { ShowcaseNotice } from "../components/ShowcaseNotice";
 import { EnrollmentPrompt } from "../components/EnrollmentPrompt";
-import { CourseRatings } from "../components/CourseRatings";
-import { useGetCourseByID } from "@/services/Courses/useGetCourseByID";
+import { FC, Fragment } from "react";
+import { useMain } from "@/contexts";
+import { useUserAction } from "@/hooks/useUserAction";
+import { ToggleBookmark, ToggleEnrollment } from "@/services/Backend";
 import { useGetModulesByIDs } from "@/services/Modules/useGetModulesByIDs";
-import { useGetEnrollmentByID } from "@/services/Enrollments/useGetEnrollmentByID";
-import { useGetLessons } from "@/services/Lessons/useGetLessons";
-import { EnrollInCourse, ToggleBookmark, ToggleEnrollment } from "@/services/Backend";
-import { UnlockedBy } from "../components/LockedModule";
+import { twJoin } from "tailwind-merge";
+import { Title } from "@/components/Title/Title";
+import { Button } from "@/components/Button/Button";
+import { Locale } from "@/components/Locale/Locale";
+import { Flexbox } from "@/components/Flexbox/Flexbox";
+import { BorderedList } from "../components/BorderedList";
+import { CourseBanner } from "../components/CourseBanner";
+import { CourseRatings } from "../components/CourseRatings";
+import { DISCOVER_ROUTES } from "@/routes/discover.routes";
+import { Separator } from "@/components/Separator/Separator";
+import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Typography } from "@/components/Typography/Typography";
+import { IconButton } from "@/components/IconButton/IconButton";
+import { useGetCourseByID } from "@/services/Courses/useGetCourseByID";
+import { Top10StudentsDisplay } from "../components/Top10StudentsDisplay";
+import { LazyComponent } from "@/components/Lazy/components/LazyComponent";
+import { RelatedCoursesDisplay } from "../components/RelatedCoursesDisplay";
+import { useGetSimilarCourses } from "@/services/Courses/useGetSimilarCourses";
+import { useGetPrerequisiteCourses } from "@/services/Courses/useGetPrerequisiteCourses";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
+import { useGetPostrequisiteCourses } from "@/services/Courses/useGetPostrequisiteCourses";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
-import { Image } from "@/components/Image/Image";
-import { LessonTypeEnum } from "@/schemas/LessonSchema";
+
+import arrow_icon from "@icons/arrow.svg";
+import locked_icon from "@icons/locked.svg";
+import add_bookmark_icon from "@icons/bookmark_plus.svg";
+import remove_bookmark_icon from "@icons/bookmark_minus.svg";
+import course_enrollment_icon from "@icons/course_enrollment.svg";
 
 import locales from "@localization/courses_page.json";
-import shell from "@localization/shell.json";
 
-const ModuleLessons: FC<{ courseID: string; moduleID: string; locked: boolean }> = ({ courseID, moduleID, locked }) => {
-    const { data: lessons } = useGetLessons(courseID, moduleID, { usesSuspense: true, enabled: !locked });
-    if (locked) return null;
-    return (
-        <ol className="mt-2 flex flex-col gap-1 ps-4">
-            {(lessons ?? []).map((lesson, i) => (
-                <li key={lesson.id}>
-                    <Link className="underline" to={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({ courseID, moduleID, lessonID: String(i + 1) })}>
-                        {lesson.type == LessonTypeEnum.examination ? lesson.title : `${i + 1}. ${lesson.title}`}
-                    </Link>
-                </li>
-            ))}
-        </ol>
-    );
-};
+export const SIMILAR_COURSES_LIMIT = 5;
+export const PREREQUISITE_COURSES_LIMIT = 5;
+export const POSTREQUISITE_COURSES_LIMIT = 5;
 
 export const CoursePage: FC = () => {
     const Navigate = useNavigate();
-    const { language, GetLocale } = useLocalization();
-    const { courseID } = useParams();
-    const [params] = useSearchParams();
-    const { myUser } = useMain();
-    const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
-    const { data: modules } = useGetModulesByIDs(course?.modules ?? [], { usesSuspense: true });
-    const { data: enrollment } = useGetEnrollmentByID(courseID, myUser?.username, {
-        usesSuspense: true,
-        enabled: courseID != null && myUser != null,
-    });
-    const [open, setOpen] = useState<string | undefined>(params.get("module") ?? undefined);
-    const [menu, setMenu] = useState(false);
-    const [busy, setBusy] = useState(false);
+    const { direction, GetLocale, language } = useLocalization();
 
-    if (course == null || courseID == null) {
+    const { courseID } = useParams<keyof typeof DISCOVER_ROUTES.base.routes>();
+
+    const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
+
+    const { myUser } = useMain();
+    const { isPending, Run } = useUserAction();
+    const { data: modules } = useGetModulesByIDs(course?.modules ?? [], {
+        usesSuspense: true,
+    });
+
+    const haveIBookmarked =
+        courseID != null && myUser?.["bookmarked-courses"].includes(courseID);
+    const haveIEnrolled =
+        courseID != null && myUser?.["enrolled-courses"].includes(courseID);
+    const haveIFinished =
+        courseID != null && myUser?.["finished-courses"].includes(courseID);
+
+    const similarCoursesQuery = useGetSimilarCourses(course, undefined, {
+        enabled: course != null,
+    });
+
+    const prerequisiteCoursesQuery = useGetPrerequisiteCourses(course, {
+        enabled: course != null,
+    });
+
+    const postrequisiteCoursesQuery = useGetPostrequisiteCourses(course, {
+        enabled: course != null,
+    });
+
+    const skeletonArray = new Array(5).fill(null);
+
+    const relatedCourses = [
+        {
+            query: similarCoursesQuery,
+            locales: locales.profile["related-courses"].similar,
+        },
+        {
+            query: prerequisiteCoursesQuery,
+            locales: locales.profile["related-courses"].prerequisites,
+        },
+        {
+            query: postrequisiteCoursesQuery,
+            locales: locales.profile["related-courses"].postrequisites,
+        },
+    ];
+
+    if (course == null) {
         return (
             <SearchResultDisplay
                 className="grow"
                 iconType="empty"
-                title={language == "ar" ? "المقرر غير موجود" : "Course not found"}
-                paragraph={language == "ar" ? "هذا المقرر غير موجود أو غير متاح." : "This course does not exist or is not available."}
-                buttons={<Button link={DISCOVER_ROUTES.base.routes.courses.absolute}>{GetLocale(shell.courses, language)}</Button>}
+                title={GetLocale(locales.display["empty"].title, language)}
+                paragraph={GetLocale(
+                    locales.display["empty"].paragraph,
+                    language
+                ).replace(/\*\*([^\*]+)\*\*/, `**"${courseID}"**`)}
             />
         );
     }
 
-    const enrolled = myUser?.["enrolled-courses"].includes(course.id) == true;
-    const finished = myUser?.["finished-courses"].includes(course.id) == true;
-    const bookmarked = myUser?.["bookmarked-courses"].includes(course.id) == true;
-    const currentModule = modules.find((module) => module.id == enrollment?.current) ?? modules[0];
-    const progress = enrollment?.progress.find((item) => item.module == currentModule?.id);
-    const nextLesson = Math.min((progress?.["finished-lessons"] ?? 0) + 1, currentModule?.["lesson-count"] ?? 1);
-    const continueHref = currentModule == null ? undefined : DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
-        courseID: course.id,
-        moduleID: currentModule.id,
-        lessonID: String(finished ? currentModule["lesson-count"] : nextLesson),
-    });
-    const done = (enrollment?.progress ?? []).reduce((sum, item) => sum + item["finished-lessons"], 0);
-    const total = modules.reduce((sum, module) => sum + module["lesson-count"], 0);
-
-    async function Enroll() {
-        setBusy(true);
-        try {
-            await EnrollInCourse(course!.id);
-            await RefreshUserData();
-            const first = modules[0];
-            if (first != null) {
-                Navigate(DISCOVER_ROUTES.base.routes.lessonID.MapVariables({ courseID: course!.id, moduleID: first.id, lessonID: "1" }));
-            }
-        } finally {
-            setBusy(false);
-        }
-    }
+    const RenderedRelatedCourses = (
+        coursesData: (typeof relatedCourses)[number]
+    ) => {
+        const errorLocales = locales.profile["related-courses-error"];
+        return (
+            <Flexbox className="lg:col-span-2" gap="4" direction="column">
+                <Locale className="text-lg font-bold" variant="h2">
+                    {coursesData.locales.title}
+                </Locale>
+                <RelatedCoursesDisplay
+                    {...coursesData.query}
+                    skeletonArray={skeletonArray}
+                    errorDisplay={{
+                        title: GetLocale(errorLocales.title, language),
+                        button: GetLocale(errorLocales.button, language),
+                        paragraph: GetLocale(errorLocales.paragraph, language),
+                    }}
+                    emptyDisplay={{
+                        title: GetLocale(
+                            coursesData.locales.empty.title,
+                            language
+                        ),
+                        paragraph: GetLocale(
+                            coursesData.locales.empty.paragraph,
+                            language
+                        ).replace(/\*\*([^\*]+)\*\*/, `**"${course.title}"**`),
+                    }}
+                />
+            </Flexbox>
+        );
+    };
 
     return (
-        <Flexbox className="mx-auto w-full max-w-4xl" variant="main" direction="column" gap="5">
+        <Flexbox variant="main" direction="column" gap="8">
             <Title>{course.title}</Title>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                {course.image != null && (
-                    <Image className="h-36 w-full shrink-0 overflow-hidden rounded-2xl sm:w-56 [&>img]:h-full [&>img]:w-full [&>img]:object-cover" source={course.image} alternative={course.title} />
-                )}
-                <div className="flex min-w-0 grow flex-col gap-3">
-                    <Typography className="text-2xl font-bold" variant="h1" dir="auto">{course.title}</Typography>
-                    <Typography variant="p" dir="auto">{course.description}</Typography>
-                    {enrolled && <p>{language == "ar" ? `أُنجز ${done} من ${total} من الدروس` : `${done} of ${total} lessons done`}</p>}
-                    <div className="flex flex-wrap items-center gap-2">
-                        {myUser == null ? (
-                            <EnrollmentPrompt courseID={course.id} message="join-course" />
-                        ) : finished ? (
-                            <Button variant="primary" link={continueHref}>{language == "ar" ? "مراجعة" : "Review"}</Button>
-                        ) : enrolled ? (
-                            <Button variant="primary" link={continueHref}>{language == "ar" ? "تابع" : "Continue"}</Button>
-                        ) : (
-                            <Button variant="primary" disabled={busy || course.locked} onClick={Enroll}>{language == "ar" ? "سجّل في المقرر" : "Enroll"}</Button>
+            <CourseBanner course={course}>
+                {myUser != null && (
+                    <ButtonBox
+                        className={twJoin(
+                            "absolute bottom-0 z-[1] translate-y-1/2 max-sm:gap-2",
+                            direction == "ltr" ? "right-[6vw]" : "left-[6vw]"
                         )}
-                        {myUser != null && (
-                            <Button onClick={() => ToggleBookmark(course.id).then(() => RefreshUserData())}>
-                                {bookmarked ? (language == "ar" ? "إزالة من المحفوظات" : "Remove bookmark") : (language == "ar" ? "حفظ المقرر" : "Bookmark")}
+                    >
+                        <IconButton
+                            className="[&>div]:p-2"
+                            isSquare
+                            thickness="thick"
+                            disabled={isPending}
+                            onClick={(_e) =>
+                                Run(() => ToggleBookmark(course.id))
+                            }
+                            variant={haveIBookmarked ? "error" : "success"}
+                            icon={{
+                                source: haveIBookmarked
+                                    ? remove_bookmark_icon
+                                    : add_bookmark_icon,
+                            }}
+                        />
+                        {!haveIFinished && (
+                            <Button
+                                thickness="thick"
+                                disabled={
+                                    isPending ||
+                                    (course.locked && !haveIEnrolled)
+                                }
+                                onClick={(_e) =>
+                                    Run(() => ToggleEnrollment(course.id))
+                                }
+                                variant={
+                                    haveIEnrolled || course.locked
+                                        ? "default"
+                                        : "primary"
+                                }
+                                icon={
+                                    haveIEnrolled
+                                        ? undefined
+                                        : {
+                                              placement: "left",
+                                              source: course_enrollment_icon,
+                                          }
+                                }
+                            >
+                                <Locale>
+                                    {haveIEnrolled
+                                        ? locales.profile.buttons.deroll
+                                        : locales.profile.buttons["enroll-now"]}
+                                </Locale>
                             </Button>
                         )}
-                        {enrolled && !finished && (
-                            <div className="relative">
-                                <Button aria-label={language == "ar" ? "المزيد" : "More"} onClick={() => setMenu((value) => !value)}>{language == "ar" ? "المزيد" : "More"}</Button>
-                                {menu && (
-                                    <div className="bg-background-light absolute z-30 mt-1 rounded-xl border-2 p-2 shadow">
-                                        <Button
-                                            variant="error"
-                                            onClick={async () => {
-                                                if (!window.confirm(language == "ar" ? "هل تريد مغادرة هذا المقرر؟" : "Leave this course?")) return;
-                                                await ToggleEnrollment(course.id);
-                                                await RefreshUserData();
-                                                setMenu(false);
-                                            }}
-                                        >
-                                            {GetLocale(locales.profile.buttons.deroll, language)}
-                                        </Button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-            <ShowcaseNotice text={course["showcase-notice"]} />
-            <section className="flex flex-col gap-3">
-                <h2 className="text-lg font-bold">{GetLocale(locales.profile.modules, language)}</h2>
-                {modules.map((module) => {
-                    const lockedBy = UnlockedBy(course.modules, module.id, enrollment ?? null);
-                    const locked = lockedBy != null;
-                    const item = enrollment?.progress.find((entry) => entry.module == module.id);
-                    const expanded = open == module.id;
-                    return (
-                        <article key={module.id} className="border-background-darker rounded-2xl border-2 p-4">
-                            <button
-                                type="button"
-                                className="flex w-full items-center justify-between gap-3 text-start font-bold"
-                                aria-expanded={expanded}
-                                onClick={() => setOpen(expanded ? undefined : module.id)}
+                        {(haveIEnrolled || haveIFinished) && (
+                            <Button
+                                thickness="thick"
+                                disabled={course.locked}
+                                variant={course.locked ? "default" : "primary"}
+                                onClick={(_e) =>
+                                    Navigate(
+                                        DISCOVER_ROUTES.base.routes.modules.MapVariables(
+                                            { courseID }
+                                        )
+                                    )
+                                }
+                                icon={{
+                                    className: course.locked
+                                        ? ""
+                                        : direction == "ltr"
+                                          ? "rotate-90"
+                                          : "-rotate-90",
+                                    placement: "right",
+                                    source: course.locked
+                                        ? locked_icon
+                                        : arrow_icon,
+                                }}
                             >
-                                <span dir="auto">{module.title}</span>
-                                <span className="text-sm font-normal" dir="ltr">
-                                    {locked
-                                        ? (language == "ar" ? "مقفلة" : "Locked")
-                                        : item == null
-                                          ? `${module["lesson-count"]} ${language == "ar" ? "دروس" : "lessons"}`
-                                          : `${item["finished-lessons"]} / ${module["lesson-count"]}`}
-                                </span>
-                            </button>
-                            {expanded && locked && (
-                                <p className="mt-2">
-                                    {language == "ar"
-                                        ? `اجتز امتحان ${modules.find((entry) => entry.id == lockedBy)?.title ?? ""} لفتح هذه الوحدة.`
-                                        : `Pass the ${modules.find((entry) => entry.id == lockedBy)?.title ?? ""} exam to unlock this module.`}
-                                    {continueHref != null && (
-                                        <> <Link className="font-bold underline" to={continueHref}>{language == "ar" ? "اذهب إلى خطوتك الحالية" : "Go to my current step"}</Link></>
-                                    )}
-                                </p>
-                            )}
-                            {expanded && !locked && <ModuleLessons courseID={course.id} moduleID={module.id} locked={false} />}
-                        </article>
-                    );
-                })}
-            </section>
-            {course.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                    {course.tags.map((tag) => (
-                        <Link key={tag} className="bg-background-dark rounded-full px-3 py-1" to={`${DISCOVER_ROUTES.base.routes.courses.absolute}?query=${encodeURIComponent(tag)}`}>
-                            {tag.replaceAll("-", " ")}
-                        </Link>
-                    ))}
-                </div>
+                                <Locale>{locales.profile.buttons.open}</Locale>
+                            </Button>
+                        )}
+                    </ButtonBox>
+                )}
+            </CourseBanner>
+            <ShowcaseNotice text={course["showcase-notice"]} />
+            {myUser == null && (
+                <EnrollmentPrompt courseID={course.id} message="join-course" />
             )}
-            <CourseRatings courseID={course.id} />
+
+            <main className="gap-page grid grid-cols-2 max-lg:grid-cols-1">
+                <Flexbox variant="section" direction="column" gap="8">
+                    <Flexbox direction="column" gap="4">
+                        <Locale className="text-lg font-bold" variant="h2">
+                            {locales.profile.introduction}
+                        </Locale>
+                        <Typography
+                            className={direction == "rtl" ? "text-right" : ""}
+                            variant="p"
+                            dir="auto"
+                        >
+                            {course.description}
+                        </Typography>
+                    </Flexbox>
+                    <Flexbox direction="column" gap="4">
+                        <Locale className="text-lg font-bold" variant="h2">
+                            {locales.profile.description}
+                        </Locale>
+                        <Typography
+                            className="text-justify"
+                            dir="auto"
+                            variant="p"
+                        >
+                            {course["detailed-description"]}
+                        </Typography>
+                    </Flexbox>
+                    <Flexbox direction="column" gap="4">
+                        <Locale className="text-lg font-bold" variant="h2">
+                            {locales.profile.modules}
+                        </Locale>
+                        <BorderedList
+                            list={modules.map((module) => ({
+                                title: module.title,
+                                path: DISCOVER_ROUTES.base.routes.moduleID.MapVariables(
+                                    {
+                                        courseID: course.id,
+                                        moduleID: module.id,
+                                    }
+                                ),
+                            }))}
+                        />
+                    </Flexbox>
+                    <Flexbox direction="column" gap="4">
+                        <Locale className="text-lg font-bold" variant="h2">
+                            {locales.profile.tags}
+                        </Locale>
+                        <Flexbox gap="3" wrap="wrap">
+                            {course.tags.map((tag, i) => (
+                                <Link
+                                    key={i}
+                                    className="bg-background-dark active:bg-background-normal-active [&:where(:hover,:focus-within)]:bg-background-normal-hover cursor-pointer rounded-full px-3 py-1 transition duration-200"
+                                    to={
+                                        DISCOVER_ROUTES.base.routes.courses
+                                            .absolute +
+                                        "?" +
+                                        new URLSearchParams({ query: tag })
+                                    }
+                                >
+                                    {tag}
+                                </Link>
+                            ))}
+                        </Flexbox>
+                    </Flexbox>
+                    <CourseRatings courseID={course.id} />
+                </Flexbox>
+
+                <LazyComponent
+                    skeleton={
+                        <Top10StudentsDisplay
+                            isSkeleton
+                            title={GetLocale(
+                                locales.profile["top-10-students"],
+                                language
+                            )}
+                            top-10-students={new Array(10)
+                                .fill(null)
+                                .map(() => ({ username: "", grade: 0 }))}
+                        />
+                    }
+                >
+                    <Top10StudentsDisplay
+                        top-10-students={course["top-10-students"]}
+                        title={GetLocale(
+                            locales.profile["top-10-students"],
+                            language
+                        )}
+                    />
+                </LazyComponent>
+
+                <Flexbox className="lg:col-span-2" direction="column" gap="4">
+                    {relatedCourses.map((coursesData, i) => (
+                        <Fragment key={i}>
+                            {i > 0 && (
+                                <Separator
+                                    className="border-background-dark-hover"
+                                    thickness="thick"
+                                    orientation="horizontal"
+                                />
+                            )}
+                            <RenderedRelatedCourses {...coursesData} />
+                        </Fragment>
+                    ))}
+                </Flexbox>
+            </main>
         </Flexbox>
     );
 };

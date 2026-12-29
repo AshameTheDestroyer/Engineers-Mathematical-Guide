@@ -1,55 +1,55 @@
 {
-    "test": { "en": "TEST", "ar": "للاختبار" },
-    "about": { "en": "About", "ar": "من نحن" },
-    "help": { "en": "Help", "ar": "مساعدة" },
-    "colours": { "en": "Colours", "ar": "الألوان" },
-    "home": { "en": "Home", "ar": "الصفحة الرئيسية" },
-    "login": { "en": "Login", "ar": "تسجيل الدخول" },
-    "discover": { "en": "Discover", "ar": "اكتشف" },
-    "signup": { "en": "Sign up", "ar": "إنشاء حساب" },
-    "palettes": { "en": "Palettes", "ar": "لوح الألوان" },
-    "references": { "en": "References", "ar": "المراجع" },
-    "profile": { "en": "Profile", "ar": "الملف الشخصي" },
-    "components": { "en": "Components", "ar": "المكونات" },
-    "typography": { "en": "Typography", "ar": "النصوص" },
-    "dashboard": { "en": "Dashboard", "ar": "لوحة التحكم" },
-    "application": { "en": "Application", "ar": "التطبيق" },
-    "contact-us": { "en": "Contact Us", "ar": "تواصل معنا" },
+    "test": { "en": "TEST", "ar": "لِلاخْتِبار" },
+    "about": { "en": "About", "ar": "حَوْل" },
+    "help": { "en": "Help", "ar": "مُساعَدة" },
+    "colours": { "en": "Colours", "ar": "الأَلْوان" },
+    "home": { "en": "Home", "ar": "الصَّفحةُ الرَّئيسيّة" },
+    "login": { "en": "Login", "ar": "تَسجيلُ الدّخول" },
+    "discover": { "en": "Discover", "ar": "اكتَشِف" },
+    "signup": { "en": "Sign up", "ar": "إنشاءُ حِساب" },
+    "palettes": { "en": "Palettes", "ar": "لِوَحُ الأَلْوان" },
+    "references": { "en": "References", "ar": "المَراجِع" },
+    "profile": { "en": "Profile", "ar": "المِلَفُّ الشَّخصيّ" },
+    "components": { "en": "Components", "ar": "المُكوِّنات" },
+    "typography": { "en": "Typography", "ar": "النُّصوص" },
+    "dashboard": { "en": "Dashboard", "ar": "لَوحةُ التَّحَكُّم" },
+    "application": { "en": "Application", "ar": "التَّطبيق" },
+    "contact-us": { "en": "Contact Us", "ar": "تَواصَل مَعَنا" },
     "user-dashboard": {
-        "en": "Users",
-        "ar": "المستخدمون"
+        "en": "User Dashboard",
+        "ar": "لَوحةُ تَحكُّمِ المُستَخدِمين"
     },
     "course-dashboard": {
-        "en": "Courses",
-        "ar": "المقررات"
+        "en": "Course Dashboard",
+        "ar": "لَوحةُ تَحكُّمِ المُقرَّرات"
     },
     "learning-track-dashboard": {
-        "en": "Tracks",
-        "ar": "المسارات"
+        "en": "Learning Track Dashboard",
+        "ar": "لَوحةُ تَحكُّمِ المَساراتِ الدِّراسيّة"
     },
     "math-equation-dashboard": {
-        "en": "Formulas",
-        "ar": "الصيغ"
+        "en": "Math Equation Dashboard",
+        "ar": "لَوحةُ تَحكُّمِ المُعادَلاتِ الرِّياضيّة"
     },
     "forgot-password": {
         "en": "Forgot Password",
-        "ar": "نسيت كلمة المرور"
+        "ar": "نَسيتُ كَلمةَ المُرور"
     },
     "terms-and-conditions": {
         "en": "Terms and Conditions",
-        "ar": "المعايير والضوابط"
+        "ar": "المَعاييرُ والضّوابِط"
     },
-    "courses": { "en": "Courses", "ar": "المقررات" },
+    "courses": { "en": "Courses", "ar": "المُقرَّرات" },
     "learning-tracks": {
         "en": "Learning Tracks",
-        "ar": "المسارات الدراسية"
+        "ar": "المَساراتُ الدِّراسيّة"
     },
     "math-equations": {
         "en": "Math Equations",
-        "ar": "المعادلات الرياضية"
+        "ar": "المُعادلاتُ الرِّياضيّة"
     },
     "pages-dashboard": {
-        "en": "Pages",
-        "ar": "الصفحات"
+        "en": "Pages Dashboard",
+        "ar": "لَوحةُ تَحكُّمِ الصَّفحات"
     }
 }

@@ -1,16 +1,14 @@
 import axios from "axios";
 import { FC, useState } from "react";
 import { StartSession } from "@/contexts";
-import { useLocation, useNavigate } from "react-router-dom";
-import { AfterSignIn } from "@/functions/ReturnPath";
-import { FetchMyUser } from "@/services/Backend";
+import { useNavigate } from "react-router-dom";
 import { LoginForm } from "../components/LoginForm";
+import { WEBSITE_ROUTES } from "@/routes/website.routes";
 import { LoginDTO, LoginSchema } from "@/schemas/LoginSchema";
 import { useLoginMutation } from "@/services/Registration/useLoginMutation";
 
 export const LoginPage: FC = () => {
     const Navigate = useNavigate();
-    const location = useLocation();
     const [error, setError] = useState<"invalid-credentials" | "failed">();
 
     const { reset, isPending, isError, isSuccess, mutateAsync } =
@@ -27,8 +25,7 @@ export const LoginPage: FC = () => {
         mutateAsync(validatedData)
             .then((response) => response.data.accessToken)
             .then(StartSession)
-            .then(() => FetchMyUser())
-            .then((user) => Navigate(AfterSignIn(user?.role, location.search)))
+            .then(() => Navigate(WEBSITE_ROUTES.base.routes.home.absolute))
             .catch((failure) => {
                 console.error(failure);
                 const status = axios.isAxiosError(failure)
@@ -46,6 +43,7 @@ export const LoginPage: FC = () => {
         <LoginForm
             SubmitData={SubmitData}
             error={error}
+            ClearError={() => setError(undefined)}
             mutationProps={{ reset, isPending, isError, isSuccess }}
         />
     );

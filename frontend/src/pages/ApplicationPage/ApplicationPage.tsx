@@ -1,12 +1,12 @@
 import { FC } from "react";
 import { Outlet } from "react-router-dom";
 import { Page } from "@/components/Page/Page";
-import { AppShell } from "@/components/AppShell/AppShell";
 import { useDefaultRoute } from "@/hooks/useDefaultRoute";
 import { APPLICATION_ROUTES } from "@/routes/application.routes";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { OfflineModal } from "@/components/OfflineModal/OfflineModal";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
+import { ApplicationBar } from "@/components/ApplicationBar/ApplicationBar";
 import { ExaminationDisclaimerModal } from "../DiscoverPage/components/ExaminationDisclaimerModal";
 
 export const ApplicationPage: FC = () => {
@@ -17,16 +17,21 @@ export const ApplicationPage: FC = () => {
     );
 
     return (
-        <AppShell>
-            <Page className="p-0">
-                <Outlet />
-                {EnvironmentVariables.ENVIRONMENT == "production" && (
-                    <>
-                        <OfflineModal />
-                        <ExaminationDisclaimerModal />
-                    </>
+        <Page>
+            <ApplicationBar
+                baseRoute={APPLICATION_ROUTES.base.absolute}
+                routes={Object.omit(
+                    APPLICATION_ROUTES.base.routes,
+                    "profileID"
                 )}
-            </Page>
-        </AppShell>
+            />
+            <Outlet />
+            {EnvironmentVariables.ENVIRONMENT == "production" && (
+                <>
+                    <OfflineModal />
+                    <ExaminationDisclaimerModal />
+                </>
+            )}
+        </Page>
     );
 };
