@@ -783,7 +783,7 @@ export const DeleteConfirmation: FC<{
     return (
         <div className="flex flex-col gap-4">
             {name && <p className="font-bold">{name}</p>}
-            <p>{T("confirm-delete")}</p>
+            <p>{name ? `${T("confirm-delete")} ${name}` : T("confirm-delete")}</p>
             {error && (
                 <p
                     ref={ShowError}
@@ -925,8 +925,12 @@ export function useAdminControls<T>(
                     resource={config.resource}
                     id={action.id}
                     name={
-                        (action.datum as any).title ??
-                        (action.datum as any).username
+                        [
+                            (action.datum as any).title ?? (action.datum as any).username,
+                            (action.datum as any)["enrollment-count"] != null
+                                ? `${(action.datum as any)["enrollment-count"]} enrolled`
+                                : undefined,
+                        ].filter(Boolean).join(", ")
                     }
                     onDone={Close}
                 />
