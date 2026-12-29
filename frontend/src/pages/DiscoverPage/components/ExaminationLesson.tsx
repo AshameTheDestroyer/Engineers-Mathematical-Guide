@@ -9,6 +9,8 @@ import {
     ExamQuestion,
     FetchExamReview,
 } from "@/services/Backend";
+import { Entry } from "@/schemas/EntrySchema";
+import { ExamEntry, ExamEntryReview } from "./ExamEntry";
 import { ExaminationResultModal } from "./ExaminationResultModal";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Button } from "@/components/Button/Button";
@@ -59,6 +61,8 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
     const {
         StoreTab,
+        entries,
+        TypeEntry,
         ReviewExamination,
         LeaveReview,
         StartExamination,
@@ -435,7 +439,32 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                     : language == "ar"
                                       ? explanationValue?.ar
                                       : explanationValue?.en;
+                            const key = examinationInformation.result?.keys?.[tab];
                             const questionView = (() => {
+                                if (question?.shape != null) {
+                                    const given = examinationInformation["chosen-answers"][tab] as Entry | undefined;
+                                    return (
+                                        <QuestionContainer
+                                            {...(question as QuestionContainerProps & { type: QuestionTypeEnum.choose })}
+                                            index={tab + 1}
+                                            showCorrectAnswers={false}
+                                        >
+                                            {showCorrectAnswers && key ? (
+                                                <ExamEntryReview {...key} shape={question.shape} given={given} />
+                                            ) : (
+                                                <ExamEntry
+                                                    key={`${examKey}-${tab}`}
+                                                    index={tab + 1}
+                                                    shape={question.shape}
+                                                    typed={examinationInformation.finalized ? undefined : entries[tab]}
+                                                    saved={given}
+                                                    disabled={examinationInformation.finalized}
+                                                    onChange={(entry) => TypeEntry(tab, entry)}
+                                                />
+                                            )}
+                                        </QuestionContainer>
+                                    );
+                                }
                                 switch (question?.type) {
                                     case QuestionTypeEnum.choose:
                                         return (
@@ -482,9 +511,10 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             const picked = Array.isArray(chosen)
                                 ? chosen
                                 : [chosen];
-                            const missed =
-                                picked.length != solution.length ||
-                                solution.some((index) => !picked.includes(index));
+                            const missed = key
+                                ? !key.correct
+                                : picked.length != solution.length ||
+                                  solution.some((index) => !(picked as Array<unknown>).includes(index));
                             return (
                                 <>
                                     {questionView}

@@ -1,4 +1,9 @@
 {
+    "entry-unanswered": {"en": "This question counts as unanswered until then.", "ar": "وحتى ذلك الحين يبقى هذا السؤال دون إجابة."},
+    "entry-not-saved": {"en": "Could not save your entry. Edit it or press Enter to try again.", "ar": "تعذّر حفظ إدخالك. عدّله أو اضغط مفتاح الإدخال للمحاولة مجددًا."},
+    "entry-empty": {"en": "No answer given", "ar": "لم تُقدَّم إجابة"},
+    "entry-right": {"en": "Correct", "ar": "صحيح"},
+    "entry-wrong": {"en": "Incorrect", "ar": "خطأ"},
     "entry-vector": {"en": "vector", "ar": "متجه"},
     "entry-matrix": {"en": "matrix", "ar": "مصفوفة"},
     "entry-expression": {"en": "expression", "ar": "عبارة رياضية"},

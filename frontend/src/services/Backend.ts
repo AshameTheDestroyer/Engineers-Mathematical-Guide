@@ -73,7 +73,7 @@ type BackendLesson = {
     }>;
 };
 
-type BackendQuestion = {
+type BackendQuestion = Partial<EntryShape> & {
     id: string;
     question: LocalString;
     options: Array<string>;
@@ -477,6 +477,8 @@ function ToQuestion(
         options,
         points: Math.max(0, Math.round(question.XP ?? 0)),
     };
+    const shape = ToEntryShape(question);
+    if (shape != null) return { ...base, options: [], shape, type: QuestionTypeEnum.choose };
     const multiple = question.multiple == true;
     return multiple
         ? { ...base, type: QuestionTypeEnum.select, answers: [] }
@@ -1082,9 +1084,13 @@ export async function CompleteLesson(
 
 /* Exams */
 
-type ExamAnswer = number | Array<number> | null;
+type ExamAnswer = number | Array<number> | Entry | null;
+
+/** The outcome of each typed answer, stored when the exam was graded. */
+type KeyResult = { kind: EntryShape["kind"]; expected: Entry; correct: boolean };
 
 export type ExamResult = {
+    keys?: Array<KeyResult | null>;
     grade: number;
     XP: number;
     passed: boolean;
@@ -1194,10 +1200,11 @@ export async function SaveExamination(changes: {
     tab?: number;
     finalized?: boolean;
 }) {
-    await HTTPManager.patch(EXAM_PATH, {
+    const { data } = await HTTPManager.patch<BackendExam>(EXAM_PATH, {
         ...changes,
         answers: changes.answers?.map((answer) => answer ?? null),
     });
+    return data.answers;
 }
 
 export async function GradeExamination() {

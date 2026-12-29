@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EntryShapeSchema } from "./EntrySchema";
 
 export enum QuestionTypeEnum {
     choose = "choose",
@@ -10,15 +11,16 @@ export type QuestionType = ExtractEnumValue<QuestionTypeEnum>;
 export const QuestionSchema = z.intersection(
     z.object({
         title: z.string({ required_error: "required" }),
+        /** Set for a typed answer, which has no options. */
+        shape: EntryShapeSchema.optional(),
         options: z
             .array(z.string({ required_error: "required" }))
-            .min(2, "minimum")
             .max(4, "maximum"),
         points: z
             .number({ required_error: "required" })
             .int("integer")
             .nonnegative("nonnegative"),
-    }),
+    }).refine(({ shape, options }) => shape != null || options.length >= 2, { message: "minimum", path: ["options"] }),
     z.union([
         z.object({
             type: z.nativeEnum(Object.pick(QuestionTypeEnum, "choose"), {
