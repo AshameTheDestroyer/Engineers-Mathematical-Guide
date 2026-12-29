@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { parseNumber, parseTolerance } from './numeric-answer';
 import { Lesson, PracticeProblem } from './entities/lesson.entity';
 
 export function lessonHasTeachingContent(lesson: Pick<Lesson, 'content' | 'type' | 'video'>): boolean {
@@ -33,14 +34,35 @@ export function practiceProblems(lesson: Partial<Lesson>): PracticeProblem[] {
   return used ? [legacy] : [];
 }
 
-/** Gives every saved problem a stable id, so solved problems survive edits and reordering. */
-export function withProblemIds(problems: Partial<PracticeProblem>[] | null): PracticeProblem[] {
+export const isTyped = (problem: Partial<PracticeProblem>) => problem.kind === 'typed';
+
+export const validExpected = (problem: PracticeProblem) => parseNumber(problem.expected) !== null;
+export const validTolerance = (problem: PracticeProblem) => parseTolerance(problem.tolerance) !== null;
+
+/**
+ * Gives every saved problem a stable id, so solved problems survive edits and reordering.
+ * A problem that changes kind becomes a new one.
+ */
+export function withProblemIds(problems: Partial<PracticeProblem>[] | null, saved: PracticeProblem[] = []): PracticeProblem[] {
   const seen = new Set<string>();
+  const before = new Map(saved.map((problem) => [problem.id, isTyped(problem)]));
   return listOf(problems).filter((problem) => problem != null).map((problem) => {
-    const id = problem.id && /^[\w-]{1,40}$/.test(problem.id) && !seen.has(problem.id)
+    const typed = isTyped(problem);
+    const id = problem.id && /^[\w-]{1,40}$/.test(problem.id) && !seen.has(problem.id) &&
+      (before.get(problem.id) ?? typed) === typed
       ? problem.id
       : randomBytes(6).toString('hex');
     seen.add(id);
+    if (typed) {
+      return {
+          id,
+          kind: 'typed' as const,
+          question: { en: problem.question?.en ?? '', ar: problem.question?.ar ?? '' },
+          expected: (problem.expected ?? '').trim(),
+          tolerance: (problem.tolerance ?? '').trim() || '0',
+          explanation: { en: problem.explanation?.en ?? '', ar: problem.explanation?.ar ?? '' },
+      };
+    }
     return {
       id,
       question: { en: problem.question?.en ?? '', ar: problem.question?.ar ?? '' },
@@ -55,6 +77,7 @@ export function withProblemIds(problems: Partial<PracticeProblem>[] | null): Pra
 /** The problems a student can answer. */
 export function solvableProblems(lesson: Partial<Lesson>): PracticeProblem[] {
   return practiceProblems(lesson).filter((problem) => {
+    if (isTyped(problem)) return textOf(problem.question).trim() !== '' && validExpected(problem) && validTolerance(problem);
     const options = listOf(problem.options);
     const answer = listOf(problem.answer);
     return textOf(problem.question).trim() !== '' && validChoiceCount(options.length) &&
@@ -84,13 +107,17 @@ export function toAdminLesson(lesson: Lesson) {
 export function toPublicLesson(lesson: Lesson) {
   return {
     ...withoutLegacy(lesson),
-    practice: solvableProblems(lesson).map(({ id, question, options, optionsAr, answer }) => ({
-      id,
-      question,
-      options,
-      optionsAr: optionsAr ?? [],
-      multiple: (answer ?? []).length > 1,
-    })),
+    practice: solvableProblems(lesson).map((problem) => {
+      const { id, question, options, optionsAr, answer } = problem;
+      if (isTyped(problem)) return { id, kind: 'typed' as const, question, options: [], optionsAr: [], multiple: false };
+      return {
+        id,
+        question,
+        options,
+        optionsAr: optionsAr ?? [],
+        multiple: (answer ?? []).length > 1,
+      };
+    }),
     ready: lessonHasTeachingContent(lesson),
   };
 }

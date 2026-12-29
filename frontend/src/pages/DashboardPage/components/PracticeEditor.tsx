@@ -8,9 +8,131 @@ import {
     useAdminLocale,
 } from "./AdminEditor";
 import { QuestionPreview } from "./QuestionPreview";
-import { NewChoice, NewPractice, PracticeDraft } from "./PracticeDrafts";
+import { ChoicesDraft, NewChoice, NewPractice, PracticeDraft, WithKind } from "./PracticeDrafts";
 
 const LANGUAGES = ["en", "ar"] as const;
+
+/** Pairs of English and Arabic choices, with the correct one marked. */
+export const ChoicesEditor: FC<{
+    name: string;
+    label?: string;
+    range?: "choice-range" | "exam-choice-range";
+    draft: ChoicesDraft;
+    onChange: (changes: Partial<ChoicesDraft>) => void;
+}> = ({ name, label, range = "choice-range", draft, onChange: Change }) => {
+    const T = useAdminLocale();
+    return (
+    <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="mb-2 font-bold">{label ?? T("choices")}</legend>
+        {draft.choices.map((choice, i) => (
+            <div
+                key={i}
+                className="border-background-darker flex flex-col gap-2 rounded-xl border-2 p-2"
+            >
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="grow font-bold">
+                        {T("choice")} {i + 1}
+                    </span>
+                    <label className="flex cursor-pointer items-center gap-2">
+                        <input
+                            type={draft.multiple ? "checkbox" : "radio"}
+                            className="size-4"
+                            name={`${name}-answer`}
+                            aria-label={`${T("correct-choice")}: ${T("choice")} ${i + 1}`}
+                            checked={draft.answer.includes(i)}
+                            onChange={(e) =>
+                                Change({
+                                    answer: !draft.multiple
+                                        ? [i]
+                                        : e.target.checked
+                                          ? [...draft.answer, i]
+                                          : draft.answer.filter((a) => a != i),
+                                })
+                            }
+                        />
+                        {T("correct-choice")}
+                    </label>
+                    <Button
+                        type="button"
+                        thickness="thin"
+                        aria-label={`${T("remove-choice")} ${i + 1}`}
+                        onClick={() =>
+                            Change({
+                                choices: draft.choices.filter(
+                                    (_, j) => j != i
+                                ),
+                                answer: draft.answer
+                                    .filter((a) => a != i)
+                                    .map((a) => (a > i ? a - 1 : a)),
+                            })
+                        }
+                    >
+                        {T("remove-choice")}
+                    </Button>
+                </div>
+                <div className="grid gap-2 md:grid-cols-2">
+                    {LANGUAGES.map((language) => {
+                        const id = `input-${name}-choice-${i}-${language}`;
+                        return (
+                            <Field
+                                key={language}
+                                label={T(
+                                    language == "en"
+                                        ? "english"
+                                        : "arabic"
+                                )}
+                                htmlFor={id}
+                            >
+                                <input
+                                    id={id}
+                                    className={`${controlClassName} min-w-0`}
+                                    dir={language == "ar" ? "rtl" : "ltr"}
+                                    value={choice[language]}
+                                    onChange={(e) =>
+                                        Change({
+                                            choices: draft.choices.map(
+                                                (other, j) =>
+                                                    j == i
+                                                        ? {
+                                                              ...other,
+                                                              [language]:
+                                                                  e
+                                                                      .target
+                                                                      .value,
+                                                          }
+                                                        : other
+                                            ),
+                                        })
+                                    }
+                                />
+                            </Field>
+                        );
+                    })}
+                </div>
+            </div>
+        ))}
+        <Button
+            type="button"
+            thickness="thin"
+            className="self-start"
+            onClick={() =>
+                Change({ choices: [...draft.choices, NewChoice()] })
+            }
+        >
+            {T("add-choice")}
+        </Button>
+        <p
+            className={
+                HasValidPracticeChoices(draft.choices.length)
+                    ? ""
+                    : "text-vibrant-red-normal font-bold"
+            }
+        >
+            {T(range)}
+        </p>
+    </fieldset>
+    );
+};
 
 const PracticeFields: FC<{
     draft: PracticeDraft;
@@ -31,107 +153,45 @@ const PracticeFields: FC<{
                 rows={2}
                 onChange={(question) => Change({ question })}
             />
-            <fieldset className="flex min-w-0 flex-col gap-3">
-                <legend className="mb-2 font-bold">{T("choices")}</legend>
-                {draft.choices.map((choice, i) => (
-                    <div
-                        key={i}
-                        className="border-background-darker flex flex-col gap-2 rounded-xl border-2 p-2"
-                    >
-                        <div className="flex flex-wrap items-center gap-3">
-                            <span className="grow font-bold">
-                                {T("choice")} {i + 1}
-                            </span>
-                            <label className="flex cursor-pointer items-center gap-2">
-                                <input
-                                    type="radio"
-                                    className="size-4"
-                                    name={`${name}-answer`}
-                                    aria-label={`${T("correct-choice")}: ${T("choice")} ${i + 1}`}
-                                    checked={draft.answer.includes(i)}
-                                    onChange={() => Change({ answer: [i] })}
-                                />
-                                {T("correct-choice")}
-                            </label>
-                            <Button
-                                type="button"
-                                thickness="thin"
-                                aria-label={`${T("remove-choice")} ${i + 1}`}
-                                onClick={() =>
-                                    Change({
-                                        choices: draft.choices.filter(
-                                            (_, j) => j != i
-                                        ),
-                                        answer: draft.answer
-                                            .filter((a) => a != i)
-                                            .map((a) => (a > i ? a - 1 : a)),
-                                    })
-                                }
+            <Field label={T("problem-kind")} htmlFor={`input-${name}-kind`}>
+                <select
+                    id={`input-${name}-kind`}
+                    className={`${controlClassName} bg-background-light`}
+                    value={draft.typed ? "typed" : "choice"}
+                    onChange={(e) =>
+                        onChange(WithKind(draft, e.target.value == "typed"))
+                    }
+                >
+                    <option value="choice">{T("kind-choice")}</option>
+                    <option value="typed">{T("kind-typed")}</option>
+                </select>
+                <p className="text-sm">{T("kind-change")}</p>
+            </Field>
+            {draft.typed ? (
+                <>
+                    <div className="grid gap-3 md:grid-cols-2">
+                        {(["expected", "tolerance"] as const).map((key) => (
+                            <Field
+                                key={key}
+                                label={T(key)}
+                                htmlFor={`input-${name}-${key}`}
                             >
-                                {T("remove-choice")}
-                            </Button>
-                        </div>
-                        <div className="grid gap-2 md:grid-cols-2">
-                            {LANGUAGES.map((language) => {
-                                const id = `input-${name}-choice-${i}-${language}`;
-                                return (
-                                    <Field
-                                        key={language}
-                                        label={T(
-                                            language == "en"
-                                                ? "english"
-                                                : "arabic"
-                                        )}
-                                        htmlFor={id}
-                                    >
-                                        <input
-                                            id={id}
-                                            className={`${controlClassName} min-w-0`}
-                                            dir={language == "ar" ? "rtl" : "ltr"}
-                                            value={choice[language]}
-                                            onChange={(e) =>
-                                                Change({
-                                                    choices: draft.choices.map(
-                                                        (other, j) =>
-                                                            j == i
-                                                                ? {
-                                                                      ...other,
-                                                                      [language]:
-                                                                          e
-                                                                              .target
-                                                                              .value,
-                                                                  }
-                                                                : other
-                                                    ),
-                                                })
-                                            }
-                                        />
-                                    </Field>
-                                );
-                            })}
-                        </div>
+                                <input
+                                    id={`input-${name}-${key}`}
+                                    className={`${controlClassName} min-w-0`}
+                                    dir="ltr"
+                                    autoComplete="off"
+                                    value={draft[key] ?? ""}
+                                    onChange={(e) => Change({ [key]: e.target.value })}
+                                />
+                            </Field>
+                        ))}
                     </div>
-                ))}
-                <Button
-                    type="button"
-                    thickness="thin"
-                    className="self-start"
-                    onClick={() =>
-                        Change({ choices: [...draft.choices, NewChoice()] })
-                    }
-                >
-                    {T("add-choice")}
-                </Button>
-                <p
-                    className={
-                        HasValidPracticeChoices(draft.choices.length)
-                            ? ""
-                            : "text-vibrant-red-normal font-bold"
-                    }
-                >
-                    {T("choice-range")}
-                </p>
-            </fieldset>
+                    <p className="text-sm">{T("tolerance-hint")}</p>
+                </>
+            ) : (
+                <ChoicesEditor name={name} draft={draft} onChange={Change} />
+            )}
             <BilingualField
                 name={`${name}-explanation`}
                 label={T("practice-explanation")}

@@ -1,4 +1,5 @@
 import { FC, ReactNode, useEffect, useState } from "react";
+import { useToast } from "@/components/ToastProvider/ToastProvider";
 import { Button } from "@/components/Button/Button";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { HTTPManager } from "@/managers/HTTPManager";
@@ -10,12 +11,21 @@ import {
     ErrorMessage,
     ToBilingual,
 } from "@/services/Admin";
-import { FromPracticeDrafts, NewPractice } from "./PracticeDrafts";
+import { HasValidPracticeChoices } from "@/schemas/LessonSchema";
+import {
+    ChoicesDraft,
+    FromChoices,
+    FromPracticeDrafts,
+    NewChoice,
+    NewPractice,
+    ToChoices,
+} from "./PracticeDrafts";
 import {
     AdminForm,
     AdminLabel,
     AdminResource,
     DeleteConfirmation,
+    OptionalNumber,
     useAdminLocale,
 } from "./AdminEditor";
 
@@ -26,7 +36,8 @@ const ListEditor: FC<{
     titleKey?: string;
     extra?: (item: AdminRecord) => ReactNode;
     reorder?: (ids: Array<string>) => Promise<void>;
-}> = ({ heading, config, load, titleKey = "title", extra, reorder }) => {
+    tools?: (count: number) => ReactNode;
+}> = ({ heading, config, load, titleKey = "title", extra, reorder, tools }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [items, setItems] = useState<Array<AdminRecord>>();
@@ -80,6 +91,7 @@ const ListEditor: FC<{
                 </p>
             )}
             {items == null && !error && <p>{T("loading")}</p>}
+            {items != null && tools?.(items.length)}
             {items?.length == 0 && <p>{T("empty")}</p>}
             {items?.map((item, index) => {
                 const title = ToBilingual(item[titleKey]);
@@ -152,6 +164,89 @@ const ListEditor: FC<{
                 );
             })}
         </section>
+    );
+};
+
+/** How many questions of a module's bank each attempt asks. */
+const ExamLength: FC<{ chapterID: string; bank: number }> = ({
+    chapterID,
+    bank,
+}) => {
+    const T = useAdminLocale();
+    const { Alert } = useToast();
+    const [value, setValue] = useState<string | number>();
+    const [error, setError] = useState<string>();
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        AdminGet(`/chapters/${chapterID}`)
+            .then((chapter) => setValue(chapter.quizLength ?? ""))
+            .catch((e) => setError(ErrorMessage(e)));
+    }, [chapterID]);
+
+    async function Save(next: string | number) {
+        setBusy(true);
+        setError(undefined);
+        try {
+            const saved = await AdminSave("chapters", chapterID, {
+                quizLength: next === "" ? null : Number(next),
+            });
+            setValue(saved.quizLength ?? "");
+            Alert(T("saved"), { type: "success" });
+        } catch (e) {
+            setError(ErrorMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <form
+            id="exam-length"
+            className="border-tertiary-light-active flex flex-col gap-2 rounded-xl border-2 p-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (value != null && !busy) Save(value);
+            }}
+        >
+            {value != null && (
+                <>
+                    <OptionalNumber
+                        name="quizLength"
+                        label={T("quiz-length")}
+                        hint={`${T("quiz-bank")} ${bank}. ${T("quiz-length-hint")}`}
+                        value={value}
+                        onChange={setValue}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="submit"
+                            thickness="thin"
+                            variant="primary"
+                            disabled={busy}
+                        >
+                            {T("save")}
+                        </Button>
+                        <Button
+                            type="button"
+                            thickness="thin"
+                            disabled={busy}
+                            onClick={() => Save("")}
+                        >
+                            {T("clear-quiz-length")}
+                        </Button>
+                    </div>
+                </>
+            )}
+            {error && (
+                <p
+                    role="alert"
+                    className="text-vibrant-red-normal whitespace-pre-line font-bold"
+                >
+                    {error}
+                </p>
+            )}
+        </form>
     );
 };
 
@@ -234,7 +329,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
         const questions: AdminResource = {
             resource: "questions",
             fixed: { chapterId: view.chapterID, courseId: courseID },
-            defaults: { XP: 1 },
+            defaults: { XP: 1, key: { choices: [NewChoice(), NewChoice(), NewChoice()], answer: [] } },
             fields: [
                 {
                     name: "question",
@@ -243,23 +338,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     required: true,
                     multiline: true,
                 },
-                {
-                    name: "options",
-                    label: "options",
-                    kind: "lines",
-                    required: true,
-                },
-                {
-                    name: "optionsAr",
-                    label: "options-ar",
-                    kind: "lines",
-                },
-                {
-                    name: "answers",
-                    label: "answers",
-                    kind: "text",
-                    required: true,
-                },
+                { name: "key", label: "choices", kind: "choices" },
                 {
                     name: "explanation",
                     label: "explanation",
@@ -267,38 +346,50 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     multiline: true,
                 },
                 { name: "XP", label: "xp", kind: "number", min: 0 },
+                {
+                    name: "lessonId",
+                    label: "linked-lesson",
+                    kind: "module-lesson",
+                    moduleID: view.chapterID,
+                },
             ],
             load: async (id) => {
                 const question = await AdminGet(`/questions/${id}`);
+                const answer: Array<number> = [
+                    ...new Set<number>(
+                        (question.answer ?? []).map((text: string) =>
+                            question.options.indexOf(text)
+                        )
+                    ),
+                ].filter((i) => i >= 0);
                 return {
                     ...question,
-                    answers: (question.answer ?? [])
-                        .map(
-                            (answer: string) =>
-                                question.options.indexOf(answer) + 1
-                        )
-                        .join(","),
+                    key: {
+                        choices: ToChoices(question),
+                        answer,
+                        multiple: answer.length > 1,
+                    },
                 };
             },
-            save: async (id, { answers, ...data }) => {
-                const options: Array<string> = data.options;
-                const indexes = String(answers)
-                    .split(",")
-                    .map((value) => Number(value.trim()) - 1);
+            save: async (id, { key, ...data }) => {
+                const { choices, answer } = key as ChoicesDraft;
+                const { options, optionsAr } = FromChoices(choices);
                 if (
-                    options.length < 2 ||
-                    options.length > 4 ||
-                    indexes.some(
-                        (i) =>
-                            !Number.isInteger(i) || i < 0 || i >= options.length
-                    )
+                    !HasValidPracticeChoices(options.length) ||
+                    options.some((option) => !option) ||
+                    answer.length == 0
                 ) {
-                    throw new Error(T("invalid-options"));
+                    throw new Error(T("invalid-exam-choices"));
+                }
+                // The key is stored as the text of its choice.
+                if (new Set(options).size != options.length) {
+                    throw new Error(T("duplicate-choices"));
                 }
                 await AdminSave("questions", id, {
                     ...data,
-                    optionsAr: data.optionsAr ?? [],
-                    answer: [...new Set(indexes)].map((i) => options[i]),
+                    options,
+                    optionsAr,
+                    answer: answer.map((i) => options[i]),
                 });
             },
         };
@@ -313,6 +404,9 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 <ListEditor
                     heading="questions"
                     titleKey="question"
+                    tools={(bank) => (
+                        <ExamLength chapterID={view.chapterID} bank={bank} />
+                    )}
                     config={questions}
                     load={async () =>
                         AdminListByIDs(
@@ -356,6 +450,13 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 kind: "number",
                 min: 0,
                 max: 90,
+            },
+            {
+                name: "quizLength",
+                label: "quiz-length",
+                hint: "quiz-length-hint",
+                kind: "optional-number",
+                only: "edit",
             },
         ],
     };

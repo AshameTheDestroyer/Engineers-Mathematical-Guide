@@ -62,6 +62,7 @@ type BackendLesson = {
     ready?: boolean;
     practice?: Array<{
         id: string;
+        kind?: "typed";
         question?: LocalString;
         options?: Array<string>;
         optionsAr?: Array<string>;
@@ -76,6 +77,7 @@ type BackendQuestion = {
     optionsAr?: Array<string>;
     multiple?: boolean;
     XP?: number;
+    lesson?: { lessonNum: number; title: LocalString } | null;
 };
 
 export type UserSettings = {
@@ -448,14 +450,21 @@ export async function FetchModule(
 
 /* Lessons and exams */
 
-function ToQuestion(question: BackendQuestion): QuestionDTO {
-    const language =
-        LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
+function InLanguage(value: LocalString, language: "en" | "ar"): string {
+    return typeof value == "string" ? value : (value?.[language] ?? "");
+}
+
+function ToQuestion(
+    question: BackendQuestion,
+    language: "en" | "ar" = LocalStorageManager.Instance.items.language == "ar"
+        ? "ar"
+        : "en"
+): QuestionDTO {
     const options = (
         language == "ar" ? (question.optionsAr ?? []) : question.options
     ).slice(0, 4);
     const base = {
-        title: PublishedText(question.question),
+        title: InLanguage(question.question, language),
         options,
         points: Math.max(0, Math.round(question.XP ?? 0)),
     };
@@ -489,6 +498,11 @@ export async function FetchLessons(
     const result: Array<LessonDTO> = lessons.map((lesson, i) => {
         const practice = (lesson.practice ?? []).flatMap((problem) => {
             const question = PublishedText(problem.question);
+            if (problem.kind == "typed") {
+                return question != ""
+                    ? [{ id: problem.id, question, options: [], multiple: false, typed: true }]
+                    : [];
+            }
             const options =
                 (language == "ar" ? problem.optionsAr : problem.options) ?? [];
             return question != "" &&
@@ -525,7 +539,7 @@ export async function FetchLessons(
             id: `${chapter.id}-${result.length + 1}`,
             title: `${Text(studyText["examination"])}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
-            questions: questions.map(ToQuestion),
+            questions: questions.map((question) => ToQuestion(question)),
             time: Math.round(chapter.quizDuration ?? 0),
         });
     }
@@ -568,15 +582,16 @@ export async function FetchSolvedPractice(lessonID: string) {
 export async function CheckLessonPractice(
     lessonID: string,
     problem: string,
-    answer: Array<number>
+    answer: Array<number> | string
 ) {
     return (
         await HTTPManager.post<{
             solved: Array<string>;
             correct: boolean;
             correctOptions: Array<number>;
+            expected?: string;
             explanation: LocalString;
-        }>(`/lessons/${lessonID}/practice`, { problem, answer })
+        }>(`/lessons/${lessonID}/practice`, typeof answer == "string" ? { problem, value: answer } : { problem, answer })
     ).data;
 }
 
@@ -1028,7 +1043,32 @@ export type ExamResult = {
     explanations?: Array<LocalString>;
 };
 
+/** The questions one attempt was given, in the order it shows them. */
+export type ExamQuestion = QuestionDTO & {
+    /** The lesson that teaches this question, given in reviews. */
+    lesson?: { number: string; title: string };
+};
+
+type ExamCopy = Array<{ en: ExamQuestion; ar: ExamQuestion }>;
+
+function ToExamQuestion(
+    question: BackendQuestion,
+    language: "en" | "ar"
+): ExamQuestion {
+    const { lesson } = question;
+    return {
+        ...ToQuestion(question, language),
+        lesson: lesson
+            ? {
+                  number: String(lesson.lessonNum),
+                  title: InLanguage(lesson.title, language),
+              }
+            : undefined,
+    };
+}
+
 export type Examination = {
+    questions?: ExamCopy;
     courseID: string;
     moduleID: string;
     lessonID: string;
@@ -1050,6 +1090,7 @@ type BackendExam = {
     finishesAt: string;
     finalizedAt?: string | null;
     answers: Array<ExamAnswer>;
+    questions?: Array<BackendQuestion>;
     tab: number;
     result?: ExamResult | null;
 };
@@ -1058,6 +1099,11 @@ const EXAM_PATH = "/user-enrolled-courses/exam";
 
 function ToExamination(exam: BackendExam): Examination {
     return {
+        // Both languages, because an attempt outlives a change of language.
+        questions: exam.questions?.map((question) => ({
+            en: ToExamQuestion(question, "en"),
+            ar: ToExamQuestion(question, "ar"),
+        })),
         courseID: exam.courseId,
         moduleID: exam.chapterId,
         lessonID: String(exam.lessonNum),

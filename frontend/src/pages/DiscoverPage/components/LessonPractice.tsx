@@ -1,3 +1,4 @@
+import axios from "axios";
 import { CheckLessonPractice } from "@/services/Backend";
 import { FC, useState } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
@@ -15,7 +16,23 @@ export type PracticeProblem = {
     question: string;
     options: Array<string>;
     multiple: boolean;
+    typed?: boolean;
 };
+
+/** Fills a translated sentence with a number, kept left to right inside Arabic text. */
+const WithNumbers: FC<{ text: string }> = ({ text }) => (
+    <>
+        {text.split(/\[([^\]]+)\]/).map((part, i) =>
+            i % 2 ? (
+                <bdi key={i} dir="ltr" className="[unicode-bidi:isolate] whitespace-nowrap">
+                    {part}
+                </bdi>
+            ) : (
+                part
+            )
+        )}
+    </>
+);
 
 type Result = Awaited<ReturnType<typeof CheckLessonPractice>>;
 
@@ -26,7 +43,10 @@ const PracticeItem: FC<{
     solved: boolean;
     onSolved: (solved: Array<string>) => void;
 }> = ({ lessonID, number, problem, solved, onSolved }) => {
-    const { id, question, options, multiple } = problem;
+    const { id, question, options, multiple, typed } = problem;
+    const inputID = `practice-${lessonID}-${id}-value`;
+    const [typedValue, setTypedValue] = useState("");
+    const [invalid, setInvalid] = useState(false);
     const { language, GetLocale } = useLocalization();
     const [chosen, setChosen] = useState<Array<number>>([]);
     const T = useStudyText();
@@ -39,6 +59,36 @@ const PracticeItem: FC<{
         value == null || typeof value == "string"
             ? (value ?? "")
             : (language == "ar" ? value.ar : value.en) ?? "";
+
+    async function Check() {
+        if (busy) {
+            return;
+        }
+        setBusy(true);
+        setFailed(false);
+        setInvalid(false);
+        try {
+            const checked = await CheckLessonPractice(
+                lessonID,
+                id,
+                typed ? typedValue : chosen
+            );
+            setResult(checked);
+            onSolved(checked.solved);
+        } catch (error) {
+            if (typed) {
+                setResult(undefined);
+            }
+            if (axios.isAxiosError(error) && error.response?.data?.code == "invalid-number") {
+                setInvalid(true);
+            } else {
+                console.error(error);
+                setFailed(true);
+            }
+        } finally {
+            setBusy(false);
+        }
+    }
 
     return (
         <section
@@ -56,6 +106,47 @@ const PracticeItem: FC<{
                 )}
             </div>
             <FormulaText variant="p">{question}</FormulaText>
+            {typed && (
+                <div className="flex min-w-0 flex-col gap-2">
+                    <label className="font-bold" htmlFor={inputID}>
+                        {T("typed-label")}
+                    </label>
+                    {/* A full keyboard, because phone number pads can lack "-" or "/". */}
+                    <input
+                        id={inputID}
+                        className="border-tertiary-light-active focus:border-tertiary-normal-active w-full max-w-xs rounded-xl border-2 bg-transparent px-4 py-2 outline-none"
+                        type="text"
+                        inputMode="text"
+                        dir="ltr"
+                        style={{ direction: "ltr", unicodeBidi: "isolate", textAlign: "left" }}
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
+                        maxLength={100}
+                        aria-invalid={invalid}
+                        aria-describedby={invalid ? `${inputID}-hint` : undefined}
+                        value={typedValue}
+                        onChange={(e) => {
+                            setTypedValue(e.target.value);
+                            setInvalid(false);
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key == "Enter" && !e.nativeEvent.isComposing) Check();
+                        }}
+                    />
+                    {invalid && (
+                        <p
+                            id={`${inputID}-hint`}
+                            role="alert"
+                            dir={language == "ar" ? "rtl" : "ltr"}
+                            className="text-vibrant-red-normal font-bold"
+                        >
+                            <WithNumbers text={T("typed-hint")} />
+                        </p>
+                    )}
+                </div>
+            )}
             {options.map((option, i) => (
                 <Checkbox
                     key={i}
@@ -77,25 +168,8 @@ const PracticeItem: FC<{
             ))}
             <Button
                 variant="primary"
-                disabled={busy || chosen.length == 0}
-                onClick={async () => {
-                    setBusy(true);
-                    setFailed(false);
-                    try {
-                        const checked = await CheckLessonPractice(
-                            lessonID,
-                            id,
-                            chosen
-                        );
-                        setResult(checked);
-                        onSolved(checked.solved);
-                    } catch (error) {
-                        console.error(error);
-                        setFailed(true);
-                    } finally {
-                        setBusy(false);
-                    }
-                }}
+                disabled={busy || (!typed && chosen.length == 0)}
+                onClick={() => Check()}
             >
                 {GetLocale(locales.lessons.practice.check, language)}
             </Button>
@@ -121,8 +195,16 @@ const PracticeItem: FC<{
                             language
                         )}
                     </Typography>
+                    {!result.correct && result.expected != null && (
+                        <p data-expected>
+                            {GetLocale(locales.lessons.practice.answer, language)}{" "}
+                            <bdi dir="ltr" className="[unicode-bidi:isolate] font-bold">
+                                {result.expected}
+                            </bdi>
+                        </p>
+                    )}
                     <FormulaText variant="p">{explanation}</FormulaText>
-                    {!result.correct && (
+                    {!result.correct && result.expected == null && (
                         <FormulaText variant="p">
                             {`${GetLocale(locales.lessons.practice.answer, language)} ${result.correctOptions
                                 .map((index) => options[index])

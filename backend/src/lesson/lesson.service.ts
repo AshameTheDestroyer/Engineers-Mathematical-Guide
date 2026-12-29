@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
@@ -8,8 +8,10 @@ import { UserRole } from 'src/utils/types';
 import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import {
+  practiceProblems, isTyped,
   answersMatch, solvableProblems, solvedKey, solvedProblems, toAdminLesson, toPublicLesson, withProblemIds,
 } from './lesson-public';
+import { parseNumber, parseTolerance, withinTolerance } from './numeric-answer';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange, offeredCourses } from 'src/course/publish-gate';
@@ -48,7 +50,7 @@ export class LessonService extends BaseService<Lesson> {
 
   async update(id: string, updateDto: DeepPartial<Lesson>): Promise<Lesson> {
     const lesson = await this.findOne(id);
-    if (updateDto.practice !== undefined) updateDto.practice = withProblemIds(updateDto.practice as any);
+    if (updateDto.practice !== undefined) updateDto.practice = withProblemIds(updateDto.practice as any, practiceProblems(lesson));
     await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), updateDto);
     return toAdminLesson(await super.update(id, updateDto)) as Lesson;
   }
@@ -59,6 +61,7 @@ export class LessonService extends BaseService<Lesson> {
     const key = lesson.id.toHexString();
     const chapters = await collectionOf(this.lessonRepo, 'chapters').find({ lessons: key }).toArray();
     await collectionOf(this.lessonRepo, 'chapters').updateMany({}, { $pull: { lessons: key } } as any);
+    await collectionOf(this.lessonRepo, 'questions').updateMany({ lessonId: key }, { $set: { lessonId: null } });
     const removed = await super.remove(id);
     for (const chapter of chapters) {
       await followRemovedLesson(this.lessonRepo, chapter._id.toHexString(), chapter.lessons.indexOf(key) + 1);
@@ -137,7 +140,7 @@ export class LessonService extends BaseService<Lesson> {
     return { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
   }
 
-  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string) {
+  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: string) {
     const lesson = await this.findOne(lessonId);
     const problems = solvableProblems(lesson);
     const problem = problemId === undefined ? problems[0] : problems.find((p) => p.id === problemId);
@@ -151,7 +154,14 @@ export class LessonService extends BaseService<Lesson> {
     await this.assertUnlocked(chapter._id.toHexString(), chapter.courseId, userId);
 
     const correct = problem.answer ?? [];
-    const isCorrect = answersMatch(chosen, correct);
+    let isCorrect = answersMatch(chosen, correct);
+    if (isTyped(problem)) {
+      const given = parseNumber(typed);
+      if (!given) {
+        throw new BadRequestException({ statusCode: 400, code: 'invalid-number', message: 'Enter a whole number, a decimal or a fraction.' });
+      }
+      isCorrect = withinTolerance(given, parseNumber(problem.expected)!, parseTolerance(problem.tolerance)!);
+    }
     const solved = [...(enrollment.practicedLessons ?? [])];
     // Matches the lesson page, which waits for a correct answer.
     if (isCorrect) {
@@ -162,6 +172,7 @@ export class LessonService extends BaseService<Lesson> {
     return {
       correct: isCorrect,
       correctOptions: correct,
+      ...(isTyped(problem) ? { expected: problem.expected } : {}),
       explanation: problem.explanation ?? { en: '', ar: '' },
       solved: solvedProblems(lesson, solved),
     };

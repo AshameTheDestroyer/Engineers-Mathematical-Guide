@@ -12,9 +12,14 @@ import { IsArray, IsInt, IsOptional, IsString } from 'class-validator';
 import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
 
 class PracticeDto {
+  @IsOptional()
   @IsArray()
   @IsInt({ each: true })
-  answer: number[];
+  answer?: number[];
+
+  @IsOptional()
+  @IsString()
+  value?: string;
 
   @IsOptional()
   @IsString()
@@ -80,7 +85,7 @@ export class LessonController {
   @Authenticated()
   @UsePipes(ValidationPipe)
   async checkPractice(@Param('id') id: string, @Body() dto: PracticeDto, @Req() request: AuthRequest) {
-    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem);
+    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem, dto.value);
   }
 
   @Patch(':id')

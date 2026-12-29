@@ -1,9 +1,14 @@
 import { useMain } from "@/contexts";
+import { Link } from "react-router-dom";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { FC, ReactNode, useEffect, useState } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
-import { Examination, FetchExamReview } from "@/services/Backend";
+import {
+    Examination,
+    ExamQuestion,
+    FetchExamReview,
+} from "@/services/Backend";
 import { ExaminationResultModal } from "./ExaminationResultModal";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Button } from "@/components/Button/Button";
@@ -178,6 +183,11 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
         return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
     }
+
+    const questions: Array<ExamQuestion> =
+        examinationInformation?.questions?.map(
+            (question) => question[language == "ar" ? "ar" : "en"]
+        ) ?? lesson.questions;
 
     const isExaminationDue =
         examinationInformation != null &&
@@ -396,7 +406,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Typography>
                         )}
                         {(() => {
-                            const question = lesson.questions[tab];
+                            const question = questions[tab];
                             const solution =
                                 examinationInformation.result?.solutions[tab] ??
                                 [];
@@ -452,6 +462,14 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                         );
                                 }
                             })();
+                            const chosen =
+                                examinationInformation["chosen-answers"][tab];
+                            const picked = Array.isArray(chosen)
+                                ? chosen
+                                : [chosen];
+                            const missed =
+                                picked.length != solution.length ||
+                                solution.some((index) => !picked.includes(index));
                             return (
                                 <>
                                     {questionView}
@@ -461,13 +479,26 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                             {explanation}
                                         </FormulaText>
                                     )}
+                                    {showCorrectAnswers && missed && question?.lesson && (
+                                        <Link
+                                            data-review-lesson
+                                            className="text-primary-normal self-start break-words font-bold underline"
+                                            to={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                                                courseID,
+                                                moduleID,
+                                                lessonID: question.lesson.number,
+                                            })}
+                                        >
+                                            {T("review-lesson", question.lesson.title)}
+                                        </Link>
+                                    )}
                                 </>
                             );
                         })()}
                         <Flexbox
                             className={twJoin(
                                 "mt-auto",
-                                lesson.questions.length == 0 && "hidden"
+                                questions.length == 0 && "hidden"
                             )}
                             placeContent="space-between"
                         >
@@ -498,7 +529,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Typography>
                             <Button
                                 className="min-w-[calc(8ch+1rem)]"
-                                disabled={tab == lesson.questions.length - 1}
+                                disabled={tab >= questions.length - 1}
                                 icon={{
                                     placement: "right",
                                     source: arrow_icon,

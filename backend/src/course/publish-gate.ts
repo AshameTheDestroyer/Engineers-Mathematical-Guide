@@ -3,8 +3,9 @@ import { ObjectId } from 'mongodb';
 import { MongoRepository, ObjectLiteral } from 'typeorm';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
 import { correctOptions } from 'src/question/exam-grading';
+import { validLength } from 'src/question/exam-draw';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
+import { isTyped, validExpected, validTolerance, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 
@@ -42,15 +43,20 @@ export function lessonProblems(lesson: Partial<Lesson>): string[] {
   practice.forEach((problem, n) => {
     const missing: string[] = [];
     if (!both(problem.question)) missing.push('a question in English and Arabic');
-    const options = list(problem.options);
-    if (!validChoiceCount(options.length)) {
-      missing.push(`${MIN_CHOICES} to ${MAX_CHOICES} choices (it has ${options.length})`);
-    } else if (!hasOptions(options, list(problem.optionsAr))) {
-      missing.push('every choice in English and Arabic');
-    }
-    const answer = list(problem.answer);
-    if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
-      missing.push('a correct choice');
+    if (isTyped(problem)) {
+      if (!validExpected(problem)) missing.push('a valid expected value (a whole number, decimal or fraction)');
+      if (!validTolerance(problem)) missing.push('a tolerance that is a valid number of 0 or more');
+    } else {
+      const options = list(problem.options);
+      if (!validChoiceCount(options.length)) {
+        missing.push(`${MIN_CHOICES} to ${MAX_CHOICES} choices (it has ${options.length})`);
+      } else if (!hasOptions(options, list(problem.optionsAr))) {
+        missing.push('every choice in English and Arabic');
+      }
+      const answer = list(problem.answer);
+      if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
+        missing.push('a correct choice');
+      }
     }
     if (!both(problem.explanation)) missing.push('an explanation in English and Arabic');
     if (missing.length) problems.push(`practice problem ${n + 1} to have ${missing.join(', ')}`);
@@ -125,6 +131,11 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
     if (!((chapter.quizDuration ?? 0) > 0)) problems.push(`${where} needs an exam duration above 0 minutes.`);
     const questionIds = kept('questions', chapter.quizQuestions);
     if (questionIds.length === 0) problems.push(`${where} needs at least one exam question.`);
+    const length = chapter.quizLength;
+    if (length != null && !validLength(length, questionIds.length)) {
+      const range = questionIds.length ? `from 1 to ${questionIds.length}` : 'only once the module has questions';
+      problems.push(`${where} needs questions per attempt to be a whole number ${range}, no more than its ${questionIds.length} exam question(s). It is set to ${length}.`);
+    }
     questionIds.forEach((questionId, i) => {
       const question = questions.get(questionId);
       if (!question) problems.push(`${where}: exam question ${i + 1} does not exist.`);

@@ -1,4 +1,20 @@
 {
+    "problem-kind": {"en": "Answer type", "ar": "نوع الإجابة"},
+    "kind-choice": {"en": "Multiple choice", "ar": "اختيار من متعدد"},
+    "kind-typed": {"en": "Typed number", "ar": "إدخال عدد"},
+    "kind-change": {"en": "Changing the type of a saved problem makes it a new problem, so students must solve it again.", "ar": "تغيير نوع مسألة محفوظة يجعلها مسألة جديدة، فيجب على الطلاب حلها من جديد."},
+    "expected": {"en": "Expected value", "ar": "القيمة المتوقعة"},
+    "tolerance": {"en": "Tolerance", "ar": "هامش السماح"},
+    "tolerance-hint": {"en": "Use a whole number, a decimal or a fraction. Answers within the tolerance above or below the expected value are correct; 0 requires an exact match. If you expect rounding, say so in the question.", "ar": "استخدم عددًا صحيحًا أو عشريًا أو كسرًا. تُعدّ الإجابة صحيحة إذا لم تبتعد عن القيمة المتوقعة بأكثر من هامش السماح زيادةً أو نقصانًا، والقيمة 0 تتطلب تطابقًا تامًا. إذا كنت تتوقع تقريبًا فاذكره في السؤال."},
+    "quiz-length": {"en": "Questions per attempt", "ar": "عدد الأسئلة في كل محاولة"},
+    "quiz-bank": {"en": "Questions in this module's bank:", "ar": "عدد الأسئلة في بنك هذه الوحدة:"},
+    "quiz-length-hint": {"en": "Leave empty to ask every question. Otherwise each attempt draws this many, spreading them across linked lessons and preferring questions the student has not just seen.", "ar": "اتركه فارغًا لطرح جميع الأسئلة. وإلا فستختار كل محاولة هذا العدد وتوزّعه على الدروس المرتبطة، مع تفضيل الأسئلة التي لم يرها الطالب في محاولته الأخيرة."},
+    "clear-quiz-length": {"en": "Clear (ask all)", "ar": "مسح (اطرح الكل)"},
+    "linked-lesson": {"en": "Linked lesson (students who miss this question are sent here)", "ar": "الدرس المرتبط (يُوجَّه إليه الطلاب الذين يخطئون في هذا السؤال)"},
+    "no-lesson": {"en": "No linked lesson", "ar": "بدون درس مرتبط"},
+    "exam-choice-range": {"en": "Each exam question needs 2 to 4 choices.", "ar": "يحتاج كل سؤال امتحان إلى ما بين 2 و4 خيارات."},
+    "invalid-exam-choices": {"en": "Enter 2 to 4 choices, fill in the English text of each, and mark the correct one.", "ar": "أدخل من 2 إلى 4 خيارات، واملأ النص الإنجليزي لكل منها، وحدّد الخيار الصحيح."},
+    "duplicate-choices": {"en": "Each choice needs different English text.", "ar": "يجب أن يكون لكل خيار نص إنجليزي مختلف."},
     "showcase-notice": {"en": "Showcase notice", "ar": "تنبيه المقرر التجريبي"},
     "choice-range": {"en": "Each problem needs 2 to 4 choices.", "ar": "تحتاج كل مسألة إلى ما بين 2 و4 خيارات."},
     "choices": {"en": "Choices", "ar": "الخيارات"},
@@ -202,14 +218,6 @@
         "en": "Question",
         "ar": "السؤال"
     },
-    "options": {
-        "en": "Options (one per line)",
-        "ar": "الخيارات (خيار في كل سطر)"
-    },
-    "answers": {
-        "en": "Correct option numbers (e.g. 1,3)",
-        "ar": "أرقام الخيارات الصحيحة (مثل 1,3)"
-    },
     "back": {
         "en": "Back",
         "ar": "رجوع"
@@ -217,10 +225,6 @@
     "empty": {
         "en": "Nothing here yet.",
         "ar": "لا يوجد شيء هنا بعد."
-    },
-    "invalid-options": {
-        "en": "Enter 2 to 4 options and at least one valid correct option number.",
-        "ar": "أدخل من 2 إلى 4 خيارات ورقم خيار صحيح واحد على الأقل."
     },
     "saved": {
         "en": "Saved.",
@@ -241,10 +245,6 @@
     "move-down": {
         "en": "Move down",
         "ar": "أسفل"
-    },
-    "options-ar": {
-        "en": "Arabic options (one per line)",
-        "ar": "الخيارات بالعربية (خيار في كل سطر)"
     },
     "explanation": {
         "en": "Answer explanation",

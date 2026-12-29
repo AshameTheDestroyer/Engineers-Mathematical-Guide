@@ -13,7 +13,7 @@ export function correctOptions(question: Pick<Question, 'options' | 'answer'>): 
   return [...new Set(correct)];
 }
 
-export function toPublicQuestion(question: Question) {
+export function toPublicQuestion<T extends Pick<Question, 'options' | 'answer' | 'explanation'>>(question: T) {
   const { answer, explanation, ...rest } = question;
   return { ...rest, multiple: correctOptions(question).length > 1 };
 }
@@ -27,7 +27,7 @@ export function sanitizeAnswer(value: unknown, multiple: boolean): ExamAnswer {
   return valid(value) ? value : null;
 }
 
-export function gradeExam(questions: Question[], answers: ExamAnswer[]) {
+export function gradeExam(questions: Pick<Question, 'options' | 'answer' | 'XP'>[], answers: ExamAnswer[]) {
   if (questions.length === 0) {
     return { grade: 0, XP: 0, passed: false };
   }

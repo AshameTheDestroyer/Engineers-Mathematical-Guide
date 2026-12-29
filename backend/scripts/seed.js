@@ -174,6 +174,7 @@ async function main() {
         XP: question.XP,
         chapterId,
         courseId,
+        ...(question.lesson ? { lessonId: ref('lesson', question.lesson) } : {}),
       });
       return ref('question', key);
     });
@@ -183,6 +184,7 @@ async function main() {
       description: module.description,
       quizDuration: module.quizDuration,
       quizXP: module.quizXP,
+      ...(module.quizLength ? { quizLength: module.quizLength } : {}),
       sortNumber: moduleIndex + 1,
       quizQuestions: questionIds,
       lessons: lessonIds,

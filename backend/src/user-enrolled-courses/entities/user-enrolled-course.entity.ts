@@ -2,6 +2,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, ObjectId, ObjectIdColumn } from 'typeorm';
 
 import { ExamAnswer } from 'src/question/exam-grading';
+import { ExamQuestion } from 'src/question/exam-copy';
+import { ExamHistory } from 'src/question/exam-draw';
 
 export type ExamResult = {
   grade: number;
@@ -18,6 +20,8 @@ export type ExamAttempt = {
   finishesAt: Date;
   finalizedAt?: Date | null;
   answers: ExamAnswer[];
+  /** The questions as drawn. Attempts from earlier versions have none. */
+  questions?: ExamQuestion[];
   tab: number;
   result?: ExamResult | null;
 };
@@ -65,6 +69,10 @@ export class UserEnrolledCourse {
   /** Latest graded attempt for each chapter. */
   @Column({ default: {} })
   examReviews?: Record<string, ExamAttempt>;
+
+  /** Which questions of each exam the student has been asked. */
+  @Column({ default: {} })
+  examHistory?: Record<string, ExamHistory>;
 
   /** Solved practice as `lessonId:problemId`. A bare lesson id is that lesson's original problem. */
   @Column({ default: [] })

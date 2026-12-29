@@ -45,4 +45,9 @@ export class CreateQuestionDto {
     @IsString()
     @ApiProperty()
     courseId: string
+
+    @IsOptional()
+    @IsString()
+    @ApiProperty({ required: false, nullable: true, type: String })
+    lessonId?: string | null
 }

@@ -134,7 +134,8 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
             </Flexbox>
 
             <Flexbox
-                key={`${chosenAnswer ?? -1}-${chosenAnswers?.length ?? 0}`}
+                // Each choice places its circle on mount, so every question needs fresh ones.
+                key={`${index}-${chosenAnswer ?? -1}-${chosenAnswers?.length ?? 0}`}
                 gap="4"
                 direction="column"
             >

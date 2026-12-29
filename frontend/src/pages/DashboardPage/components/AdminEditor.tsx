@@ -18,6 +18,7 @@ import {
     SetStateAction,
 } from "react";
 import {
+    AdminListByIDs,
     AdminDelete,
     AdminGet,
     AdminList,
@@ -33,7 +34,7 @@ import locales from "@localization/admin.json";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 import { QuestionPreview } from "./QuestionPreview";
-import { PracticeEditor } from "./PracticeEditor";
+import { ChoicesEditor, PracticeEditor } from "./PracticeEditor";
 import { FromPracticeDrafts, ToPracticeDrafts } from "./PracticeDrafts";
 
 export type AdminLabel = keyof typeof locales;
@@ -57,11 +58,13 @@ export type AdminField = FieldBase &
               multiline?: boolean;
           }
         | { kind: "number"; min?: number; max?: number }
+        | { kind: "optional-number"; hint: AdminLabel }
         | { kind: "select"; options: Array<string> }
         | { kind: "image" }
         | { kind: "tags" }
         | { kind: "courses" }
-        | { kind: "lines" }
+        | { kind: "module-lesson"; moduleID: string }
+        | { kind: "choices" }
         | { kind: "practice" }
     );
 
@@ -200,12 +203,14 @@ function InitialValue(field: AdminField, value: any) {
                     : "",
             };
         }
-        case "lines":
-            return (value ?? []).join("\n");
+        case "choices":
+            return value;
         case "courses":
             return value ?? [];
         case "practice":
             return ToPracticeDrafts(value);
+        case "optional-number":
+            return value ?? "";
         case "number":
             return value ?? field.min ?? 0;
         case "select":
@@ -224,11 +229,8 @@ function FinalValue(field: AdminField, value: any) {
                 .map((tag, i) => ({ en: tag, ar: ar[i] ?? "" }))
                 .filter((tag) => tag.en);
         }
-        case "lines":
-            return String(value)
-                .split("\n")
-                .map((line) => line.trim())
-                .filter(Boolean);
+        case "optional-number":
+            return value === "" || value == null ? null : Number(value);
         case "number":
             return Number(value);
         case "practice":
@@ -333,6 +335,72 @@ const ImageField: FC<{
         </Field>
     );
 };
+
+/** One lesson of a module, or none. */
+const ModuleLessonField: FC<{
+    name: string;
+    label: string;
+    moduleID: string;
+    value: string;
+    onChange: (value: string) => void;
+}> = ({ name, label, moduleID, value, onChange }) => {
+    const T = useAdminLocale();
+    const { language } = useLocalization();
+    const [lessons, setLessons] = useState<Array<AdminRecord>>();
+    useEffect(() => {
+        AdminGet(`/chapters/${moduleID}`)
+            .then((chapter) => AdminListByIDs("lessons", chapter.lessons ?? []))
+            .then(setLessons)
+            .catch(console.error);
+    }, [moduleID]);
+    const known = lessons?.some((lesson) => lesson.id == value);
+    return (
+        <Field label={label} htmlFor={`input-${name}`}>
+            <select
+                id={`input-${name}`}
+                className={`${controlClassName} bg-background-light`}
+                disabled={lessons == null}
+                value={known ? value : ""}
+                onChange={(e) => onChange(e.target.value)}
+            >
+                <option value="">{T("no-lesson")}</option>
+                {lessons?.map((lesson, i) => {
+                    const title = ToBilingual(lesson.title);
+                    return (
+                        <option key={lesson.id} value={lesson.id}>
+                            {i + 1}.{" "}
+                            {title[language as "en" | "ar"] || title.en || title.ar}
+                        </option>
+                    );
+                })}
+            </select>
+        </Field>
+    );
+};
+
+/** A whole number that may be left empty. The server checks its range. */
+export const OptionalNumber: FC<{
+    name: string;
+    label: string;
+    hint: string;
+    value: string | number;
+    onChange: (value: string) => void;
+}> = ({ name, label, hint, value, onChange }) => (
+    <Field label={label} htmlFor={`input-${name}`}>
+        <input
+            id={`input-${name}`}
+            className={controlClassName}
+            type="number"
+            step="any"
+            aria-describedby={`hint-${name}`}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+        />
+        <p id={`hint-${name}`} className="text-sm">
+            {hint}
+        </p>
+    </Field>
+);
 
 export const AdminForm: FC<{
     config: AdminResource;
@@ -510,6 +578,17 @@ export const AdminForm: FC<{
                                     setBusy={setBusy}
                                 />
                             );
+                        case "module-lesson":
+                            return (
+                                <ModuleLessonField
+                                    key={field.name}
+                                    name={field.name}
+                                    label={label}
+                                    moduleID={field.moduleID}
+                                    value={value}
+                                    onChange={Change}
+                                />
+                            );
                         case "courses":
                             return (
                                 <CoursesField
@@ -521,6 +600,14 @@ export const AdminForm: FC<{
                                             ? id
                                             : undefined
                                     }
+                                    onChange={Change}
+                                />
+                            );
+                        case "optional-number":
+                            return (
+                                <OptionalNumber
+                                    key={field.name}
+                                    {...{ name: field.name, label, value, hint: T(field.hint) }}
                                     onChange={Change}
                                 />
                             );
@@ -540,23 +627,18 @@ export const AdminForm: FC<{
                                     onChange={(e) => Change(e.target.value)}
                                 />
                             );
-                        case "lines":
+                        case "choices":
                             return (
-                                <Field
+                                <ChoicesEditor
                                     key={field.name}
+                                    name={config.resource}
                                     label={label}
-                                    htmlFor={`input-${field.name}`}
-                                >
-                                    <textarea
-                                        id={`input-${field.name}`}
-                                        className={controlClassName}
-                                        rows={4}
-                                        dir={field.name.endsWith("Ar") ? "rtl" : "ltr"}
-                                        required={field.required}
-                                        value={value}
-                                        onChange={(e) => Change(e.target.value)}
-                                    />
-                                </Field>
+                                    range="exam-choice-range"
+                                    draft={value}
+                                    onChange={(changes) =>
+                                        Change({ ...value, ...changes })
+                                    }
+                                />
                             );
                         default:
                             return field.multiline ? (
@@ -627,22 +709,7 @@ export const AdminForm: FC<{
                     value={{
                         question: values.question,
                         explanation: values.explanation,
-                        choices: (() => {
-                            const [en, ar] = ["options", "optionsAr"].map(
-                                (name) =>
-                                    FinalValue(
-                                        { name, label: "options", kind: "lines" },
-                                        values[name]
-                                    ) as Array<string>
-                            );
-                            return Array.from(
-                                { length: Math.max(en.length, ar.length) },
-                                (_, i) => ({ en: en[i] ?? "", ar: ar[i] ?? "" })
-                            );
-                        })(),
-                        answer: String(values.answers ?? "")
-                            .split(",")
-                            .map((value) => Number(value.trim()) - 1),
+                        ...values.key,
                     }}
                 />
             )}
