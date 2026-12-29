@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Module, Param, Post, Query } from '@nestjs/common';
+import { wantsArabic } from 'src/refusals/refusal-language';
+import { Body, Controller, Delete, Get, Module, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiProperty } from '@nestjs/swagger';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { IsOptional } from 'class-validator';
@@ -22,8 +23,8 @@ export class ReleasesController {
 
   @Get()
   @ApiOperation({ summary: 'List Scheduled Releases Of A Course' })
-  list(@Query('courseId') courseId: string) {
-    return this.releases.list(String(courseId ?? ''));
+  list(@Query('courseId') courseId: string, @Req() request: { headers: Record<string, any> }) {
+    return this.releases.list(String(courseId ?? ''), wantsArabic(request));
   }
 
   @Post(':id')

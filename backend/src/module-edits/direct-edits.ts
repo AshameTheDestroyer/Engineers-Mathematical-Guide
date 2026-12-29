@@ -1,3 +1,4 @@
+import { nameInMessage } from 'src/refusals/titles';
 import { ConflictException } from '@nestjs/common';
 import { MongoRepository, ObjectLiteral } from 'typeorm';
 import { collectionOf, objectIds } from 'src/utils/collections';
@@ -5,7 +6,7 @@ import { collectionOf, objectIds } from 'src/utils/collections';
 /** Private working copies of live modules, one per module. */
 export const EDITS = 'module-edits';
 
-export const moduleName = (title: any) => (typeof title === 'string' ? title : title?.en || title?.ar)?.trim() || '…';
+export const moduleName = (title: any) => nameInMessage(title, '…');
 
 /** Refuses direct changes to modules whose draft edits are open. */
 export async function assertNoEdits(repo: MongoRepository<ObjectLiteral>, chapterIds: string[]) {

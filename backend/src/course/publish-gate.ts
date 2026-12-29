@@ -1,3 +1,4 @@
+import { nameInMessage as nameOf } from 'src/refusals/titles';
 import { BadRequestException } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 import { MongoRepository, ObjectLiteral } from 'typeorm';
@@ -27,8 +28,6 @@ const NEW_ID = '000000000000000000000000';
 const filled = (value: unknown) => typeof value === 'string' && value.trim() !== '';
 const both = (value: Text) =>
   value != null && typeof value === 'object' && filled(value.en) && filled(value.ar);
-const nameOf = (value: Text, fallback: string) =>
-  (typeof value === 'string' ? value : value?.en || value?.ar)?.trim() || fallback;
 const list = <T>(value: T[] | undefined | null): T[] => (Array.isArray(value) ? value : []);
 
 function plain<T extends object>(value: T): T {
@@ -150,7 +149,7 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
         return;
       }
       const missing = lessonProblems(lesson);
-      if (missing.length) problems.push(`${where}, lesson "${nameOf(lesson.title, String(i + 1))}" needs ${missing.join('; ')}.`);
+      if (missing.length) problems.push(`${where}, lesson "${nameOf(lesson.title, String(i + 1), 'lesson')}" needs ${missing.join('; ')}.`);
     });
     if (!((chapter.quizDuration ?? 0) > 0)) problems.push(`${where} needs an exam duration above 0 minutes.`);
     problems.push(...retakeFaults(chapter, where));

@@ -1,3 +1,5 @@
+import { refusalsInArabic } from 'src/refusals/arabic';
+import { rememberTitles, Titles } from 'src/refusals/titles';
 import { BadRequestException, HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ObjectId } from 'mongodb';
@@ -25,6 +27,7 @@ type Schedule = {
   at: Date;
   state: 'pending' | 'failed';
   reasons?: string[];
+  reasonsAr?: string[];
   /** Names this version of the schedule. */
   version: string;
 };
@@ -69,8 +72,9 @@ export class ReleasesService implements OnApplicationBootstrap, OnModuleDestroy 
     }
   }
 
-  private show({ chapterId, target, at, state, reasons }: Schedule) {
-    return { chapterId, target, at, state, reasons: reasons ?? [] };
+  private show({ chapterId, target, at, state, reasons, reasonsAr }: Schedule, arabic = false) {
+    const why = reasons ?? [];
+    return { chapterId, target, at, state, reasons: arabic && why.length ? (reasonsAr ?? refusalsInArabic(why, 400)) : why };
   }
 
   /** What about this module can still be released. */
@@ -91,11 +95,11 @@ export class ReleasesService implements OnApplicationBootstrap, OnModuleDestroy 
     return true;
   }
 
-  async list(courseId: string) {
+  async list(courseId: string, arabic = false) {
     const all: Schedule[] = await this.in(RELEASES).find({ courseId }).toArray();
     const kept: Schedule[] = [];
     for (const schedule of all) if (await this.current(schedule)) kept.push(schedule);
-    return kept.map((s) => this.show(s));
+    return kept.map((s) => this.show(s, arabic));
   }
 
   /** Sets or moves the time at which a draft module or its draft edits go live. */
@@ -159,15 +163,18 @@ export class ReleasesService implements OnApplicationBootstrap, OnModuleDestroy 
       await this.in(RELEASES).deleteOne({ _id, version });
       return;
     }
+    const titles: Titles = new Map();
     try {
       // Releasing removes the schedule. A schedule left by a crash finds its target released and goes.
-      if (schedule.target === 'edits') await this.edits.apply(_id);
-      else await this.chapters.release(_id);
+      await rememberTitles(titles, async () => {
+        if (schedule.target === 'edits') await this.edits.apply(_id);
+        else await this.chapters.release(_id);
+      });
     } catch (error) {
       if (!(error instanceof HttpException) || error.getStatus() !== 400) throw error;
       const body: any = error.getResponse();
       const reasons: string[] = [body.message ?? body].flat().map(String);
-      await this.in(RELEASES).updateOne({ _id, version }, { $set: { state: 'failed', reasons, version: newVersion() } });
+      await this.in(RELEASES).updateOne({ _id, version }, { $set: { state: 'failed', reasons, reasonsAr: refusalsInArabic(reasons, 400, titles), version: newVersion() } });
     }
   }
 }
