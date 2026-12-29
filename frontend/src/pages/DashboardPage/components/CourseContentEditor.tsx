@@ -23,6 +23,7 @@ import {
     NewPractice,
     ToChoices,
 } from "./PracticeDrafts";
+import { DraftEdits, EditsBadge, EditsNotice, EditsPrefix } from "./ModulePublishing";
 import {
     AdminForm,
     AdminLabel,
@@ -70,14 +71,21 @@ const ListEditor: FC<{
     if (action?.kind == "delete") {
         return (
             <DeleteConfirmation
-                resource={config.resource}
+                resource={`${config.prefix ?? ""}${config.resource}`}
                 id={action.id!}
                 onDone={Done}
             />
         );
     }
     if (action != null) {
-        return <AdminForm config={config} id={action.id} onDone={Done} />;
+        return (config.forID?.(action.id ?? "") ?? config).prefix && action.id && config.forID ? (
+            <div className="flex flex-col gap-4">
+                <EditsNotice />
+                <AdminForm config={config.forID(action.id)} id={action.id} onDone={Done} />
+            </div>
+        ) : (
+            <AdminForm config={config} id={action.id} onDone={Done} />
+        );
     }
 
     return (
@@ -218,7 +226,8 @@ const ReleaseDraft: FC<{ chapterID: string; onReleased: () => void }> = ({
 };
 
 /** How many questions of a module's bank each attempt asks. */
-const ExamLength: FC<{ chapterID: string; bank: number }> = ({
+const ExamLength: FC<{ chapterID: string; bank: number; prefix: string }> = ({
+    prefix,
     chapterID,
     bank,
 }) => {
@@ -231,20 +240,20 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
     const [busy, setBusy] = useState(false);
 
     useEffect(() => {
-        AdminGet(`/chapters/${chapterID}`)
+        AdminGet(`/${prefix}chapters/${chapterID}`)
             .then((chapter) => {
                 setValue(chapter.quizLength ?? "");
                 setShuffle(chapter.shuffleChoices === true);
                 setRules({ attemptLimit: chapter.attemptLimit ?? "", retakeWait: chapter.retakeWait ?? "" });
             })
             .catch((e) => setError(ErrorMessage(e)));
-    }, [chapterID]);
+    }, [chapterID, prefix]);
 
     async function Save(next: string | number) {
         setBusy(true);
         setError(undefined);
         try {
-            const saved = await AdminSave("chapters", chapterID, {
+            const saved = await AdminSave(`${prefix}chapters`, chapterID, {
                 quizLength: next === "" ? null : Number(next),
                 shuffleChoices: shuffle,
                 ...Object.fromEntries(Object.entries(rules).map(([key, rule]) => [key, rule === "" ? null : Number(rule)])),
@@ -317,12 +326,17 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
     const [view, setView] = useState<{
         kind: "lessons" | "questions";
         chapterID: string;
+        edits?: boolean;
     }>();
+    const [editing, setEditing] = useState<Array<string>>([]);
     const [published, setPublished] = useState(false);
+
+    const prefix = view?.edits ? EditsPrefix(view.chapterID) : "";
 
     if (view?.kind == "lessons") {
         const lessons: AdminResource = {
             resource: "lessons",
+            prefix,
             fixed: {
                 chapterId: view.chapterID,
                 sortNumber: 1,
@@ -339,7 +353,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     name: "title",
                     label: "title",
                     kind: "localized",
-                    required: true,
+                    required: !prefix,
                 },
                 {
                     name: "content",
@@ -355,9 +369,9 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 { name: "duration", label: "duration", kind: "number", min: 0 },
 
             ],
-            load: (id) => AdminGet(`/lessons/${id}/admin`),
+            load: (id) => AdminGet(`/${prefix}lessons/${id}/admin`),
             save: (id, data) =>
-                AdminSave("lessons", id, { ...data, type: "reading" }),
+                AdminSave(`${prefix}lessons`, id, { ...data, type: "reading" }),
         };
         return (
             <div className="flex flex-col gap-4">
@@ -367,19 +381,20 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 >
                     {T("back")}
                 </Button>
+                {prefix && <EditsNotice />}
                 <ListEditor
                     heading="lessons"
                     config={lessons}
                     load={async () =>
                         AdminListByIDs(
-                            "lessons",
-                            (await AdminGet(`/chapters/${view.chapterID}`))
+                            `${prefix}lessons`,
+                            (await AdminGet(`/${prefix}chapters/${view.chapterID}`))
                                 .lessons ?? []
                         )
                     }
                     reorder={async (ids) => {
                         await HTTPManager.patch(
-                            `/chapters/${view.chapterID}/lessons`,
+                            `/${prefix}chapters/${view.chapterID}/lessons`,
                             { lessons: ids }
                         );
                     }}
@@ -391,6 +406,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
     if (view?.kind == "questions") {
         const questions: AdminResource = {
             resource: "questions",
+            prefix,
             fixed: { chapterId: view.chapterID, courseId: courseID },
             defaults: { XP: 1, key: { choices: [NewChoice(), NewChoice(), NewChoice()], answer: [] } },
             fields: [
@@ -398,7 +414,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     name: "question",
                     label: "question",
                     kind: "localized",
-                    required: true,
+                    required: !prefix,
                     multiline: true,
                 },
                 { name: "key", label: "choices", kind: "choices" },
@@ -415,10 +431,11 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     label: "linked-lesson",
                     kind: "module-lesson",
                     moduleID: view.chapterID,
+                    prefix,
                 },
             ],
             load: async (id) => {
-                const question = await AdminGet(`/questions/${id}`);
+                const question = await AdminGet(`/${prefix}questions/${id}`);
                 const answer: Array<number> = [
                     ...new Set<number>(
                         (question.answer ?? []).map((text: string) =>
@@ -439,15 +456,16 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             save: async (id, { key, ...data }) => {
                 const draft = key as KeyDraft;
                 if (IsTyped(draft)) {
-                    await AdminSave("questions", id, { ...data, ...FromKeyDraft(draft), options: [], optionsAr: [], answer: [] });
+                    await AdminSave(`${prefix}questions`, id, { ...data, ...FromKeyDraft(draft), options: [], optionsAr: [], answer: [] });
                     return;
                 }
                 const { choices, answer } = draft;
                 const { options, optionsAr } = FromChoices(choices);
                 if (
-                    !HasValidPracticeChoices(options.length) ||
+                    !prefix &&
+                    (!HasValidPracticeChoices(options.length) ||
                     options.some((option) => !option) ||
-                    answer.length == 0
+                    answer.length == 0)
                 ) {
                     throw new Error(T("invalid-exam-choices"));
                 }
@@ -455,12 +473,12 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 if (new Set(options).size != options.length) {
                     throw new Error(T("duplicate-choices"));
                 }
-                await AdminSave("questions", id, {
+                await AdminSave(`${prefix}questions`, id, {
                     ...data,
                     kind: "choice",
                     options,
                     optionsAr,
-                    answer: answer.map((i) => options[i]),
+                    answer: answer.map((i) => options[i]).filter((choice) => !prefix || choice),
                 });
             },
         };
@@ -472,21 +490,22 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 >
                     {T("back")}
                 </Button>
+                {prefix && <EditsNotice />}
                 <ListEditor
                     heading="questions"
                     titleKey="question"
                     tools={(bank) => (
                         <>
-                            <ExamLength chapterID={view.chapterID} bank={bank} />
+                            <ExamLength prefix={prefix} chapterID={view.chapterID} bank={bank} />
                             {bank > 1 && <p id="question-order-hint">{T("question-order-hint")}</p>}
                         </>
                     )}
                     config={questions}
                     load={async () => {
-                        const chapter = await AdminGet(`/chapters/${view.chapterID}`);
+                        const chapter = await AdminGet(`/${prefix}chapters/${view.chapterID}`);
                         const [bank, lessons] = await Promise.all([
-                            AdminListByIDs("questions", chapter.quizQuestions ?? []),
-                            AdminListByIDs("lessons", chapter.lessons ?? []),
+                            AdminListByIDs(`${prefix}questions`, chapter.quizQuestions ?? []),
+                            AdminListByIDs(`${prefix}lessons`, chapter.lessons ?? []),
                         ]);
                         return bank.map((question) => {
                             const index = lessons.findIndex((lesson) => lesson.id == question.lessonId);
@@ -505,7 +524,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     }
                     reorder={async (ids) => {
                         await HTTPManager.patch(
-                            `/chapters/${view.chapterID}/questions`,
+                            `/${prefix}chapters/${view.chapterID}/questions`,
                             { quizQuestions: ids }
                         );
                     }}
@@ -556,6 +575,10 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             { name: "attemptLimit", label: "attempt-limit", hint: "attempt-limit-hint", kind: "optional-number" },
             { name: "retakeWait", label: "retake-wait", hint: "retake-wait-hint", kind: "optional-number" },
         ],
+        forID: (id) =>
+            editing.includes(id)
+                ? { ...chapters, prefix: EditsPrefix(id), fields: chapters.fields.map((field) => ({ ...field, required: false })) }
+                : chapters,
     };
 
     return (
@@ -563,13 +586,25 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             heading="modules"
             config={chapters}
             load={async () => {
-                const course = await AdminGet(`/courses/${courseID}`);
+                const [course, edits] = await Promise.all([
+                    AdminGet(`/courses/${courseID}`),
+                    AdminGet<Array<{ chapterId: string }>>(`/module-edits?courseId=${courseID}`),
+                ]);
                 setPublished(course.published == true);
-                return await AdminListByIDs("chapters", course.chapters ?? []);
+                const open = edits.map((edit) => edit.chapterId);
+                const modules = await Promise.all(
+                    (await AdminListByIDs("chapters", course.chapters ?? [])).map(async (chapter) =>
+                        open.includes(chapter.id) ? { ...(await AdminGet(`/${EditsPrefix(chapter.id)}chapters/${chapter.id}`)), edits: true } : chapter
+                    )
+                );
+                setEditing(open);
+                return modules;
             }}
             tools={() => published && <p>{T("draft-hint")}</p>}
             badge={(chapter) =>
-                chapter.draft && (
+                chapter.edits ? (
+                    <EditsBadge />
+                ) : chapter.draft && (
                     <span
                         data-draft
                         className="bg-tertiary-normal text-tertiary-light mx-2 inline-block rounded-full px-3 text-sm font-bold"
@@ -579,8 +614,12 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 )
             }
             details={(chapter, refresh) =>
-                chapter.draft && (
+                chapter.draft ? (
                     <ReleaseDraft chapterID={chapter.id} onReleased={refresh} />
+                ) : (
+                    (published || chapter.edits) && (
+                        <DraftEdits key={chapter.edits ? "open" : "closed"} chapterID={chapter.id} open={chapter.edits == true} onChange={refresh} />
+                    )
                 )
             }
             reorder={async (ids) => {
@@ -594,7 +633,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                         thickness="thin"
                         variant="secondary"
                         onClick={() =>
-                            setView({ kind: "lessons", chapterID: chapter.id })
+                            setView({ kind: "lessons", chapterID: chapter.id, edits: chapter.edits })
                         }
                     >
                         {T("lessons")}
@@ -606,6 +645,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                             setView({
                                 kind: "questions",
                                 chapterID: chapter.id,
+                                edits: chapter.edits,
                             })
                         }
                     >

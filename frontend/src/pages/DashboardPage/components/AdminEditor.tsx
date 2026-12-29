@@ -65,13 +65,17 @@ export type AdminField = FieldBase &
         | { kind: "image" }
         | { kind: "tags" }
         | { kind: "courses" }
-        | { kind: "module-lesson"; moduleID: string }
+        | { kind: "module-lesson"; moduleID: string; prefix?: string }
         | { kind: "choices" }
         | { kind: "practice" }
     );
 
 export type AdminResource = {
     resource: string;
+    /** Path in front of the resource, for edits kept apart from the live content. */
+    prefix?: string;
+    /** Adjusts the resource for one record being edited. */
+    forID?: (id: string) => AdminResource;
     fields: Array<AdminField>;
     defaults?: Values;
     load?: (id: string) => Promise<AdminRecord>;
@@ -345,18 +349,19 @@ const ModuleLessonField: FC<{
     name: string;
     label: string;
     moduleID: string;
+    prefix?: string;
     value: string;
     onChange: (value: string) => void;
-}> = ({ name, label, moduleID, value, onChange }) => {
+}> = ({ name, label, moduleID, prefix = "", value, onChange }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [lessons, setLessons] = useState<Array<AdminRecord>>();
     useEffect(() => {
-        AdminGet(`/chapters/${moduleID}`)
-            .then((chapter) => AdminListByIDs("lessons", chapter.lessons ?? []))
+        AdminGet(`/${prefix}chapters/${moduleID}`)
+            .then((chapter) => AdminListByIDs(`${prefix}lessons`, chapter.lessons ?? []))
             .then(setLessons)
             .catch(console.error);
-    }, [moduleID]);
+    }, [moduleID, prefix]);
     const known = lessons?.some((lesson) => lesson.id == value);
     return (
         <Field label={label} htmlFor={`input-${name}`}>
@@ -467,7 +472,7 @@ export const AdminForm: FC<{
         if (id == null) {
             Fill(config.defaults ?? {});
         } else {
-            (config.load?.(id) ?? AdminGet(`/${config.resource}/${id}`))
+            (config.load?.(id) ?? AdminGet(`/${config.prefix ?? ""}${config.resource}/${id}`))
                 .then(Fill)
                 .catch((e) => active && setError(ErrorMessage(e)));
         }
@@ -508,7 +513,7 @@ export const AdminForm: FC<{
                 throw new Error(T("password-length"));
             }
             await (config.save?.(id, data) ??
-                AdminSave(config.resource, id, data));
+                AdminSave(`${config.prefix ?? ""}${config.resource}`, id, data));
             await queryClient.invalidateQueries();
             Alert(T("saved"), { type: "success" });
             onDone();
@@ -623,6 +628,7 @@ export const AdminForm: FC<{
                                     name={field.name}
                                     label={label}
                                     moduleID={field.moduleID}
+                                    prefix={field.prefix}
                                     value={value}
                                     onChange={Change}
                                 />

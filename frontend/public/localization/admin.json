@@ -1,4 +1,13 @@
 {
+    "edits-start": {"en": "Start draft edits", "ar": "بدء تعديلات المسودة"},
+    "edits-started": {"en": "Draft edits started. Edit, Lessons and Questions now open them.", "ar": "بدأت تعديلات المسودة. تفتحها الآن أزرار التعديل والدروس والأسئلة."},
+    "edits-open": {"en": "Draft edits", "ar": "تعديلات المسودة"},
+    "edits-notice": {"en": "You are editing the draft edits of this module. Students keep seeing the live version until you apply them.", "ar": "أنت تعمل على تعديلات المسودة لهذه الوحدة. يستمر الطلاب في رؤية النسخة المتاحة حتى تطبّق التعديلات."},
+    "edits-apply": {"en": "Apply draft edits", "ar": "تطبيق تعديلات المسودة"},
+    "edits-applied": {"en": "The draft edits are applied and students can now see them.", "ar": "طُبّقت تعديلات المسودة ويراها الطلاب الآن."},
+    "edits-discard": {"en": "Discard draft edits", "ar": "تجاهل تعديلات المسودة"},
+    "edits-discard-confirm": {"en": "Discard all draft edits of this module? The live module stays as it is.", "ar": "هل تريد تجاهل كل تعديلات المسودة لهذه الوحدة؟ تبقى الوحدة المتاحة كما هي."},
+    "edits-discarded": {"en": "The draft edits were discarded.", "ar": "تم تجاهل تعديلات المسودة."},
     "statistics": {"en": "Statistics", "ar": "الإحصاءات"},
     "stats-days": {"en": "Days without activity", "ar": "أيام دون نشاط"},
     "stats-min": {"en": "Minimum attempts per question", "ar": "الحد الأدنى للمحاولات لكل سؤال"},
