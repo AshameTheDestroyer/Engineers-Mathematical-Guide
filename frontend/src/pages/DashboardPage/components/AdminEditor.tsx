@@ -516,7 +516,7 @@ export const AdminForm: FC<{
             document.removeEventListener("click", Click, true);
             editorDirty = false;
         };
-    }, [T]);
+    }, []);
     const Leave = () => {
         if (!ConfirmLeave(T("unsaved"))) return;
         onDone();
