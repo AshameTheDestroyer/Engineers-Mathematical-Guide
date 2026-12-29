@@ -83,7 +83,7 @@ export async function UploadImage(file: File): Promise<string> {
     const { data } = await HTTPManager.post<{ filename: string }>(
         "/images",
         body,
-        { headers: { "Content-Type": "multipart/form-data" }, timeout: 30000 }
+        { headers: { "Content-Type": "multipart/form-data" }, timeout: 120000 }
     );
     return data.filename;
 }

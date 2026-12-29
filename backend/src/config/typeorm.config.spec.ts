@@ -1,4 +1,4 @@
-import { mongoConnectionUri, typeOrmMongoOptions } from './typeorm.config';
+import { mongoConnectionUri, typeOrmConfig, typeOrmMongoOptions } from './typeorm.config';
 
 describe('database auth', () => {
   it('keeps local host and port when no database user is set', () => {
@@ -29,5 +29,10 @@ describe('database auth', () => {
     expect(mongoConnectionUri(env)).toBe(
       'mongodb://mongo:secret@proxy.example:12345/?authSource=admin',
     );
+  });
+
+  it('retries the first database connection once after a wake delay', () => {
+    expect(typeOrmConfig.retryAttempts).toBe(2);
+    expect(typeOrmConfig.retryDelay).toBeGreaterThanOrEqual(90000);
   });
 });

@@ -41,4 +41,6 @@ export const typeOrmConfig: TypeOrmModuleOptions = {
   ...mongo,
   database: 'Mathware',
   entities: [__dirname + '/../**/*.entity{.ts,.js}'],
+  retryAttempts: 2,
+  retryDelay: 90000,
 };
