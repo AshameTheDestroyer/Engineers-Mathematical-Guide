@@ -290,8 +290,7 @@ export const CourseContentEditor: FC<{
 
     const chapters: AdminResource = {
         resource: "chapters",
-        fixed: { courseId: courseID, lessons: [], quizQuestions: [], sortNumber: 1, quizXP: 0 },
-        defaults: { quizDuration: 25 },
+        fixed: { courseId: courseID, lessons: [], quizQuestions: [], sortNumber: 1, quizXP: 0, quizDuration: 25 },
         fields: [
             { name: "title", label: "title", kind: "localized", required: true },
             { name: "description", label: "description", kind: "localized", required: true, multiline: true },
