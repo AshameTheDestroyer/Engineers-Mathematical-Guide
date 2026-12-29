@@ -1,4 +1,4 @@
-import { FC, useState } from "react";
+import { FC, ReactNode, useState } from "react";
 import { twJoin } from "tailwind-merge";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
@@ -23,12 +23,14 @@ export type ReadingLessonProps = {
     lesson: LessonDTO & { type: LessonTypeEnum.reading };
     enrollment: "passed" | "enrolled" | "unenrolled";
     onComplete?: () => void;
+    prompt?: ReactNode;
 };
 
 export const ReadingLesson: FC<ReadingLessonProps> = ({
     lesson,
     enrollment,
     onComplete,
+    prompt,
 }) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
@@ -90,7 +92,8 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                     orientation="vertical"
                 />
             </Flexbox>
-            {ready && lesson.practice != null && lesson["backend-id"] != null && (
+            {prompt}
+            {ready && prompt == null && lesson.practice != null && lesson["backend-id"] != null && (
                 <LessonPractice
                     key={lesson["backend-id"]}
                     lessonID={lesson["backend-id"]}

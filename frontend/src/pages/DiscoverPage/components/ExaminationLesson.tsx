@@ -2,7 +2,7 @@ import { z } from "zod";
 import { useMain } from "@/contexts";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
-import { FC, useEffect, useState } from "react";
+import { FC, ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -39,6 +39,7 @@ export type ExaminationLessonProps = {
     courseID: string;
     moduleID: string;
     lessonID: string;
+    prompt?: ReactNode;
     enrollment: "passed" | "enrolled" | "unenrolled";
     lesson: LessonDTO & { type: LessonTypeEnum.examination };
 };
@@ -49,6 +50,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     moduleID,
     lessonID,
     enrollment,
+    prompt,
 }) => {
     const { myUser } = useMain();
     const { isDarkThemed } = useThemeMode();
@@ -433,6 +435,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                     </Flexbox>
                 )}
             </Flexbox>
+            {prompt}
             <ButtonBox direction="reverse-row">
                 <Button
                     className={twJoin(

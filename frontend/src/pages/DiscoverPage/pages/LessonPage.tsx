@@ -10,6 +10,7 @@ import { LessonTypeEnum } from "@/schemas/LessonSchema";
 import { VideoLesson } from "../components/VideoLesson";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { ReadingLesson } from "../components/ReadingLesson";
+import { EnrollmentPrompt } from "../components/EnrollmentPrompt";
 import { LockedModule, useModuleLock } from "../components/LockedModule";
 import { LessonDropView } from "../components/LessonDropView";
 import { LessonButtonProps } from "../components/LessonButton";
@@ -101,6 +102,11 @@ export const LessonPage: FC = () => {
     const onComplete = () =>
         Run(() => CompleteLesson(courseID, moduleID, lessonID));
 
+    const prompt =
+        enrollment == null && module != null ? (
+            <EnrollmentPrompt courseID={courseID} message="join-lesson" />
+        ) : undefined;
+
     const enrollment_: LessonButtonProps["enrollment"] =
         enrollment == null
             ? "unenrolled"
@@ -149,6 +155,7 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.reading:
                         return (
                             <ReadingLesson
+                                prompt={prompt}
                                 key={lesson.id}
                                 onComplete={onComplete}
                                 lesson={lesson}
@@ -158,6 +165,7 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.examination:
                         return (
                             <ExaminationLesson
+                                prompt={prompt}
                                 key={`${examinationInformation?.finalized ?? false}${examinationInformation?.["check-my-answers"] ?? false}`}
                                 lesson={lesson}
                                 enrollment={enrollment_}

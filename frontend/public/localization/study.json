@@ -1,4 +1,10 @@
 {
+    "join-course": {"en": "Sign up or log in to enroll in this course.", "ar": "أنشئ حسابًا أو سجّل الدخول للتسجيل في هذا المقرر."},
+    "join-lesson": {"en": "Enroll in the course to answer practice questions, get feedback, and save your progress.", "ar": "سجّل في المقرر لتجيب عن أسئلة التدريب وتحصل على التغذية الراجعة وتحفظ تقدمك."},
+    "signup": {"en": "Sign up", "ar": "إنشاء حساب"},
+    "login": {"en": "Log in", "ar": "تسجيل الدخول"},
+    "enroll": {"en": "Enroll Now", "ar": "سجّل الآن"},
+    "practice-failed": {"en": "Could not check your answer. Please try again.", "ar": "تعذّر التحقق من إجابتك. حاول مرة أخرى."},
     "enroll-start": {"en": "Enroll and start this lesson", "ar": "سجّل وابدأ هذا الدرس"},
     "enroll-failed": {"en": "Could not enroll. Please try again.", "ar": "تعذّر التسجيل. حاول مرة أخرى."},
     "locked-by": {"en": "Pass **Examination: {name}** to unlock this module.", "ar": "انجح في **الامتحان: {name}** لفتح هذه الوحدة."},

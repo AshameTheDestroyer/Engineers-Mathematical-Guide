@@ -1,5 +1,6 @@
 import { CheckLessonPractice } from "@/services/Backend";
 import { FC, useState } from "react";
+import { useStudyText } from "@/hooks/useStudyText";
 import { Button } from "@/components/Button/Button";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { Typography } from "@/components/Typography/Typography";
@@ -26,7 +27,9 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
 }) => {
     const { language, GetLocale } = useLocalization();
     const [chosen, setChosen] = useState<Array<number>>([]);
+    const T = useStudyText();
     const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
     const [result, setResult] = useState<{
         correct: boolean;
         explanation: string;
@@ -88,6 +91,7 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                 disabled={busy || chosen.length == 0}
                 onClick={async () => {
                     setBusy(true);
+                    setFailed(false);
                     try {
                         const checked = await CheckLessonPractice(lessonID, chosen);
                         const explanation = explanationText(checked.explanation);
@@ -97,6 +101,9 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                             correctOptions: checked.correctOptions,
                         });
                         onChecked(checked.correct);
+                    } catch (error) {
+                        console.error(error);
+                        setFailed(true);
                     } finally {
                         setBusy(false);
                     }
@@ -104,6 +111,11 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
             >
                 {GetLocale(locales.lessons.practice.check, language)}
             </Button>
+            {failed && (
+                <p role="alert" className="text-vibrant-red-normal">
+                    {T("practice-failed")}
+                </p>
+            )}
             {result != null && (
                 <Flexbox direction="column" gap="2">
                     <Typography
