@@ -347,7 +347,7 @@ export const CourseContentEditor: FC<{
                         const schedule = schedules.find((entry) => entry.chapterId == module.id);
                         return (
                             <div key={module.id} className="flex flex-col gap-1">
-                                <button type="button" className={"rounded-xl px-2 py-1 text-start font-bold " + (moduleID == module.id && (item == "module" || item == null) ? "bg-primary-normal text-white" : "hover:bg-background-dark")} onClick={() => Open({ module: module.id, item: "module" })}>
+                                <button type="button" className={"rounded-xl px-2 py-1 text-start font-bold " + (moduleID == module.id && (item == "module" || item == null) ? "bg-primary-dark text-white" : "hover:bg-background-dark")} onClick={() => Open({ module: module.id, item: "module" })}>
                                     {Show(module.title)}
                                 </button>
                                 <div className="flex flex-wrap gap-1 px-2">
@@ -360,7 +360,7 @@ export const CourseContentEditor: FC<{
                                 <ul className="ms-3 flex flex-col">
                                     {module.lessons.map((lesson) => (
                                         <li key={lesson.id}>
-                                            <button type="button" className={"w-full rounded-lg px-2 py-1 text-start " + (item == lesson.id ? "bg-primary-normal text-white" : "hover:bg-background-dark")} onClick={() => Open({ module: module.id, item: lesson.id })}>
+                                            <button type="button" className={"w-full rounded-lg px-2 py-1 text-start " + (item == lesson.id ? "bg-primary-dark text-white" : "hover:bg-background-dark")} onClick={() => Open({ module: module.id, item: lesson.id })}>
                                                 {Show(lesson.title)}
                                             </button>
                                         </li>

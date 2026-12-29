@@ -39,7 +39,7 @@ export const LessonOutline: FC<{ className?: string }> = ({ className }) => {
                         <li key={lesson.id}>
                             <Link
                                 aria-current={state == "current" ? "page" : undefined}
-                                className={"block rounded-lg px-2 py-1 text-sm " + (state == "current" ? "bg-primary-normal font-bold text-white" : "hover:bg-background-dark")}
+                                className={"block rounded-lg px-2 py-1 text-sm " + (state == "current" ? "bg-primary-dark font-bold text-white" : "hover:bg-background-dark")}
                                 to={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({ courseID: courseID!, moduleID: moduleID!, lessonID: String(number) })}
                             >
                                 {state == "done" ? "✓ " : ""}

@@ -437,6 +437,14 @@ body.dark-themed {
         place-items: center;
         place-content: center;
     }
+
+    .text-primary-normal {
+        color: var(--color-primary-darker);
+    }
+}
+
+body.dark-themed .text-primary-normal {
+    color: var(--color-primary-normal);
 }
 
 @layer base {

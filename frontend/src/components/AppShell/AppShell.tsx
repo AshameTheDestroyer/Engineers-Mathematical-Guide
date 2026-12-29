@@ -57,7 +57,7 @@ function NavList({ entries, onChoose }: { entries: Entry[]; onChoose?: () => voi
                     className={
                         "rounded-xl px-3 py-2 text-base font-bold transition " +
                         (entry.current
-                            ? "bg-primary-normal text-white"
+                            ? "bg-primary-dark text-white"
                             : "text-foreground-darker hover:bg-background-dark")
                     }
                 >
@@ -224,7 +224,7 @@ export const AppShell: FC<{ children: ReactNode; registration?: boolean }> = ({ 
     ) : (
         <div className="flex flex-col gap-1">
             <Link
-                className={"rounded-xl px-3 py-2 font-bold " + (location.pathname.startsWith("/profile") ? "bg-primary-normal text-white" : "hover:bg-background-dark")}
+                className={"rounded-xl px-3 py-2 font-bold " + (location.pathname.startsWith("/profile") ? "bg-primary-dark text-white" : "hover:bg-background-dark")}
                 to={APPLICATION_ROUTES.base.routes.profile.absolute}
                 aria-current={location.pathname.startsWith("/profile") ? "page" : undefined}
             >{T("profile")}</Link>
