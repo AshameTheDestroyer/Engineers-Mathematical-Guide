@@ -70,7 +70,7 @@ export const RetakeNotice: FC<{ access?: ExamAccess }> = ({ access }) => {
                     <time dateTime={access.retryAt} className="font-bold">
                         {new Date(access.retryAt).toLocaleString(language == "ar" ? "ar-u-nu-latn" : "en", {
                             dateStyle: "medium",
-                            timeStyle: "medium",
+                            timeStyle: "short",
                         })}
                     </time>
                 </p>

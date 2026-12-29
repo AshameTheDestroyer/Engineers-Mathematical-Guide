@@ -69,6 +69,7 @@ export const ExaminationLessonSchema = z.intersection(
             errorMap: () => ({ message: "required" }),
         }),
         questions: z.array(QuestionSchema),
+        asked: z.number().int().nonnegative().optional(),
         time: z
             .number({ required_error: "required" })
             .int("integer")
