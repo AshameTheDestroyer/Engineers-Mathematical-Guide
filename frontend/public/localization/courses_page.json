@@ -26,6 +26,20 @@
                 "ar": "إعادة جلب المقررات"
             }
         },
+        "none": {
+            "title": {
+                "en": "No courses yet",
+                "ar": "لا توجد مقررات بعد"
+            },
+            "paragraph": {
+                "en": "No course is published yet.",
+                "ar": "لا يوجد مقرر منشور بعد."
+            },
+            "button": {
+                "en": "Go to Home",
+                "ar": "الذهاب إلى الرئيسية"
+            }
+        },
         "empty": {
             "title": {
                 "en": "No Courses Found",
