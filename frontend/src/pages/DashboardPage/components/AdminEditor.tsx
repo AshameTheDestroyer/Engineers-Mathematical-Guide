@@ -34,6 +34,7 @@ import locales from "@localization/admin.json";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 import { QuestionPreview } from "./QuestionPreview";
+import { KeyEditor } from "./KeyEditor";
 import { ChoicesEditor, PracticeEditor } from "./PracticeEditor";
 import { FromPracticeDrafts, ToPracticeDrafts } from "./PracticeDrafts";
 
@@ -60,16 +61,21 @@ export type AdminField = FieldBase &
         | { kind: "number"; min?: number; max?: number }
         | { kind: "optional-number"; hint: AdminLabel }
         | { kind: "select"; options: Array<string> }
+        | { kind: "toggle"; hint?: AdminLabel; shownWhen?: (values: Values) => boolean }
         | { kind: "image" }
         | { kind: "tags" }
         | { kind: "courses" }
-        | { kind: "module-lesson"; moduleID: string }
+        | { kind: "module-lesson"; moduleID: string; prefix?: string }
         | { kind: "choices" }
         | { kind: "practice" }
     );
 
 export type AdminResource = {
     resource: string;
+    /** Path in front of the resource, for edits kept apart from the live content. */
+    prefix?: string;
+    /** Adjusts the resource for one record being edited. */
+    forID?: (id: string) => AdminResource;
     fields: Array<AdminField>;
     defaults?: Values;
     load?: (id: string) => Promise<AdminRecord>;
@@ -205,6 +211,8 @@ function InitialValue(field: AdminField, value: any) {
         }
         case "choices":
             return value;
+        case "toggle":
+            return value === true;
         case "courses":
             return value ?? [];
         case "practice":
@@ -341,18 +349,19 @@ const ModuleLessonField: FC<{
     name: string;
     label: string;
     moduleID: string;
+    prefix?: string;
     value: string;
     onChange: (value: string) => void;
-}> = ({ name, label, moduleID, value, onChange }) => {
+}> = ({ name, label, moduleID, prefix = "", value, onChange }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [lessons, setLessons] = useState<Array<AdminRecord>>();
     useEffect(() => {
-        AdminGet(`/chapters/${moduleID}`)
-            .then((chapter) => AdminListByIDs("lessons", chapter.lessons ?? []))
+        AdminGet(`/${prefix}chapters/${moduleID}`)
+            .then((chapter) => AdminListByIDs(`${prefix}lessons`, chapter.lessons ?? []))
             .then(setLessons)
             .catch(console.error);
-    }, [moduleID]);
+    }, [moduleID, prefix]);
     const known = lessons?.some((lesson) => lesson.id == value);
     return (
         <Field label={label} htmlFor={`input-${name}`}>
@@ -402,6 +411,31 @@ export const OptionalNumber: FC<{
     </Field>
 );
 
+export const Toggle: FC<{
+    name: string;
+    label: string;
+    hint?: string;
+    value: boolean;
+    disabled?: boolean;
+    onChange: (value: boolean) => void;
+}> = ({ name, label, hint, value, disabled, onChange }) => (
+    <div className="flex flex-col gap-1">
+        <label className="flex cursor-pointer items-center gap-2 font-bold">
+            <input
+                id={`input-${name}`}
+                type="checkbox"
+                className="size-4 shrink-0"
+                checked={value}
+                disabled={disabled}
+                aria-describedby={hint ? `hint-${name}` : undefined}
+                onChange={(e) => onChange(e.target.checked)}
+            />
+            {label}
+        </label>
+        {hint && <p id={`hint-${name}`} className="text-sm">{hint}</p>}
+    </div>
+);
+
 export const AdminForm: FC<{
     config: AdminResource;
     id?: string;
@@ -438,7 +472,7 @@ export const AdminForm: FC<{
         if (id == null) {
             Fill(config.defaults ?? {});
         } else {
-            (config.load?.(id) ?? AdminGet(`/${config.resource}/${id}`))
+            (config.load?.(id) ?? AdminGet(`/${config.prefix ?? ""}${config.resource}/${id}`))
                 .then(Fill)
                 .catch((e) => active && setError(ErrorMessage(e)));
         }
@@ -479,7 +513,7 @@ export const AdminForm: FC<{
                 throw new Error(T("password-length"));
             }
             await (config.save?.(id, data) ??
-                AdminSave(config.resource, id, data));
+                AdminSave(`${config.prefix ?? ""}${config.resource}`, id, data));
             await queryClient.invalidateQueries();
             Alert(T("saved"), { type: "success" });
             onDone();
@@ -512,6 +546,15 @@ export const AdminForm: FC<{
                     const label = T(field.label);
                     const Change = (next: unknown) => Set(field.name, next);
                     switch (field.kind) {
+                        case "toggle":
+                            return field.shownWhen && !field.shownWhen(values) ? null : (
+                                <Toggle
+                                    key={field.name}
+                                    {...{ name: field.name, label, value }}
+                                    hint={field.hint && T(field.hint)}
+                                    onChange={Change}
+                                />
+                            );
                         case "practice":
                             return (
                                 <PracticeEditor
@@ -585,6 +628,7 @@ export const AdminForm: FC<{
                                     name={field.name}
                                     label={label}
                                     moduleID={field.moduleID}
+                                    prefix={field.prefix}
                                     value={value}
                                     onChange={Change}
                                 />
@@ -629,9 +673,9 @@ export const AdminForm: FC<{
                             );
                         case "choices":
                             return (
+                                <KeyEditor key={field.name} name={config.resource.split("/").pop()!} draft={value} forExam onChange={Change} choices={
                                 <ChoicesEditor
-                                    key={field.name}
-                                    name={config.resource}
+                                    name={config.resource.split("/").pop()!}
                                     label={label}
                                     range="exam-choice-range"
                                     draft={value}
@@ -639,6 +683,7 @@ export const AdminForm: FC<{
                                         Change({ ...value, ...changes })
                                     }
                                 />
+                                } />
                             );
                         default:
                             return field.multiline ? (
@@ -780,7 +825,7 @@ type Action<T> =
     | { kind: "create" }
     | { kind: "edit"; id: string; datum: T }
     | { kind: "delete"; id: string; datum: T }
-    | { kind: "extra"; id: string; datum: T };
+    | { kind: "extra" | "more"; id: string; datum: T };
 
 export function useAdminControls<T>(
     config: AdminResource,
@@ -790,6 +835,10 @@ export function useAdminControls<T>(
             label: AdminLabel;
             Render: (id: string, datum: T) => ReactNode;
         };
+    more?: {
+        label: AdminLabel;
+        Render: (id: string, datum: T) => ReactNode;
+    };
         canDelete?: (datum: T) => boolean;
     } = {}
 ) {
@@ -797,7 +846,7 @@ export function useAdminControls<T>(
     const [action, setAction] = useState<Action<T>>();
     const Close = () => setAction(undefined);
 
-    async function Open(kind: "edit" | "delete" | "extra", datum: T) {
+    async function Open(kind: "edit" | "delete" | "extra" | "more", datum: T) {
         const id = await (options.GetID?.(datum) ?? (datum as any).id);
         setAction({ kind, id, datum });
     }
@@ -828,6 +877,11 @@ export function useAdminControls<T>(
                         {T(options.extra.label)}
                     </Button>
                 )}
+                {options.more && (
+                    <Button thickness="thin" variant="secondary" onClick={() => Open("more", datum)}>
+                        {T(options.more.label)}
+                    </Button>
+                )}
                 {(options.canDelete?.(datum) ?? true) && (
                     <Button
                         thickness="thin"
@@ -846,7 +900,9 @@ export function useAdminControls<T>(
             title={
                 action == null
                     ? ""
-                    : action.kind == "extra"
+                    : action.kind == "more"
+                      ? T(options.more!.label)
+                      : action.kind == "extra"
                       ? T(options.extra!.label)
                       : T(action.kind)
             }
@@ -875,6 +931,7 @@ export function useAdminControls<T>(
                     onDone={Close}
                 />
             )}
+            {action?.kind == "more" && options.more?.Render(action.id, action.datum)}
             {action?.kind == "extra" &&
                 options.extra?.Render(action.id, action.datum)}
         </AdminModal>

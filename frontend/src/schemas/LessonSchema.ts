@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EntryShapeSchema } from "./EntrySchema";
 import { QuestionSchema } from "./QuestionSchema";
 
 export enum LessonTypeEnum {
@@ -26,7 +27,8 @@ const BaseLessonSchema = z.object({
                 question: z.string(),
                 options: z.array(z.string()),
                 multiple: z.boolean(),
-                typed: z.boolean().optional(),
+                shape: EntryShapeSchema.optional(),
+                generated: z.boolean().optional(),
             })
         )
         .optional(),

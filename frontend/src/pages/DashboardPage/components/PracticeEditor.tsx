@@ -8,7 +8,9 @@ import {
     useAdminLocale,
 } from "./AdminEditor";
 import { QuestionPreview } from "./QuestionPreview";
-import { ChoicesDraft, NewChoice, NewPractice, PracticeDraft, WithKind } from "./PracticeDrafts";
+import { ChoicesDraft, NewChoice, NewPractice, PracticeDraft } from "./PracticeDrafts";
+import { ParametersEditor, Sample } from "./NumbersEditor";
+import { KeyEditor } from "./KeyEditor";
 
 const LANGUAGES = ["en", "ar"] as const;
 
@@ -161,7 +163,8 @@ export const ChoicesEditor: FC<{
 const PracticeFields: FC<{
     draft: PracticeDraft;
     onChange: (draft: PracticeDraft) => void;
-}> = ({ draft, onChange }) => {
+    onSamples: (samples: Array<Sample>) => void;
+}> = ({ draft, onChange, onSamples }) => {
     const T = useAdminLocale();
     const name = `practice-${draft.id}`;
     const Change = (changes: Partial<PracticeDraft>) =>
@@ -177,45 +180,13 @@ const PracticeFields: FC<{
                 rows={2}
                 onChange={(question) => Change({ question })}
             />
-            <Field label={T("problem-kind")} htmlFor={`input-${name}-kind`}>
-                <select
-                    id={`input-${name}-kind`}
-                    className={`${controlClassName} bg-background-light`}
-                    value={draft.typed ? "typed" : "choice"}
-                    onChange={(e) =>
-                        onChange(WithKind(draft, e.target.value == "typed"))
-                    }
-                >
-                    <option value="choice">{T("kind-choice")}</option>
-                    <option value="typed">{T("kind-typed")}</option>
-                </select>
-                <p className="text-sm">{T("kind-change")}</p>
-            </Field>
-            {draft.typed ? (
-                <>
-                    <div className="grid gap-3 md:grid-cols-2">
-                        {(["expected", "tolerance"] as const).map((key) => (
-                            <Field
-                                key={key}
-                                label={T(key)}
-                                htmlFor={`input-${name}-${key}`}
-                            >
-                                <input
-                                    id={`input-${name}-${key}`}
-                                    className={`${controlClassName} min-w-0`}
-                                    dir="ltr"
-                                    autoComplete="off"
-                                    value={draft[key] ?? ""}
-                                    onChange={(e) => Change({ [key]: e.target.value })}
-                                />
-                            </Field>
-                        ))}
-                    </div>
-                    <p className="text-sm">{T("tolerance-hint")}</p>
-                </>
-            ) : (
-                <ChoicesEditor name={name} draft={draft} onChange={Change} />
-            )}
+            <KeyEditor
+                name={name}
+                draft={draft}
+                onChange={(next) => onChange({ ...draft, ...next })}
+                choices={<ChoicesEditor name={name} draft={draft} onChange={Change} />}
+                numbers={<ParametersEditor name={name} draft={draft} text={draft} onChange={Change} onSamples={onSamples} />}
+            />
             <BilingualField
                 name={`${name}-explanation`}
                 label={T("practice-explanation")}
@@ -239,6 +210,8 @@ export const PracticeEditor: FC<{
             .filter((d) => d.question.en == "" && d.question.ar == "")
             .map((draft) => draft.id)
     );
+
+    const [samples, setSamples] = useState<Record<string, Array<Sample>>>({});
 
     const Move = (from: number, to: number) => {
         const next = [...value];
@@ -306,6 +279,7 @@ export const PracticeEditor: FC<{
                         {isOpen && (
                             <PracticeFields
                                 draft={draft}
+                                onSamples={(list) => setSamples((all) => ({ ...all, [draft.id]: list }))}
                                 onChange={(next) =>
                                     onChange(
                                         value.map((d, j) => (j == i ? next : d))
@@ -313,7 +287,15 @@ export const PracticeEditor: FC<{
                                 }
                             />
                         )}
-                        <QuestionPreview value={draft} />
+                        {isOpen && draft.kind == "typed" && draft.parameters && samples[draft.id]?.length ? (
+                            samples[draft.id].map((sample) => (
+                                <div key={sample.values.join()} data-sample>
+                                    <QuestionPreview value={{ ...draft, ...sample }} />
+                                </div>
+                            ))
+                        ) : (
+                            <QuestionPreview value={draft} />
+                        )}
                     </section>
                 );
             })}

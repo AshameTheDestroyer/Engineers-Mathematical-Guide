@@ -10,6 +10,7 @@ import { QueryBuilderModule } from 'src/query-builder/query-builder.module';
 @Module({
   controllers: [ChapterController],
   providers: [ChapterService, OptionalAuthorizedGuard],
+  exports: [ChapterService],
   imports:[BaseModule.forFeature(Chapter),TypeOrmModule.forFeature([Chapter]), QueryBuilderModule.forFeature(Chapter)],
 })
 export class ChapterModule {}

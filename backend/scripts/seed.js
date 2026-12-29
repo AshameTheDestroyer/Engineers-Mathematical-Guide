@@ -58,6 +58,19 @@ async function uploadImages() {
   console.log(`images: ${files.length}`);
 }
 
+/** The fields of copyQuestion() in src/question/exam-copy.ts. */
+function legacyCopy(doc) {
+  const both = (value) => (typeof value === 'string' ? value : { en: value?.en ?? '', ar: value?.ar ?? '' });
+  const key = {};
+  if (doc.kind && doc.kind !== 'choice') {
+    for (const field of ['kind', 'expected', 'tolerance', 'rows', 'columns', 'entries', 'rejected']) if (doc[field] != null) key[field] = doc[field];
+  }
+  return {
+    ...key, id: doc._id.toHexString(), question: both(doc.question), options: doc.options ?? [], optionsAr: doc.optionsAr ?? [],
+    answer: doc.answer ?? [], explanation: both(doc.explanation), XP: doc.XP ?? 0, lessonId: doc.lessonId ?? null,
+  };
+}
+
 async function replaceAll(db, name, items) {
   await db.collection(name).deleteMany({});
   if (items.length === 0) {
@@ -163,10 +176,12 @@ async function main() {
       return lessonId;
     });
     const questionIds = module.questions.map((question, questionIndex) => {
-      const key = `${module.key}:${questionIndex}`;
+      const key = `${module.key}:${question.seedKey ?? questionIndex}`;
+      const { kind, expected, tolerance, rows, columns, entries } = question;
       questions.push({
         _id: idFor('question', key),
         question: question.question,
+        ...(kind ? Object.fromEntries(Object.entries({ kind, expected, tolerance, rows, columns, entries }).filter(([, v]) => v !== undefined)) : {}),
         options: question.options,
         optionsAr: question.optionsAr,
         answer: question.answer.map((index) => question.options[index]),
@@ -185,6 +200,7 @@ async function main() {
       quizDuration: module.quizDuration,
       quizXP: module.quizXP,
       ...(module.quizLength ? { quizLength: module.quizLength } : {}),
+      ...(module.shuffleChoices ? { shuffleChoices: true } : {}),
       sortNumber: moduleIndex + 1,
       quizQuestions: questionIds,
       lessons: lessonIds,
@@ -232,13 +248,39 @@ async function main() {
       },
     );
   }
+  const legacy = new Map();
+  const keptCopy = async (chapterId) => {
+    if (!legacy.has(chapterId)) {
+      const old = await db.collection('chapters').findOne({ _id: new ObjectId(chapterId) });
+      const next = chapters.find((chapter) => chapter._id.toHexString() === chapterId);
+      const bank = old?.quizQuestions ?? [];
+      let copies = null;
+      if (next && bank.some((id, i) => next.quizQuestions[i] !== id)) {
+        const docs = await db.collection('questions').find({ _id: { $in: bank.map((id) => new ObjectId(id)) } }).toArray();
+        copies = bank.flatMap((id) => docs.filter((doc) => doc._id.toHexString() === id)).map(legacyCopy);
+      }
+      legacy.set(chapterId, copies);
+    }
+    return legacy.get(chapterId);
+  };
   for (const enrollment of enrollments) {
     // Hand-added modules and lessons are gone and the seeded order is back.
     const changes = reseededProgress(enrollment, chapters, previousIds);
+    // Attempts from before copies were stored keep the questions they asked.
+    const attempts = [['exam', enrollment.exam], ...Object.entries(enrollment.examReviews ?? {}).map(([id, review]) => [`examReviews.${id}`, review])];
+    for (const [where, attempt] of attempts) {
+      if (!attempt?.chapterId || attempt.questions || (where === 'exam' && changes.exam === null)) continue;
+      if (!chapterIds.includes(attempt.chapterId)) continue;
+      const copies = (await keptCopy(attempt.chapterId))?.slice(0, (attempt.answers ?? []).length);
+      if (copies?.length) changes[`${where}.questions`] = copies;
+    }
     await db.collection('users-enrolled-courses').updateOne({ _id: enrollment._id }, { $set: changes });
   }
   console.log(`users-enrolled-courses: ${enrollments.length} kept`);
   const ratingsSum = ratings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);
+
+  // Draft edits, schedules, counted retakes and statistics belong to the content being replaced.
+  for (const name of ['releases', 'module-edits', 'exam-attempts', 'question-stats']) await replaceAll(db, name, []);
 
   await replaceAll(db, 'courses', [
     {

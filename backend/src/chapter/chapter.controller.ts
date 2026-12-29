@@ -49,6 +49,13 @@ export class ChapterController {
     return await this.chapterService.findVisible(id, request.userId?.toHexString());
   }
 
+  @Post(':id/copy')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Copy A Chapter Into A Course' })
+  async copy(@Param('id') id: string, @Body() body: { courseId?: string }) {
+    return await this.chapterService.copy(id, body?.courseId);
+  }
+
   @Post(':id/release')
   @AdminOnly()
   @ApiOperation({ summary: 'Release A Draft Chapter' })

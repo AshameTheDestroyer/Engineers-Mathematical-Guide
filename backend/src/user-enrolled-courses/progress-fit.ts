@@ -169,6 +169,8 @@ export async function changeModules<T>(repo: Repo, courseId: string, change: () 
   return result;
 }
 
+export const isAnchored = anchored;
+
 /** Keeps each student on the same lesson, or on the exam, after lesson `removed` (from 1) went. */
 export async function followRemovedLesson(repo: Repo, chapterId: string, removed: number) {
   const courses = await collectionOf(repo, 'courses').find({ chapters: chapterId }).toArray();

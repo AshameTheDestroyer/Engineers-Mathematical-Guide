@@ -1,6 +1,8 @@
+import { EntryInput, EntryView } from "@/components/EntryInput/EntryInput";
+import { Entry, EntryShape, FitEntry } from "@/schemas/EntrySchema";
 import axios from "axios";
-import { CheckLessonPractice } from "@/services/Backend";
-import { FC, useState } from "react";
+import { CheckLessonPractice, DrawPracticeNumbers, PracticeDraw } from "@/services/Backend";
+import { FC, useRef, useState } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
 import { Button } from "@/components/Button/Button";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -16,23 +18,9 @@ export type PracticeProblem = {
     question: string;
     options: Array<string>;
     multiple: boolean;
-    typed?: boolean;
+    shape?: EntryShape;
+    generated?: boolean;
 };
-
-/** Fills a translated sentence with a number, kept left to right inside Arabic text. */
-const WithNumbers: FC<{ text: string }> = ({ text }) => (
-    <>
-        {text.split(/\[([^\]]+)\]/).map((part, i) =>
-            i % 2 ? (
-                <bdi key={i} dir="ltr" className="[unicode-bidi:isolate] whitespace-nowrap">
-                    {part}
-                </bdi>
-            ) : (
-                part
-            )
-        )}
-    </>
-);
 
 type Result = Awaited<ReturnType<typeof CheckLessonPractice>>;
 
@@ -42,10 +30,15 @@ const PracticeItem: FC<{
     problem: PracticeProblem;
     solved: boolean;
     onSolved: (solved: Array<string>) => void;
-}> = ({ lessonID, number, problem, solved, onSolved }) => {
-    const { id, question, options, multiple, typed } = problem;
+    draw?: PracticeDraw;
+    loading: boolean;
+}> = ({ lessonID, number, problem, solved, onSolved, draw, loading }) => {
+    const { id, options, multiple, shape, generated } = problem;
+    const [redrawn, setRedrawn] = useState<PracticeDraw>();
+    const [changed, setChanged] = useState(false);
+    const drawn = redrawn ?? draw;
     const inputID = `practice-${lessonID}-${id}-value`;
-    const [typedValue, setTypedValue] = useState("");
+    const [typedValue, setTypedValue] = useState<Entry>("");
     const [invalid, setInvalid] = useState(false);
     const { language, GetLocale } = useLocalization();
     const [chosen, setChosen] = useState<Array<number>>([]);
@@ -60,35 +53,78 @@ const PracticeItem: FC<{
             ? (value ?? "")
             : (language == "ar" ? value.ar : value.en) ?? "";
 
+    const sending = useRef(false);
+    // Retrying an answer whose reply was lost reuses its id, so it counts once.
+    const retry = useRef<{ answer: string; id: string }>(undefined);
+
     async function Check() {
+        if (busy || sending.current) {
+            return;
+        }
+        sending.current = true;
+        const entry = shape ? FitEntry(shape, typedValue) : chosen;
+        const content = JSON.stringify([entry, drawn?.values]);
+        const submission = retry.current?.answer == content
+            ? retry.current.id
+            : Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+        retry.current = undefined;
+        setBusy(true);
+        setFailed(false);
+        setInvalid(false);
+        try {
+            setChanged(false);
+            const checked = await CheckLessonPractice(
+                lessonID,
+                id,
+                entry,
+                drawn?.values,
+                submission
+            );
+            setResult(checked);
+            onSolved(checked.solved);
+        } catch (error) {
+            if (shape) {
+                setResult(undefined);
+            }
+            if (axios.isAxiosError(error) && String(error.response?.data?.code).startsWith("invalid-")) {
+                setInvalid(true);
+            } else if (axios.isAxiosError(error) && error.response?.data?.code == "stale-numbers") {
+                setRedrawn(error.response.data.draw);
+                setTypedValue("");
+                setChanged(true);
+            } else {
+                console.error(error);
+                retry.current = { answer: content, id: submission };
+                setFailed(true);
+            }
+        } finally {
+            sending.current = false;
+            setBusy(false);
+        }
+    }
+
+    async function Redraw() {
         if (busy) {
             return;
         }
         setBusy(true);
         setFailed(false);
         setInvalid(false);
+        setChanged(false);
         try {
-            const checked = await CheckLessonPractice(
-                lessonID,
-                id,
-                typed ? typedValue : chosen
-            );
-            setResult(checked);
-            onSolved(checked.solved);
+            const next = await DrawPracticeNumbers(lessonID, id);
+            setRedrawn(next);
+            setTypedValue("");
+            setResult(undefined);
         } catch (error) {
-            if (typed) {
-                setResult(undefined);
-            }
-            if (axios.isAxiosError(error) && error.response?.data?.code == "invalid-number") {
-                setInvalid(true);
-            } else {
-                console.error(error);
-                setFailed(true);
-            }
+            console.error(error);
+            setFailed(true);
         } finally {
             setBusy(false);
         }
     }
+
+    const question = drawn ? (drawn.question[language == "ar" ? "ar" : "en"] ?? "") : problem.question;
 
     return (
         <section
@@ -105,47 +141,30 @@ const PracticeItem: FC<{
                     </span>
                 )}
             </div>
-            <FormulaText variant="p">{question}</FormulaText>
-            {typed && (
-                <div className="flex min-w-0 flex-col gap-2">
-                    <label className="font-bold" htmlFor={inputID}>
-                        {T("typed-label")}
-                    </label>
-                    {/* A full keyboard, because phone number pads can lack "-" or "/". */}
-                    <input
-                        id={inputID}
-                        className="border-tertiary-light-active focus:border-tertiary-normal-active w-full max-w-xs rounded-xl border-2 bg-transparent px-4 py-2 outline-none"
-                        type="text"
-                        inputMode="text"
-                        dir="ltr"
-                        style={{ direction: "ltr", unicodeBidi: "isolate", textAlign: "left" }}
-                        autoComplete="off"
-                        autoCorrect="off"
-                        autoCapitalize="off"
-                        spellCheck={false}
-                        maxLength={100}
-                        aria-invalid={invalid}
-                        aria-describedby={invalid ? `${inputID}-hint` : undefined}
-                        value={typedValue}
-                        onChange={(e) => {
-                            setTypedValue(e.target.value);
-                            setInvalid(false);
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key == "Enter" && !e.nativeEvent.isComposing) Check();
-                        }}
-                    />
-                    {invalid && (
-                        <p
-                            id={`${inputID}-hint`}
-                            role="alert"
-                            dir={language == "ar" ? "rtl" : "ltr"}
-                            className="text-vibrant-red-normal font-bold"
-                        >
-                            <WithNumbers text={T("typed-hint")} />
-                        </p>
-                    )}
-                </div>
+            {generated && !drawn ? (
+                <p className={loading ? "" : "text-vibrant-red-normal"} role={loading ? "status" : "alert"}>
+                    {T(loading ? "numbers-loading" : "practice-failed")}
+                </p>
+            ) : (
+                <FormulaText variant="p">{question}</FormulaText>
+            )}
+            {changed && (
+                <p role="alert" className="font-bold">
+                    {T("numbers-changed")}
+                </p>
+            )}
+            {shape && (!generated || drawn) && (
+                <EntryInput
+                    id={inputID}
+                    shape={shape}
+                    value={typedValue}
+                    invalid={invalid}
+                    onChange={(next) => {
+                        setTypedValue(next);
+                        setInvalid(false);
+                    }}
+                    onEnter={Check}
+                />
             )}
             {options.map((option, i) => (
                 <Checkbox
@@ -168,11 +187,16 @@ const PracticeItem: FC<{
             ))}
             <Button
                 variant="primary"
-                disabled={busy || (!typed && chosen.length == 0)}
+                disabled={busy || (generated && !drawn) || (!shape && chosen.length == 0)}
                 onClick={() => Check()}
             >
                 {GetLocale(locales.lessons.practice.check, language)}
             </Button>
+            {generated && (
+                <Button disabled={busy || (loading && !drawn)} onClick={() => Redraw()}>
+                    {T("new-numbers")}
+                </Button>
+            )}
             {failed && (
                 <p role="alert" className="text-vibrant-red-normal">
                     {T("practice-failed")}
@@ -196,12 +220,10 @@ const PracticeItem: FC<{
                         )}
                     </Typography>
                     {!result.correct && result.expected != null && (
-                        <p data-expected>
-                            {GetLocale(locales.lessons.practice.answer, language)}{" "}
-                            <bdi dir="ltr" className="[unicode-bidi:isolate] font-bold">
-                                {result.expected}
-                            </bdi>
-                        </p>
+                        <div data-expected className="flex flex-wrap items-center gap-2">
+                            <span>{GetLocale(locales.lessons.practice.answer, language)}</span>
+                            <EntryView shape={shape ?? { kind: "typed" }} value={result.expected} />
+                        </div>
                     )}
                     <FormulaText variant="p">{explanation}</FormulaText>
                     {!result.correct && result.expected == null && (
@@ -222,7 +244,9 @@ export const LessonPractice: FC<{
     problems: Array<PracticeProblem>;
     solved: Array<string>;
     onSolved: (solved: Array<string>) => void;
-}> = ({ lessonID, problems, solved, onSolved }) => {
+    /** Missing while they load. */
+    draws?: Array<PracticeDraw>;
+}> = ({ lessonID, problems, solved, onSolved, draws }) => {
     const { language, GetLocale } = useLocalization();
     const T = useStudyText();
     const done = problems.filter((p) => solved.includes(p.id)).length;
@@ -252,6 +276,8 @@ export const LessonPractice: FC<{
                     problem={problem}
                     solved={solved.includes(problem.id)}
                     onSolved={onSolved}
+                    draw={draws?.find((entry) => entry.problem == problem.id)}
+                    loading={draws == null}
                 />
             ))}
         </Flexbox>

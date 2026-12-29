@@ -1,3 +1,4 @@
+import { nameInMessage as nameOf } from 'src/refusals/titles';
 import { BadRequestException } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 import { MongoRepository, ObjectLiteral } from 'typeorm';
@@ -6,7 +7,9 @@ import { correctOptions } from 'src/question/exam-grading';
 import { validLength } from 'src/question/exam-draw';
 import { UserRole } from 'src/utils/types';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { isTyped, validExpected, validTolerance, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
+import { validLimit, validWait } from 'src/user-enrolled-courses/retakes';
+import { hasEntry, keyFaults } from 'src/answers/answer-key';
+import { isTyped, practiceKeyFaults, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 
@@ -15,15 +18,16 @@ type Text = { en?: string; ar?: string } | string | null | undefined;
 type Kind = 'chapters' | 'lessons' | 'questions';
 
 /** A change that has not been written yet. A null value removes the document. */
-export type Change = Partial<Record<Kind, Record<string, object | null>>>;
+export type Change = Partial<Record<Kind, Record<string, object | null>>> & {
+  /** Overrides may add documents under their own ids. */
+  adding?: boolean;
+};
 
 const NEW_ID = '000000000000000000000000';
 
 const filled = (value: unknown) => typeof value === 'string' && value.trim() !== '';
 const both = (value: Text) =>
   value != null && typeof value === 'object' && filled(value.en) && filled(value.ar);
-const nameOf = (value: Text, fallback: string) =>
-  (typeof value === 'string' ? value : value?.en || value?.ar)?.trim() || fallback;
 const list = <T>(value: T[] | undefined | null): T[] => (Array.isArray(value) ? value : []);
 
 function plain<T extends object>(value: T): T {
@@ -45,8 +49,7 @@ export function lessonProblems(lesson: Partial<Lesson>): string[] {
     const missing: string[] = [];
     if (!both(problem.question)) missing.push('a question in English and Arabic');
     if (isTyped(problem)) {
-      if (!validExpected(problem)) missing.push('a valid expected value (a whole number, decimal or fraction)');
-      if (!validTolerance(problem)) missing.push('a tolerance that is a valid number of 0 or more');
+      missing.push(...practiceKeyFaults(problem));
     } else {
       const options = list(problem.options);
       if (!validChoiceCount(options.length)) {
@@ -69,12 +72,16 @@ export function questionProblems(question: Partial<Question>): string[] {
   const problems: string[] = [];
   if (!both(question.question)) problems.push('question text in English and Arabic');
   const options = list(question.options);
-  if (!hasOptions(options, list(question.optionsAr)) || options.length > 4) {
-    problems.push('two to four choices, each in English and Arabic');
-  }
-  const answer = list(question.answer);
-  if (answer.length === 0 || correctOptions({ options, answer }).length !== new Set(answer).size) {
-    problems.push('a correct choice');
+  if (hasEntry(question)) {
+    problems.push(...keyFaults(question));
+  } else {
+    if (!hasOptions(options, list(question.optionsAr)) || options.length > 4) {
+      problems.push('two to four choices, each in English and Arabic');
+    }
+    const answer = list(question.answer);
+    if (answer.length === 0 || correctOptions({ options, answer }).length !== new Set(answer).size) {
+      problems.push('a correct choice');
+    }
   }
   if (!both(question.explanation)) problems.push('an explanation in English and Arabic');
   if (!((question.XP ?? 0) >= 1)) problems.push('at least 1 point');
@@ -87,9 +94,22 @@ async function load<T>(repo: Repo, kind: Kind, ids: string[], change: Change): P
   const byId = new Map<string, T>(docs.map(({ _id, ...doc }) => [(_id as ObjectId).toHexString(), doc as T]));
   for (const [id, override] of Object.entries(overrides)) {
     if (override === null) byId.delete(id);
-    else if (byId.has(id) || id === NEW_ID) byId.set(id, { ...byId.get(id), ...plain(override) } as T);
+    else if (byId.has(id) || id === NEW_ID || change.adding) byId.set(id, { ...byId.get(id), ...plain(override) } as T);
   }
   return byId;
+}
+
+/** Refuses retake rules outside their range. */
+export function retakeFaults(chapter: Pick<Chapter, 'attemptLimit' | 'retakeWait'>, where = `Module "${nameOf((chapter as Chapter).title, '…')}"`) {
+  const faults: string[] = [];
+  if (chapter.attemptLimit != null && !validLimit(chapter.attemptLimit)) faults.push(`${where} needs an attempt limit that is a whole number from 1 to 1000.`);
+  if (chapter.retakeWait != null && !validWait(chapter.retakeWait)) faults.push(`${where} needs a waiting period that is a whole number of minutes from 1 to 525600.`);
+  return faults;
+}
+
+export function assertRetakeRules(chapter: Partial<Chapter>) {
+  const faults = retakeFaults(chapter);
+  if (faults.length) throw new BadRequestException(faults);
 }
 
 /** Lists everything a course still needs before students can take it. Drafts count only when asked for. */
@@ -129,9 +149,10 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
         return;
       }
       const missing = lessonProblems(lesson);
-      if (missing.length) problems.push(`${where}, lesson "${nameOf(lesson.title, String(i + 1))}" needs ${missing.join('; ')}.`);
+      if (missing.length) problems.push(`${where}, lesson "${nameOf(lesson.title, String(i + 1), 'lesson')}" needs ${missing.join('; ')}.`);
     });
     if (!((chapter.quizDuration ?? 0) > 0)) problems.push(`${where} needs an exam duration above 0 minutes.`);
+    problems.push(...retakeFaults(chapter, where));
     const questionIds = kept('questions', chapter.quizQuestions);
     if (questionIds.length === 0) problems.push(`${where} needs at least one exam question.`);
     const length = chapter.quizLength;

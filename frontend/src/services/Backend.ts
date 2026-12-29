@@ -5,6 +5,7 @@ import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { CourseDTO, DetailedCourseDTO } from "@/schemas/CourseSchema";
 import { ModuleDTO } from "@/schemas/ModuleSchema";
 import { HasValidPracticeChoices, LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
+import { Entry, EntryShape, ToEntryShape } from "@/schemas/EntrySchema";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { EnrollmentDTO } from "@/schemas/EnrollmentSchema";
 import { DetailedUserDTO, RoleEnum, UserDTO } from "@/schemas/UserSchema";
@@ -51,6 +52,8 @@ type BackendChapter = {
     draft?: boolean;
 };
 
+type PracticeItem = NonNullable<LessonDTO["practice"]>[number];
+
 type BackendLesson = {
     id: string;
     title: LocalString;
@@ -61,9 +64,9 @@ type BackendLesson = {
     type: "video" | "reading";
     XP?: number;
     ready?: boolean;
-    practice?: Array<{
+    practice?: Array<Partial<EntryShape> & {
         id: string;
-        kind?: "typed";
+        generated?: boolean;
         question?: LocalString;
         options?: Array<string>;
         optionsAr?: Array<string>;
@@ -71,7 +74,7 @@ type BackendLesson = {
     }>;
 };
 
-type BackendQuestion = {
+type BackendQuestion = Partial<EntryShape> & {
     id: string;
     question: LocalString;
     options: Array<string>;
@@ -475,6 +478,8 @@ function ToQuestion(
         options,
         points: Math.max(0, Math.round(question.XP ?? 0)),
     };
+    const shape = ToEntryShape(question);
+    if (shape != null) return { ...base, options: [], shape, type: QuestionTypeEnum.choose };
     const multiple = question.multiple == true;
     return multiple
         ? { ...base, type: QuestionTypeEnum.select, answers: [] }
@@ -503,11 +508,12 @@ export async function FetchLessons(
         LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
 
     const result: Array<LessonDTO> = lessons.map((lesson, i) => {
-        const practice = (lesson.practice ?? []).flatMap((problem) => {
+        const practice = (lesson.practice ?? []).flatMap((problem): Array<PracticeItem> => {
             const question = PublishedText(problem.question);
-            if (problem.kind == "typed") {
+            const shape = ToEntryShape(problem);
+            if (shape != null) {
                 return question != ""
-                    ? [{ id: problem.id, question, options: [], multiple: false, typed: true }]
+                    ? [{ id: problem.id, question, options: [], multiple: false, shape, generated: problem.generated == true }]
                     : [];
             }
             const options =
@@ -577,28 +583,44 @@ export async function FetchLessonContent(id: string | undefined) {
     return ParseLessonMarkdown(content);
 }
 
-/** Ids of the practice problems the signed-in student has solved in a lesson. */
-export async function FetchSolvedPractice(lessonID: string) {
-    const { solved } = await Get<{ solved: Array<string> }>(
+/** The values drawn for one generated problem, already written into its question. */
+export type PracticeDraw = { problem: string; values: Array<number>; question: { en?: string; ar?: string } };
+
+/** Solved practice of the signed-in student in a lesson, and the numbers drawn for it. */
+export async function FetchPracticeStatus(lessonID: string) {
+    return await Get<{ solved: Array<string>; draws?: Array<PracticeDraw> }>(
         `/lessons/${lessonID}/practice`,
         false
     );
-    return solved;
+}
+
+export async function DrawPracticeNumbers(lessonID: string, problem: string) {
+    return (await HTTPManager.post<PracticeDraw>(`/lessons/${lessonID}/practice/numbers`, { problem })).data;
 }
 
 export async function CheckLessonPractice(
     lessonID: string,
     problem: string,
-    answer: Array<number> | string
+    answer: Array<number> | Entry,
+    drawn?: Array<number>,
+    submission?: string
 ) {
     return (
         await HTTPManager.post<{
             solved: Array<string>;
             correct: boolean;
             correctOptions: Array<number>;
-            expected?: string;
+            expected?: Entry;
             explanation: LocalString;
-        }>(`/lessons/${lessonID}/practice`, typeof answer == "string" ? { problem, value: answer } : { problem, answer })
+        }>(`/lessons/${lessonID}/practice`, {
+            problem,
+            submission,
+            ...(typeof answer == "string"
+                ? { value: answer, drawn }
+                : typeof answer[0] == "string"
+                  ? { values: answer }
+                  : { answer }),
+        })
     ).data;
 }
 
@@ -1075,9 +1097,13 @@ export async function CompleteLesson(
 
 /* Exams */
 
-type ExamAnswer = number | Array<number> | null;
+type ExamAnswer = number | Array<number> | Entry | null;
+
+/** The outcome of each typed answer, stored when the exam was graded. */
+type KeyResult = { kind: EntryShape["kind"]; expected: Entry; correct: boolean };
 
 export type ExamResult = {
+    keys?: Array<KeyResult | null>;
     grade: number;
     XP: number;
     passed: boolean;
@@ -1174,6 +1200,19 @@ export async function FetchExamReview(moduleID: string) {
     return data.exam == null ? undefined : ToExamination(data.exam);
 }
 
+export type ExamAccess = {
+    limit: number | null;
+    left: number | null;
+    waitMinutes: number | null;
+    blocked: "limit" | "wait" | null;
+    retryAt: string | null;
+    now: string;
+};
+
+export async function FetchExamAccess(moduleID: string) {
+    return (await HTTPManager.get<ExamAccess>(`${EXAM_PATH}/access/${moduleID}`)).data;
+}
+
 export async function BeginExamination(courseID: string, moduleID: string) {
     const { data } = await HTTPManager.post<BackendExam>(EXAM_PATH, {
         courseId: courseID,
@@ -1187,10 +1226,11 @@ export async function SaveExamination(changes: {
     tab?: number;
     finalized?: boolean;
 }) {
-    await HTTPManager.patch(EXAM_PATH, {
+    const { data } = await HTTPManager.patch<BackendExam>(EXAM_PATH, {
         ...changes,
         answers: changes.answers?.map((answer) => answer ?? null),
     });
+    return data.answers;
 }
 
 export async function GradeExamination() {

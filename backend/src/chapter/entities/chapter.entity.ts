@@ -25,6 +25,20 @@ export class Chapter {
   quizLength?: number | null
 
   @Column()
+  @ApiProperty({ required: false })
+  shuffleChoices?: boolean
+
+  /** Most counted attempts one student may make. Empty allows any number. */
+  @Column({ nullable: true })
+  @ApiProperty({ required: false, nullable: true, type: Number })
+  attemptLimit?: number | null
+
+  /** Minutes to wait after a counted attempt that did not pass. */
+  @Column({ nullable: true })
+  @ApiProperty({ required: false, nullable: true, type: Number })
+  retakeWait?: number | null
+
+  @Column()
   @ApiProperty()
   quizXP: number
   

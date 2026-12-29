@@ -1,16 +1,19 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
-import { Lesson } from './entities/lesson.entity';
+import { Lesson, PracticeProblem } from './entities/lesson.entity';
 import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import {
   practiceProblems, isTyped,
   answersMatch, solvableProblems, solvedKey, solvedProblems, toAdminLesson, toPublicLesson, withProblemIds,
 } from './lesson-public';
-import { parseNumber, parseTolerance, withinTolerance } from './numeric-answer';
+import { Entry, expectedOf, isRight, readEntry } from 'src/answers/answer-key';
+import { Draw, draw, expectedFor, fill, fits, generatedFaults, isGenerated } from 'src/answers/generated';
+import { countAnswer } from 'src/statistics/counts';
+import { assertContentFree, assertNoEdits } from 'src/module-edits/direct-edits';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson, liveModules, settle } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
@@ -31,6 +34,7 @@ export class LessonService extends BaseService<Lesson> {
     if (chapter) {
       const current = await collectionOf(this.lessonRepo, 'chapters').findOne({ _id: chapter });
       createDto.sortNumber = (current?.lessons ?? []).length + 1;
+      await assertNoEdits(this.lessonRepo, [chapter.toHexString()]);
       await assertAddition(this.lessonRepo, chapter.toHexString(), 'lessons', createDto);
     }
     const lesson = await super.create(createDto);
@@ -50,12 +54,14 @@ export class LessonService extends BaseService<Lesson> {
   async update(id: string, updateDto: DeepPartial<Lesson>): Promise<Lesson> {
     const lesson = await this.findOne(id);
     if (updateDto.practice !== undefined) updateDto.practice = withProblemIds(updateDto.practice as any, practiceProblems(lesson));
+    await assertContentFree(this.lessonRepo, 'lessons', lesson.id.toHexString());
     await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), updateDto);
     return toAdminLesson(await super.update(id, updateDto)) as Lesson;
   }
 
   async remove(id: string): Promise<boolean> {
     const lesson = await this.findOne(id);
+    await assertContentFree(this.lessonRepo, 'lessons', lesson.id.toHexString());
     await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), null);
     const key = lesson.id.toHexString();
     const chapters = await collectionOf(this.lessonRepo, 'chapters').find({ lessons: key }).toArray();
@@ -145,14 +151,86 @@ export class LessonService extends BaseService<Lesson> {
     if (chapter?.draft === true && !(await isAdmin(this.lessonRepo, userId))) throw new NotFoundException('There is No Document');
   }
 
+  /** The student's values for a generated problem, drawn the first time they are needed. */
+  private async drawFor(lesson: Lesson, enrollment: UserEnrolledCourse, problem: PracticeProblem, renew = false): Promise<Draw> {
+    const key = solvedKey(lesson.id.toHexString(), problem.id);
+    const stored = enrollment.practiceDraws?.[key];
+    if (!renew && fits(problem, stored)) return stored;
+    const next = draw(problem, stored);
+    const path = `practiceDraws.${key}`;
+    const filter = renew ? { _id: enrollment.id } : { _id: enrollment.id, [`${path}.version`]: stored?.version ?? null };
+    const { matchedCount } = await this.enrolledRepo.updateOne(
+      filter as any,
+      { $set: { [path]: next } },
+    );
+    if (matchedCount > 0) return next;
+    // Another request drew first.
+    const latest = (await this.enrolledRepo.findOneBy({ _id: enrollment.id } as any))?.practiceDraws?.[key];
+    return fits(problem, latest) ? latest : next;
+  }
+
+  private drawn(problem: PracticeProblem, values: Draw) {
+    return { problem: problem.id, values: values.values, question: fill(problem.question, values) };
+  }
+
   async practiceStatus(lessonId: string, userId: string) {
     const lesson = await this.findOne(lessonId);
     const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     await this.assertNoDraft(chapter, userId);
-    return { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
+    const status = { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
+    const generated = solvableProblems(lesson).filter(isGenerated);
+    if (!chapter || !enrollment || generated.length === 0) return status;
+    try {
+      await this.assertUnlocked(chapter._id.toHexString(), chapter.courseId, userId);
+    } catch {
+      return status;
+    }
+    const draws: ReturnType<LessonService['drawn']>[] = [];
+    for (const problem of generated) draws.push(this.drawn(problem, await this.drawFor(lesson, enrollment, problem)));
+    return { ...status, draws };
   }
 
-  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: string) {
+  async redraw(lessonId: string, userId: string, problemId?: string) {
+    const lesson = await this.findOne(lessonId);
+    const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
+    await this.assertNoDraft(chapter, userId);
+    const problem = solvableProblems(lesson).find((p) => p.id === problemId && isGenerated(p));
+    if (!problem || !chapter) throw new NotFoundException('This lesson has no such practice problem');
+    if (!enrollment) throw new ForbiddenException('Enroll in this course first');
+    await this.assertUnlocked(chapter._id.toHexString(), chapter.courseId, userId);
+    return this.drawn(problem, await this.drawFor(lesson, enrollment, problem, true));
+  }
+
+  /** Sample draws for the editor. */
+  previewDraws(problem: Partial<PracticeProblem>) {
+    const sample = { ...problem, kind: 'typed' };
+    if (!isGenerated(sample)) throw new BadRequestException(['This generated problem needs at least one parameter.']);
+    const faults = generatedFaults(sample);
+    if (faults.length) throw new BadRequestException(faults.map((fault) => `This generated problem needs ${fault}.`));
+    const samples: object[] = [];
+    let values: Draw | undefined;
+    const total = sample.parameters!.reduce((n, p) => n * (p.max - p.min + 1), 1);
+    for (let i = 0; i < Math.min(3, total); i++) {
+      let next = draw(sample, values);
+      for (let tries = 0; tries < 20 && samples.some((s: any) => String(s.values) === String(next.values)); tries++) next = draw(sample, next);
+      values = next;
+      samples.push({ values: values.values, question: fill(sample.question, values), explanation: fill(sample.explanation, values), expected: expectedFor(sample, values) });
+    }
+    return { samples };
+  }
+
+  /** Records activity and counts the answer, once per submission. */
+  private async count(lesson: Lesson, enrollment: UserEnrolledCourse, problem: PracticeProblem, correct: boolean, submission?: string) {
+    const key = solvedKey(lesson.id.toHexString(), problem.id);
+    const path = `countedSubmissions.${key}`;
+    const { matchedCount } = await this.enrolledRepo.updateOne(
+      { _id: enrollment.id, ...(submission ? { [path]: { $ne: submission } } : {}) } as any,
+      { $set: { lastStudied: new Date(), ...(submission ? { [path]: submission } : {}) } },
+    );
+    if (matchedCount > 0) await countAnswer(this.lessonRepo, enrollment.courseId, key, !correct);
+  }
+
+  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: Entry, shown?: number[], submission?: string) {
     const lesson = await this.findOne(lessonId);
     const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     await this.assertNoDraft(chapter, userId);
@@ -168,13 +246,27 @@ export class LessonService extends BaseService<Lesson> {
 
     const correct = problem.answer ?? [];
     let isCorrect = answersMatch(chosen, correct);
-    if (isTyped(problem)) {
-      const given = parseNumber(typed);
-      if (!given) {
-        throw new BadRequestException({ statusCode: 400, code: 'invalid-number', message: 'Enter a whole number, a decimal or a fraction.' });
+    let values: Draw | undefined;
+    let key: PracticeProblem = problem;
+    if (isGenerated(problem)) {
+      values = await this.drawFor(lesson, enrollment, problem);
+      if (shown && String(shown) !== String(values.values)) {
+        throw new ConflictException({ statusCode: 409, code: 'stale-numbers', message: 'The numbers of this problem changed.', draw: this.drawn(problem, values) });
       }
-      isCorrect = withinTolerance(given, parseNumber(problem.expected)!, parseTolerance(problem.tolerance)!);
+      key = { ...problem, expected: expectedFor(problem, values) };
     }
+    if (isTyped(problem)) {
+      if (readEntry(problem, typed) === null) {
+        const [code, message] = problem.kind === 'expression'
+          ? ['invalid-expression', 'Enter a valid mathematical expression.']
+          : problem.kind === 'typed'
+            ? ['invalid-number', 'Enter a whole number, a decimal or a fraction.']
+            : ['invalid-grid', 'Fill every box with a whole number, a decimal or a fraction.'];
+        throw new BadRequestException({ statusCode: 400, code, message });
+      }
+      isCorrect = isRight(key, typed);
+    }
+    await this.count(lesson, enrollment, problem, isCorrect, submission);
     const solved = [...(enrollment.practicedLessons ?? [])];
     // Matches the lesson page, which waits for a correct answer.
     if (isCorrect) {
@@ -185,8 +277,8 @@ export class LessonService extends BaseService<Lesson> {
     return {
       correct: isCorrect,
       correctOptions: correct,
-      ...(isTyped(problem) ? { expected: problem.expected } : {}),
-      explanation: problem.explanation ?? { en: '', ar: '' },
+      ...(isTyped(problem) ? { expected: expectedOf(key) } : {}),
+      explanation: values ? fill(problem.explanation, values) : (problem.explanation ?? { en: '', ar: '' }),
       solved: solvedProblems(lesson, solved),
     };
   }

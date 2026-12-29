@@ -1,6 +1,6 @@
 import { useStudyText } from "@/hooks/useStudyText";
 import { Locale } from "@/components/Locale/Locale";
-import { Dispatch, FC, SetStateAction } from "react";
+import { Dispatch, FC, ReactNode, SetStateAction } from "react";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { Checkbox } from "@/components/Checkbox/Checkbox";
 import { FormulaText } from "@/components/MathExpression/FormulaText";
@@ -12,6 +12,8 @@ import locales from "@localization/modules_page.json";
 export type QuestionContainerProps = QuestionDTO & {
     index: number;
     showCorrectAnswers: boolean;
+    /** Replaces the choices. */
+    children?: ReactNode;
 } & Either<
         {
             type: QuestionTypeEnum.choose;
@@ -38,6 +40,7 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
     setChosenAnswer,
     setChosenAnswers,
     showCorrectAnswers,
+    children,
 }) => {
     const T = useStudyText();
 
@@ -133,7 +136,7 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                 </Typography>
             </Flexbox>
 
-            <Flexbox
+            {children ?? <Flexbox
                 // Each choice places its circle on mount, so every question needs fresh ones.
                 key={`${index}-${chosenAnswer ?? -1}-${chosenAnswers?.length ?? 0}`}
                 gap="4"
@@ -172,7 +175,7 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                         }
                     />
                 ))}
-            </Flexbox>
+            </Flexbox>}
         </Flexbox>
     );
 };

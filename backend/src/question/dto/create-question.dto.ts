@@ -1,9 +1,10 @@
 import { ApiProperty } from "@nestjs/swagger"
+import { AnswerKeyDto } from "src/answers/answer-key.dto"
 import { Type } from "class-transformer"
-import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
+import { IsBoolean, IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { LocalString } from "src/utils/local-string"
 
-export class CreateQuestionDto {
+export class CreateQuestionDto extends AnswerKeyDto {
     @ValidateNested()
     @Type(() => LocalString)
     @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
@@ -45,6 +46,11 @@ export class CreateQuestionDto {
     @IsString()
     @ApiProperty()
     courseId: string
+
+    @IsOptional()
+    @IsBoolean()
+    @ApiProperty({ required: false })
+    keepOrder?: boolean
 
     @IsOptional()
     @IsString()

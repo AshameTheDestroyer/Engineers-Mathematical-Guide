@@ -1,3 +1,4 @@
+import { dropSchedules } from 'src/releases/schedules';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
@@ -7,6 +8,7 @@ import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
+import { assertNoEdits } from 'src/module-edits/direct-edits';
 import { changeModules } from 'src/user-enrolled-courses/progress-fit';
 import { drafts, TEXT_FIELDS, assertPublishable, courseProblems, courseTextProblems } from './publish-gate';
 
@@ -42,6 +44,10 @@ export class CourseService extends BaseService<Course> {
     if (updateDto.showcaseNotice !== undefined && (await this.findOne(id)).showcase !== true) {
       delete updateDto.showcaseNotice;
     }
+    if (Array.isArray(updateDto.chapters)) {
+      const kept = updateDto.chapters as string[];
+      await assertNoEdits(this.courseRepo, ((await this.findOne(id)).chapters ?? []).filter((c) => !kept.includes(c)));
+    }
     let publishing: string[] = [];
     const checked = ['chapters', ...TEXT_FIELDS].some((field) => (updateDto as any)[field] !== undefined);
     if (updateDto.published || checked) {
@@ -58,9 +64,14 @@ export class CourseService extends BaseService<Course> {
         this.deleteFile(course.image);
       }
     }
-    if (updateDto.chapters === undefined && publishing.length === 0) return await super.update(id,updateDto);
+    let updated: Course;
     const courseId = new ObjectId(id).toHexString();
-    const updated = await changeModules(this.courseRepo, courseId, async () => {
+    if (updateDto.chapters === undefined && publishing.length === 0) {
+      updated = await super.update(id,updateDto);
+      if (updateDto.published === false) await dropSchedules(this.courseRepo, { courseId });
+      return updated;
+    }
+    updated = await changeModules(this.courseRepo, courseId, async () => {
       // Publishing a course makes every module in it live.
       if (publishing.length > 0) {
         await collectionOf(this.courseRepo, 'chapters').updateMany(
@@ -70,6 +81,7 @@ export class CourseService extends BaseService<Course> {
       }
       return await super.update(courseId, updateDto);
     });
+    if (updateDto.published === false || publishing.length > 0) await dropSchedules(this.courseRepo, { courseId });
     if (updateDto.chapters === undefined) return updated;
     await Promise.all(
       objectIds(updated.chapters).map((_id, index) =>
@@ -138,6 +150,10 @@ export class CourseService extends BaseService<Course> {
       'courses-tags',
       'course-ratings',
       'users-enrolled-courses',
+      'exam-attempts',
+      'question-stats',
+      'module-edits',
+      'releases',
       'users-bookmarked-courses',
       'users-passed-courses',
     ]) {

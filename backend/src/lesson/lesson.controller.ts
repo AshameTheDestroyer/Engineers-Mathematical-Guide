@@ -1,14 +1,14 @@
 import { AdminOnly, Authenticated, currentUserId } from 'src/auth/access';
 import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, Req, UseGuards, NotFoundException } from '@nestjs/common';
 import { LessonService } from './lesson.service';
-import { CreateLessonDto } from './dto/create-lesson.dto';
+import { CreateLessonDto, PracticeProblemDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
 import { ApiOperation, ApiBody, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { Lesson } from './entities/lesson.entity';
 import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.service';
 import { AuthRequest } from 'src/utils/types';
-import { IsArray, IsInt, IsOptional, IsString } from 'class-validator';
+import { Matches, ArrayMaxSize, IsArray, IsInt, IsOptional, IsString } from 'class-validator';
 import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
 
 class PracticeDto {
@@ -22,8 +22,26 @@ class PracticeDto {
   value?: string;
 
   @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(16)
+  @IsString({ each: true })
+  values?: string[];
+
+  @IsOptional()
   @IsString()
   problem?: string;
+
+  /** The generated values the student answered. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsInt({ each: true })
+  drawn?: number[];
+
+  /** Lets a repeated request count once. */
+  @IsOptional()
+  @Matches(/^[\w-]{8,64}$/)
+  submission?: string;
 }
 
 @Controller('lessons')
@@ -39,6 +57,20 @@ export class LessonController {
   @UsePipes(ValidationPipe)
   async create(@Body() createLessonDto: CreateLessonDto) : Promise<Lesson> {
     return await this.lessonService.createInChapter(createLessonDto);
+  }
+
+  @Post('preview-numbers')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Preview Generated Practice Numbers' })
+  preview(@Body() dto: PracticeProblemDto) {
+    return this.lessonService.previewDraws(dto);
+  }
+
+  @Post(':id/practice/numbers')
+  @Authenticated()
+  @ApiOperation({ summary: 'Draw New Numbers For A Practice Problem' })
+  async redraw(@Param('id') id: string, @Body() dto: PracticeDto, @Req() request: AuthRequest) {
+    return await this.lessonService.redraw(id, currentUserId(request), dto.problem);
   }
 
   @Get()
@@ -84,7 +116,7 @@ export class LessonController {
   @Authenticated()
   @UsePipes(ValidationPipe)
   async checkPractice(@Param('id') id: string, @Body() dto: PracticeDto, @Req() request: AuthRequest) {
-    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem, dto.value);
+    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem, dto.values ?? dto.value, dto.drawn, dto.submission);
   }
 
   @Patch(':id')

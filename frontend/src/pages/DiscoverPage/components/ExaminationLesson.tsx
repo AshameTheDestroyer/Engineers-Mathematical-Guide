@@ -9,6 +9,9 @@ import {
     ExamQuestion,
     FetchExamReview,
 } from "@/services/Backend";
+import { Entry } from "@/schemas/EntrySchema";
+import { ExamEntry, ExamEntryReview } from "./ExamEntry";
+import { RetakeNotice, useRetakeRules } from "./RetakeRules";
 import { ExaminationResultModal } from "./ExaminationResultModal";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Button } from "@/components/Button/Button";
@@ -59,6 +62,8 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
     const {
         StoreTab,
+        entries,
+        TypeEntry,
         ReviewExamination,
         LeaveReview,
         StartExamination,
@@ -96,6 +101,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
             active = false;
         };
     }, [moduleID, hasExam, myUser?.username]);
+
+    const rules = useRetakeRules(
+        moduleID,
+        `${examinationInformation?.["finishes-at"]}:${examinationInformation?.result != null}`,
+        myUser != null && enrollment == "enrolled" && (examinationInformation == null || examinationInformation.result?.passed == false)
+    );
 
     const [loadedExam, setLoadedExam] = useState<string>();
     const examKey =
@@ -217,9 +228,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     function Start() {
         setIsStarting(true);
         StartExamination(courseID, moduleID)
-            .catch(console.error)
+            .catch((error) => {
+                if (!rules.Refused(error)) console.error(error);
+            })
             .finally(() => setIsStarting(false));
     }
+    const limited = rules.access?.left != null || rules.blocked;
 
     return (
         <Flexbox className="grow" gap="8" direction="column">
@@ -284,7 +298,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                     />
                 ) : examinationInformation == null ? (
                     <SearchResultDisplay
-                        className="sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"
+                        className={limited ? "m-auto py-4" : "sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"}
                         iconType="custom"
                         iconProps={{
                             source:
@@ -309,7 +323,9 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                 ? T(
                                       review.result.passed
                                           ? "review-passed"
-                                          : "review-failed"
+                                          : rules.blocked
+                                            ? "review-failed-blocked"
+                                            : "review-failed"
                                   )
                                 : enrollment == "passed"
                                   ? T("no-review")
@@ -322,6 +338,8 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         )
                         }
                         buttons={
+                            <>
+                            <RetakeNotice access={rules.access} />
                             <ButtonBox className="justify-center">
                                 {review != null && otherExam != null ? (
                                     <Button
@@ -349,6 +367,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                             thickness="thick"
                                             disabled={
                                                 isStarting ||
+                                                rules.blocked ||
                                                 enrollment != "enrolled" ||
                                                 lesson.questions.length == 0
                                             }
@@ -367,6 +386,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                         </Button>
                                 )}
                             </ButtonBox>
+                            </>
                         }
                     />
                 ) : timer == -1 && !examinationInformation.finalized ? (
@@ -435,7 +455,32 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                     : language == "ar"
                                       ? explanationValue?.ar
                                       : explanationValue?.en;
+                            const key = examinationInformation.result?.keys?.[tab];
                             const questionView = (() => {
+                                if (question?.shape != null) {
+                                    const given = examinationInformation["chosen-answers"][tab] as Entry | undefined;
+                                    return (
+                                        <QuestionContainer
+                                            {...(question as QuestionContainerProps & { type: QuestionTypeEnum.choose })}
+                                            index={tab + 1}
+                                            showCorrectAnswers={false}
+                                        >
+                                            {showCorrectAnswers && key ? (
+                                                <ExamEntryReview {...key} shape={question.shape} given={given} />
+                                            ) : (
+                                                <ExamEntry
+                                                    key={`${examKey}-${tab}`}
+                                                    index={tab + 1}
+                                                    shape={question.shape}
+                                                    typed={examinationInformation.finalized ? undefined : entries[tab]}
+                                                    saved={given}
+                                                    disabled={examinationInformation.finalized}
+                                                    onChange={(entry) => TypeEntry(tab, entry)}
+                                                />
+                                            )}
+                                        </QuestionContainer>
+                                    );
+                                }
                                 switch (question?.type) {
                                     case QuestionTypeEnum.choose:
                                         return (
@@ -482,9 +527,10 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             const picked = Array.isArray(chosen)
                                 ? chosen
                                 : [chosen];
-                            const missed =
-                                picked.length != solution.length ||
-                                solution.some((index) => !picked.includes(index));
+                            const missed = key
+                                ? !key.correct
+                                : picked.length != solution.length ||
+                                  solution.some((index) => !(picked as Array<unknown>).includes(index));
                             return (
                                 <>
                                     {questionView}
@@ -568,6 +614,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                 )}
             </Flexbox>
             {prompt}
+            {showCorrectAnswers && <RetakeNotice access={rules.access} />}
             {showCorrectAnswers ? (
                 <ButtonBox direction="reverse-row">
                     {!examinationInformation.result!.passed &&
@@ -575,7 +622,8 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             <Button
                                 thickness="thick"
                                 variant="primary"
-                                disabled={isStarting}
+                                className={rules.blocked ? "opacity-50 grayscale" : undefined}
+                                disabled={isStarting || rules.blocked}
                                 onClick={Start}
                             >
                                 {T("retake")}

@@ -4,7 +4,7 @@ import { questionProblems } from './publish-gate';
 const { modules } = require('../../seed/linear-algebra');
 
 describe('seeded exam bank', () => {
-  const [first, ...rest] = modules;
+  const [first, _second, ...rest] = modules;
   const lessons: string[] = first.lessons.map((l: any) => l.key);
   const bank = first.questions.map((q: any, i: number) => ({ ...q, id: String(i), lessonId: q.lesson, answer: q.answer.map((a: number) => q.options[a]) }));
 

@@ -3,16 +3,17 @@ import { twJoin } from "tailwind-merge";
 import { Bilingual } from "@/services/Admin";
 import { FormulaText } from "@/components/MathExpression/FormulaText";
 
+import { EntryView } from "@/components/EntryInput/EntryInput";
+import { IsGrid } from "@/schemas/EntrySchema";
+import { IsTyped, KeyDraft } from "./PracticeDrafts";
+
 import locales from "@localization/admin.json";
 
-export type PreviewedQuestion = {
+export type PreviewedQuestion = KeyDraft & {
     question: Bilingual;
     choices: Array<Bilingual>;
     answer: Array<number>;
     explanation: Bilingual;
-    typed?: boolean;
-    expected?: string;
-    tolerance?: string;
 };
 
 /** How a practice or exam question reads in each language, with its key marked. */
@@ -37,7 +38,19 @@ export const QuestionPreview: FC<{ value: PreviewedQuestion }> = ({
                     <FormulaText variant="p" dir={dir}>
                         {value.question[language] || "…"}
                     </FormulaText>
-                    {value.typed ? (
+                    {value.kind == "expression" ? (
+                        <p className="border-vibrant-green-normal rounded-lg border-2 px-2 py-1">
+                            ✓ {T("expression-expected")}: <EntryView shape={{ kind: "expression" }} value={value.expected} />
+                        </p>
+                    ) : IsGrid(value) ? (
+                        <div className="border-vibrant-green-normal flex flex-col gap-1 rounded-lg border-2 px-2 py-1">
+                            <span>✓ {T("grid-expected")}</span>
+                            <EntryView shape={{ kind: "matrix", rows: value.rows, columns: value.columns }} value={value.entries ?? []} />
+                            <span className="text-sm">
+                                {T("tolerance")}: <bdi dir="ltr">{value.tolerance?.trim() || "0"}</bdi>
+                            </span>
+                        </div>
+                    ) : IsTyped(value) ? (
                         <p className="border-vibrant-green-normal rounded-lg border-2 px-2 py-1">
                             ✓ {T("expected")}:{" "}
                             <bdi dir="ltr" className="font-bold">
