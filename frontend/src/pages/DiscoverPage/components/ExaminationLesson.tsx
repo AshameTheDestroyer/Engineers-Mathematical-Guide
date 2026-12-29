@@ -1,5 +1,5 @@
 import { useMain } from "@/contexts";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { FC, ReactNode, useEffect, useState } from "react";
@@ -84,8 +84,31 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
             ? activeExam
             : undefined;
 
+    const [searchParams, setSearchParams] = useSearchParams();
+    const questionCount =
+        examinationInformation?.questions?.length ??
+        lesson.questions?.length ??
+        0;
+    const QuestionIndex = (count: number, fallback: number) => {
+        const asked = Number(searchParams.get("tab"));
+        if (
+            searchParams.get("tab") != null &&
+            Number.isInteger(asked) &&
+            asked >= 1 &&
+            asked <= count
+        ) {
+            return asked - 1;
+        }
+        if (count <= 0) {
+            return Math.max(fallback, 0);
+        }
+        return Math.min(Math.max(fallback, 0), count - 1);
+    };
+
     const [timer, setTimer] = useState(CalculateTimeLeft());
-    const [tab, setTab] = useState(examinationInformation?.["last-tab"] ?? 0);
+    const [tab, setTab] = useState(
+        QuestionIndex(questionCount, examinationInformation?.["last-tab"] ?? 0)
+    );
 
     const [isStarting, setIsStarting] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -120,7 +143,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     if (examKey != loadedExam) {
         setLoadedExam(examKey);
         if (examKey != null) {
-            setTab(examinationInformation!["last-tab"]);
+            setTab(
+                QuestionIndex(
+                    questionCount,
+                    examinationInformation!["last-tab"]
+                )
+            );
         }
     }
 
@@ -128,7 +156,17 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         if (examKey != null) {
             StoreTab(tab);
         }
-    }, [tab]);
+        if (examKey == null || questionCount == 0) {
+            return;
+        }
+        const next = `${tab + 1}`;
+        if (searchParams.get("tab") == next) {
+            return;
+        }
+        const updated = new URLSearchParams(searchParams);
+        updated.set("tab", next);
+        setSearchParams(updated, { replace: true });
+    }, [tab, examKey]);
 
     useEffect(() => {
         if (examinationInformation == null) {
