@@ -8,8 +8,10 @@ import { LearningTracksDisplay } from "../components/LearningTracksDisplay";
 import { useGetLearningTracks } from "@/services/LearningTracks/useGetLearningTracks";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
+import { EnglishOnly } from "@/functions/EnglishOnly";
 
 import locales from "@localization/learning_tracks_page.json";
+import shell from "@localization/shell.json";
 
 export const LearningTracksPage: FC = () => {
     const { language, GetLocale } = useLocalization();
@@ -26,6 +28,12 @@ export const LearningTracksPage: FC = () => {
 
     const skeletonArray = new Array(20).fill(null);
     const listed = learningTracks?.filter((track) => track["courses-count"] >= 2);
+    const englishOnly = listed?.some(
+        (track) =>
+            EnglishOnly(language, track.title) ||
+            EnglishOnly(language, track.description) ||
+            EnglishOnly(language, track["detailed-description"])
+    );
 
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
@@ -35,6 +43,11 @@ export const LearningTracksPage: FC = () => {
                 title={GetLocale(locales.title, language)}
                 inputLabel={GetLocale(locales.inputs.search.label, language)}
             />
+            {englishOnly && (
+                <p className="font-bold">
+                    {GetLocale(shell["english-only"], language)}
+                </p>
+            )}
             <Flexbox className="flex flex-col pt-10">
                 {isLoading || learningTracks == null ? (
                     <LearningTracksDisplay
