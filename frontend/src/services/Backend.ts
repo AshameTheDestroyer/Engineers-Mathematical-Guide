@@ -16,6 +16,7 @@ import {
 } from "@/schemas/MathEquationSchema";
 
 import countries from "@json/countries.json";
+import studyText from "@localization/study.json";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 
 type LocalString = { en?: string; ar?: string } | string | undefined;
@@ -517,7 +518,7 @@ export async function FetchLessons(
     if (HasExam(chapter)) {
         result.push({
             id: `${chapter.id}-${result.length + 1}`,
-            title: `${Text({ en: "Examination", ar: "الامتحان" })}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
+            title: `${Text(studyText["examination"])}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
             questions: questions.map(ToQuestion),
             time: Math.round(chapter.quizDuration ?? 0),

@@ -32,9 +32,6 @@
             "@audios/*": [
                 "public/audios/*"
             ],
-            "@images/*": [
-                "public/images/*"
-            ],
             "@videos/*": [
                 "public/videos/*"
             ],
@@ -73,9 +70,6 @@
             ],
             "@json/*": [
                 "public/json/*"
-            ],
-            "@data/*": [
-                "public/data/*"
             ],
         }
     },

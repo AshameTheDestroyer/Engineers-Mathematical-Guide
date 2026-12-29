@@ -7,8 +7,8 @@ const bcrypt = require('bcryptjs');
 const { MongoClient, ObjectId } = require('mongodb');
 const { Client: MinioClient } = require('minio');
 
-const PUBLIC_DIR = path.resolve(__dirname, '../../frontend/public');
-const DATA_DIR = path.join(PUBLIC_DIR, 'data');
+const SEED_DIR = path.resolve(__dirname, '../seed');
+const DATA_DIR = path.join(SEED_DIR, 'data');
 const courseSeed = require('../seed/linear-algebra');
 const { reseededProgress } = require('./seed-progress');
 
@@ -33,7 +33,7 @@ const ref = (kind, key) => idFor(kind, key).toHexString();
 
 function upload(source) {
   if (!source) return '';
-  return fs.existsSync(path.join(PUBLIC_DIR, source)) ? path.basename(source) : '';
+  return fs.existsSync(path.join(SEED_DIR, source)) ? path.basename(source) : '';
 }
 
 async function uploadImages() {
@@ -46,7 +46,7 @@ async function uploadImages() {
   });
   const bucket = process.env.MINIO_BUCKET || 'mathware-images';
   if (!(await minio.bucketExists(bucket))) await minio.makeBucket(bucket);
-  const dir = path.join(PUBLIC_DIR, 'images');
+  const dir = path.join(SEED_DIR, 'images');
   const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
   const files = fs.readdirSync(dir).filter((file) => types[path.extname(file).toLowerCase()]);
   for (const file of files) {
@@ -262,7 +262,7 @@ async function main() {
   await replaceAll(db, 'tags', tags);
   await replaceAll(db, 'courses-tags', courseTags);
 
-  const equations = read('detailed_math_equations.dummy.json');
+  const equations = read('math-equations.json');
   await replaceAll(
     db,
     'math-equations',
@@ -279,7 +279,7 @@ async function main() {
     })),
   );
 
-  const tracks = read('detailed_learning_tracks.dummy.json');
+  const tracks = read('learning-tracks.json');
   const trackIds = tracks.map((track) => ref('learning-track', track.id));
   await users.updateMany(
     { specialization: { $nin: [null, '', ...trackIds] } },
@@ -307,7 +307,7 @@ async function main() {
     })),
   );
 
-  const routes = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'localization/routes.json'), 'utf8'));
+  const routes = read('pages.json');
   await replaceAll(
     db,
     'pages',
