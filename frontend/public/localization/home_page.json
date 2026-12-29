@@ -1,4 +1,18 @@
 {
+    "pitch": {
+        "en": "Mathware helps engineering students and professionals master the mathematical foundations they need.",
+        "ar": "يساعد Mathware طلاب الهندسة والمهندسين على إتقان الأسس الرياضية التي يحتاجونها."
+    },
+    "start": { "en": "Start learning", "ar": "ابدأ التعلّم" },
+    "home": { "en": "Home", "ar": "الرئيسية" },
+    "continue": { "en": "Continue", "ar": "تابع" },
+    "finished": { "en": "Course finished. You can reread the last lesson.", "ar": "اكتمل المقرر. يمكنك إعادة قراءة الدرس الأخير." },
+    "reread": { "en": "Reread the last lesson", "ar": "أعد قراءة الدرس الأخير" },
+    "progress": { "en": "{done} of {total} lessons done", "ar": "أُنجز {done} من {total} من الدروس" },
+    "nothing": { "en": "You have no course in progress.", "ar": "ليس لديك مقرر قيد الدراسة." },
+    "catalog": { "en": "See all courses", "ar": "عرض كل المقررات" },
+    "other": { "en": "Other courses in progress", "ar": "مقررات أخرى قيد الدراسة" },
+    "bookmarks": { "en": "Bookmarks", "ar": "المحفوظات" },
     "title": {
         "en": "Engineers' Mathematical Guide",
         "ar": "دَليلُ المُهَنْدِسينَ في الرِّياضِيّات"

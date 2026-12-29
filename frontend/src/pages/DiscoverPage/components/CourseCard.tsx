@@ -4,11 +4,10 @@ import { FC } from "react";
 import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
 import { ToggleBookmark } from "@/services/Backend";
-import { CardSummary } from "./CardSummary";
 import { Icon } from "@/components/Icon/Icon";
 import { useShadow } from "@/hooks/useShadow";
 import { useNavigate } from "react-router-dom";
-import { twJoin, twMerge } from "tailwind-merge";
+import { twMerge } from "tailwind-merge";
 import { Image } from "@/components/Image/Image";
 import { CourseDTO } from "@/schemas/CourseSchema";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
@@ -21,7 +20,6 @@ import locked_icon from "@icons/locked.svg";
 import add_bookmark_icon from "@icons/bookmark_plus.svg";
 import remove_bookmark_icon from "@icons/bookmark_minus.svg";
 
-import locales from "@localization/courses_page.json";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 
 export type CourseCardProps = ChildlessComponentProps<HTMLDivElement> &
@@ -62,7 +60,7 @@ export const CourseCard: FC<CourseCardProps> = ({
                 isSkeleton
                     ? "animate-pulse"
                     : "cursor-pointer transition duration-200 [&:is(:hover,:focus-within)]:scale-105",
-                "bg-background-normal relative isolate flex overflow-hidden rounded-2xl p-8 text-start text-white [&_.icon]:drop-shadow-[3px_3px_1px_#0000007c] [&_.typography]:[text-shadow:2px_2px_2.5px_black]",
+                "bg-background-normal text-foreground-darker relative isolate flex flex-col overflow-hidden rounded-2xl text-start",
                 className
             )}
             role="region"
@@ -76,29 +74,21 @@ export const CourseCard: FC<CourseCardProps> = ({
                 )
             }
         >
-            {!isSkeleton && (
-                <Typography className="mr-8" variant="p" dir="auto">
-                    {course.description}
-                </Typography>
+            {!isSkeleton && course.image != null && (
+                <Image
+                    className="h-36 w-full [&>img]:h-full [&>img]:w-full [&>img]:object-cover"
+                    source={course.image}
+                    alternative={StudyText("image-course", course.title)}
+                />
             )}
-            <figure className="absolute inset-0 z-[-1]">
-                {!isSkeleton && (
-                    <CardSummary
-                        title={course.title}
-                        rating={course.rating}
-                        ratingCount={course["rating-count"]}
-                        registerCount={course["enrollment-count"]}
-                        includesRegisterCount
-                registerParagraph={GetLocale(
-                            EnrollmentCountLocale(course["enrollment-count"]),
-                            language
-                        )}
-                        reviewsParagraph={GetLocale(
-                            locales.card.reviews,
-                            language
-                        )}
-                    />
-                )}
+            {!isSkeleton && (
+                <div className="flex flex-col gap-2 p-4">
+                    <Typography className="text-lg font-bold" variant="h2" dir="auto">{course.title}</Typography>
+                    <Typography variant="p" dir="auto">{course.description}</Typography>
+                    <Typography variant="p">{GetLocale(EnrollmentCountLocale(course["enrollment-count"]), language)}</Typography>
+                </div>
+            )}
+            <figure className="contents">
                 {!isSkeleton && myUser != null && (
                     <Flexbox
                         className="absolute right-3 top-3 z-[1]"
@@ -130,17 +120,6 @@ export const CourseCard: FC<CourseCardProps> = ({
                         )}
                     </Flexbox>
                 )}
-                {!isSkeleton && course.image != null && (
-                    <Image
-                        className={twJoin(
-                            // course.locked && "blur-xs grayscale",
-                            "absolute inset-0 [&>img]:h-full [&>img]:object-cover [&>img]:blur-[1px]"
-                        )}
-                        source={course.image}
-                        alternative={StudyText("image-course", course.title)}
-                    />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/75 to-100%" />
             </figure>
         </div>
     );
