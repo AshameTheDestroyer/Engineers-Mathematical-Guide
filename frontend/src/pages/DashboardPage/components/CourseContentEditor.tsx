@@ -29,6 +29,7 @@ import {
     AdminResource,
     DeleteConfirmation,
     OptionalNumber,
+    Toggle,
     useAdminLocale,
 } from "./AdminEditor";
 
@@ -224,12 +225,16 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
     const T = useAdminLocale();
     const { Alert } = useToast();
     const [value, setValue] = useState<string | number>();
+    const [shuffle, setShuffle] = useState(false);
     const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
 
     useEffect(() => {
         AdminGet(`/chapters/${chapterID}`)
-            .then((chapter) => setValue(chapter.quizLength ?? ""))
+            .then((chapter) => {
+                setValue(chapter.quizLength ?? "");
+                setShuffle(chapter.shuffleChoices === true);
+            })
             .catch((e) => setError(ErrorMessage(e)));
     }, [chapterID]);
 
@@ -239,6 +244,7 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
         try {
             const saved = await AdminSave("chapters", chapterID, {
                 quizLength: next === "" ? null : Number(next),
+                shuffleChoices: shuffle,
             });
             setValue(saved.quizLength ?? "");
             Alert(T("saved"), { type: "success" });
@@ -267,6 +273,7 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
                         value={value}
                         onChange={setValue}
                     />
+                    <Toggle name="shuffleChoices" label={T("shuffle")} value={shuffle} onChange={setShuffle} />
                     <div className="flex flex-wrap gap-2">
                         <Button
                             type="submit"
@@ -390,6 +397,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     multiline: true,
                 },
                 { name: "key", label: "choices", kind: "choices" },
+                { name: "keepOrder", label: "keep-order", hint: "keep-order-hint", kind: "toggle", shownWhen: ({ key }) => !IsTyped(key) },
                 {
                     name: "explanation",
                     label: "explanation",
@@ -539,6 +547,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 kind: "optional-number",
                 only: "edit",
             },
+            { name: "shuffleChoices", label: "shuffle", kind: "toggle" },
         ],
     };
 

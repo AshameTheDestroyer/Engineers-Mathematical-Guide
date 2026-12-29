@@ -1,4 +1,7 @@
 {
+    "shuffle": {"en": "Shuffle choices in each attempt", "ar": "خلط ترتيب الخيارات في كل محاولة"},
+    "keep-order": {"en": "Keep choice order", "ar": "الحفاظ على ترتيب الخيارات"},
+    "keep-order-hint": {"en": "Use this when a choice refers to the others, such as “All of the above”. It matters only when the module shuffles choices.", "ar": "استخدمه عندما يشير أحد الخيارات إلى غيره مثل «كل ما سبق». لا أثر له إلا إذا كانت الوحدة تخلط ترتيب الخيارات."},
     "generated": {"en": "Generate random numbers", "ar": "توليد أرقام عشوائية"},
     "generated-hint": {"en": "Define up to three parameters with whole-number ranges of at most 20 values each. Write each one in the question and explanation, in both languages, as [{{a}}]. Negative values appear in parentheses.", "ar": "عرّف حتى ثلاثة متغيرات بنطاقات من أعداد صحيحة لا يتجاوز كل منها 20 قيمة. اكتب كل متغير في السؤال والشرح باللغتين بصيغة [{{a}}]. تظهر القيم السالبة بين قوسين."},
     "formula": {"en": "Formula for the expected value", "ar": "صيغة القيمة المتوقعة"},

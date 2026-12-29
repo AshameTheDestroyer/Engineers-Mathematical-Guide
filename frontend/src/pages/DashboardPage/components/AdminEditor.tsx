@@ -61,6 +61,7 @@ export type AdminField = FieldBase &
         | { kind: "number"; min?: number; max?: number }
         | { kind: "optional-number"; hint: AdminLabel }
         | { kind: "select"; options: Array<string> }
+        | { kind: "toggle"; hint?: AdminLabel; shownWhen?: (values: Values) => boolean }
         | { kind: "image" }
         | { kind: "tags" }
         | { kind: "courses" }
@@ -206,6 +207,8 @@ function InitialValue(field: AdminField, value: any) {
         }
         case "choices":
             return value;
+        case "toggle":
+            return value === true;
         case "courses":
             return value ?? [];
         case "practice":
@@ -403,6 +406,31 @@ export const OptionalNumber: FC<{
     </Field>
 );
 
+export const Toggle: FC<{
+    name: string;
+    label: string;
+    hint?: string;
+    value: boolean;
+    disabled?: boolean;
+    onChange: (value: boolean) => void;
+}> = ({ name, label, hint, value, disabled, onChange }) => (
+    <div className="flex flex-col gap-1">
+        <label className="flex cursor-pointer items-center gap-2 font-bold">
+            <input
+                id={`input-${name}`}
+                type="checkbox"
+                className="size-4 shrink-0"
+                checked={value}
+                disabled={disabled}
+                aria-describedby={hint ? `hint-${name}` : undefined}
+                onChange={(e) => onChange(e.target.checked)}
+            />
+            {label}
+        </label>
+        {hint && <p id={`hint-${name}`} className="text-sm">{hint}</p>}
+    </div>
+);
+
 export const AdminForm: FC<{
     config: AdminResource;
     id?: string;
@@ -513,6 +541,15 @@ export const AdminForm: FC<{
                     const label = T(field.label);
                     const Change = (next: unknown) => Set(field.name, next);
                     switch (field.kind) {
+                        case "toggle":
+                            return field.shownWhen && !field.shownWhen(values) ? null : (
+                                <Toggle
+                                    key={field.name}
+                                    {...{ name: field.name, label, value }}
+                                    hint={field.hint && T(field.hint)}
+                                    onChange={Change}
+                                />
+                            );
                         case "practice":
                             return (
                                 <PracticeEditor
