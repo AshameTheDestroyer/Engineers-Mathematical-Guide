@@ -824,7 +824,11 @@ export const DeleteConfirmation: FC<{
     return (
         <div className="flex flex-col gap-4">
             {name && <p className="font-bold">{name}</p>}
-            <p>{name ? `${T("confirm-delete")} ${name}` : T("confirm-delete")}</p>
+            <p>
+                {name
+                    ? `${T(note ? "confirm-delete-draft" : "confirm-delete")} ${name}`
+                    : T(note ? "confirm-delete-draft" : "confirm-delete")}
+            </p>
             {note && <p>{note}</p>}
             {error && (
                 <p

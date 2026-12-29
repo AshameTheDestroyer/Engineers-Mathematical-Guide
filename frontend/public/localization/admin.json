@@ -160,6 +160,10 @@
         "en": "Delete this item? This cannot be undone.",
         "ar": "هل تريد حذف هذا العنصر؟ لا يمكن التراجع عن ذلك."
     },
+    "confirm-delete-draft": {
+        "en": "Delete this item?",
+        "ar": "هل تريد حذف هذا العنصر؟"
+    },
     "unsaved": {
         "en": "You have unsaved changes. Leave without saving?",
         "ar": "لديك تغييرات غير محفوظة. هل تريد المغادرة دون حفظ؟"
