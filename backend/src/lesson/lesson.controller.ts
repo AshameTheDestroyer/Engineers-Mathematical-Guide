@@ -8,7 +8,7 @@ import { Lesson } from './entities/lesson.entity';
 import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.service';
 import { AuthRequest } from 'src/utils/types';
-import { IsArray, IsInt, IsOptional, IsString } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString } from 'class-validator';
 import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
 
 class PracticeDto {
@@ -20,6 +20,12 @@ class PracticeDto {
   @IsOptional()
   @IsString()
   value?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(16)
+  @IsString({ each: true })
+  values?: string[];
 
   @IsOptional()
   @IsString()
@@ -84,7 +90,7 @@ export class LessonController {
   @Authenticated()
   @UsePipes(ValidationPipe)
   async checkPractice(@Param('id') id: string, @Body() dto: PracticeDto, @Req() request: AuthRequest) {
-    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem, dto.value);
+    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem, dto.values ?? dto.value);
   }
 
   @Patch(':id')

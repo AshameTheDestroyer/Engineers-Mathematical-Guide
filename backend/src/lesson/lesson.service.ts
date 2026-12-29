@@ -10,7 +10,7 @@ import {
   practiceProblems, isTyped,
   answersMatch, solvableProblems, solvedKey, solvedProblems, toAdminLesson, toPublicLesson, withProblemIds,
 } from './lesson-public';
-import { parseNumber, parseTolerance, withinTolerance } from './numeric-answer';
+import { Entry, expectedOf, isRight, readEntry } from 'src/answers/answer-key';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson, liveModules, settle } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
@@ -152,7 +152,7 @@ export class LessonService extends BaseService<Lesson> {
     return { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
   }
 
-  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: string) {
+  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: Entry) {
     const lesson = await this.findOne(lessonId);
     const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     await this.assertNoDraft(chapter, userId);
@@ -169,11 +169,15 @@ export class LessonService extends BaseService<Lesson> {
     const correct = problem.answer ?? [];
     let isCorrect = answersMatch(chosen, correct);
     if (isTyped(problem)) {
-      const given = parseNumber(typed);
-      if (!given) {
-        throw new BadRequestException({ statusCode: 400, code: 'invalid-number', message: 'Enter a whole number, a decimal or a fraction.' });
+      if (readEntry(problem, typed) === null) {
+        const [code, message] = problem.kind === 'expression'
+          ? ['invalid-expression', 'Enter a valid mathematical expression.']
+          : problem.kind === 'typed'
+            ? ['invalid-number', 'Enter a whole number, a decimal or a fraction.']
+            : ['invalid-grid', 'Fill every box with a whole number, a decimal or a fraction.'];
+        throw new BadRequestException({ statusCode: 400, code, message });
       }
-      isCorrect = withinTolerance(given, parseNumber(problem.expected)!, parseTolerance(problem.tolerance)!);
+      isCorrect = isRight(problem, typed);
     }
     const solved = [...(enrollment.practicedLessons ?? [])];
     // Matches the lesson page, which waits for a correct answer.
@@ -185,7 +189,7 @@ export class LessonService extends BaseService<Lesson> {
     return {
       correct: isCorrect,
       correctOptions: correct,
-      ...(isTyped(problem) ? { expected: problem.expected } : {}),
+      ...(isTyped(problem) ? { expected: expectedOf(problem) } : {}),
       explanation: problem.explanation ?? { en: '', ar: '' },
       solved: solvedProblems(lesson, solved),
     };

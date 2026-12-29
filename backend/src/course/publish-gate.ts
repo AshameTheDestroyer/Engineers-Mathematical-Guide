@@ -6,7 +6,8 @@ import { correctOptions } from 'src/question/exam-grading';
 import { validLength } from 'src/question/exam-draw';
 import { UserRole } from 'src/utils/types';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { isTyped, validExpected, validTolerance, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
+import { keyFaults } from 'src/answers/answer-key';
+import { isTyped, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 
@@ -45,8 +46,7 @@ export function lessonProblems(lesson: Partial<Lesson>): string[] {
     const missing: string[] = [];
     if (!both(problem.question)) missing.push('a question in English and Arabic');
     if (isTyped(problem)) {
-      if (!validExpected(problem)) missing.push('a valid expected value (a whole number, decimal or fraction)');
-      if (!validTolerance(problem)) missing.push('a tolerance that is a valid number of 0 or more');
+      missing.push(...keyFaults(problem));
     } else {
       const options = list(problem.options);
       if (!validChoiceCount(options.length)) {

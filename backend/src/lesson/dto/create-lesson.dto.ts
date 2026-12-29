@@ -1,25 +1,14 @@
 import { ApiProperty } from "@nestjs/swagger"
+import { AnswerKeyDto } from "src/answers/answer-key.dto"
 import { Type } from "class-transformer"
 import { IsArray, IsEnum, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { LocalString } from "src/utils/local-string"
 import { LessonType } from "src/utils/types"
 
-export class PracticeProblemDto {
+export class PracticeProblemDto extends AnswerKeyDto {
     @IsOptional()
     @IsString()
     id?: string
-
-    @IsOptional()
-    @IsIn(['choice', 'typed'])
-    kind?: 'choice' | 'typed'
-
-    @IsOptional()
-    @IsString()
-    expected?: string
-
-    @IsOptional()
-    @IsString()
-    tolerance?: string
 
     @IsOptional()
     @ValidateNested()
