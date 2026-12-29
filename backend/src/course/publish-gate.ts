@@ -135,10 +135,40 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
   return problems;
 }
 
-export async function assertPublishable(repo: Repo, chapterIds: string[] | undefined, creating = false) {
-  const problems = await courseProblems(repo, chapterIds ?? []);
+export const TEXT_FIELDS = ['title', 'description', 'detailedDescription'] as const;
+type CourseText = { title?: any; description?: any; detailedDescription?: any; [key: string]: any };
+
+const has = (value: Text, language: 'en' | 'ar') =>
+  value != null && typeof value === 'object' && filled(value[language]);
+
+/** Lists the text of the course itself that is still missing. */
+export function courseTextProblems(course: CourseText): string[] {
+  const problems: string[] = [];
+  for (const field of ['title', 'description'] as const) {
+    if (!has(course[field], 'en')) problems.push(`The course needs an English ${field}.`);
+    if (!has(course[field], 'ar')) problems.push(`The course needs an Arabic ${field}.`);
+  }
+  if (has(course.detailedDescription, 'en') && !has(course.detailedDescription, 'ar')) {
+    problems.push('The course needs an Arabic detailed description because the English one is filled in.');
+  }
+  return problems;
+}
+
+export async function assertPublishable(
+  repo: Repo,
+  course: CourseText & { chapters?: any },
+  mode: 'create' | 'publish' | 'edit' = 'publish',
+) {
+  const problems = [...courseTextProblems(course), ...(await courseProblems(repo, course.chapters ?? []))];
   if (problems.length === 0) return;
-  if (creating) problems.push('Create the course as unpublished, add its content, then publish it.');
+  if (mode === 'edit') {
+    throw new BadRequestException([
+      'This change was not saved because the course is published.',
+      ...problems,
+      'To make this change, unpublish the course first.',
+    ]);
+  }
+  if (mode === 'create') problems.push('Create the course as unpublished, add its content, then publish it.');
   throw new BadRequestException(['This course cannot be published yet.', ...problems]);
 }
 
