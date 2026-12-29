@@ -357,7 +357,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                       <>
                         <RetakeNotice access={rules.access} />
                         <Button
-                            className="w-full"
+                            className={rules.blocked ? "w-full opacity-50 grayscale" : "w-full"}
                             variant="secondary"
                             disabled={isSubmitting || rules.blocked}
                             onClick={() => {

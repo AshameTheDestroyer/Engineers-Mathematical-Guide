@@ -622,6 +622,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             <Button
                                 thickness="thick"
                                 variant="primary"
+                                className={rules.blocked ? "opacity-50 grayscale" : undefined}
                                 disabled={isStarting || rules.blocked}
                                 onClick={Start}
                             >
