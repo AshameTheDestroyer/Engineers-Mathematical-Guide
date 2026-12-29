@@ -76,7 +76,6 @@ export class UpdateProfileDto {
 
   @Optional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(30)
   @ApiPropertyOptional()
   phoneNumber?: string;

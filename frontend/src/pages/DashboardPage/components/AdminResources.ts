@@ -134,12 +134,7 @@ export const UserResource: AdminResource = {
         { name: "name", label: "name", kind: "localized", required: true },
         { name: "surname", label: "surname", kind: "localized" },
         { name: "bio", label: "bio", kind: "localized", multiline: true },
-        {
-            name: "phoneNumber",
-            label: "phone",
-            kind: "text",
-            required: true,
-        },
+        { name: "phoneNumber", label: "phone", kind: "text" },
         { name: "country", label: "country", kind: "text", required: true },
         { name: "city", label: "city", kind: "text" },
         {
