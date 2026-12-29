@@ -10,6 +10,7 @@ import {
     ErrorMessage,
     ToBilingual,
 } from "@/services/Admin";
+import { FromPracticeDrafts, NewPractice } from "./PracticeDrafts";
 import {
     AdminForm,
     AdminLabel,
@@ -173,11 +174,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             defaults: {
                 duration: 300,
                 content: { en: "", ar: "" },
-                practiceQuestion: { en: "", ar: "" },
-                practiceOptions: [],
-                practiceOptionsAr: [],
-                practiceAnswers: "",
-                practiceExplanation: { en: "", ar: "" },
+                practice: FromPracticeDrafts([NewPractice()]),
             },
             fields: [
                 {
@@ -193,58 +190,16 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     multiline: true,
                 },
                 {
-                    name: "practiceQuestion",
-                    label: "practice-question",
-                    kind: "localized",
-                    multiline: true,
-                },
-                {
-                    name: "practiceOptions",
-                    label: "practice-options",
-                    kind: "lines",
-                },
-                {
-                    name: "practiceOptionsAr",
-                    label: "practice-options-ar",
-                    kind: "lines",
-                },
-                {
-                    name: "practiceAnswers",
-                    label: "practice-answers",
-                    kind: "text",
-                },
-                {
-                    name: "practiceExplanation",
-                    label: "practice-explanation",
-                    kind: "localized",
-                    multiline: true,
+                    name: "practice",
+                    label: "practice-problems",
+                    kind: "practice",
                 },
                 { name: "duration", label: "duration", kind: "number", min: 0 },
 
             ],
-            load: async (id) => {
-                const lesson = await AdminGet(`/lessons/${id}/admin`);
-                return {
-                    ...lesson,
-                    practiceAnswers: (lesson.practiceAnswer ?? [])
-                        .map((index: number) => index + 1)
-                        .join(","),
-                };
-            },
-            save: (id, data) => {
-                const options: Array<string> = data.practiceOptions ?? [];
-                const indexes = String(data.practiceAnswers ?? "")
-                    .split(",")
-                    .map((value) => Number(value.trim()) - 1)
-                    .filter((value) => Number.isInteger(value));
-                return AdminSave("lessons", id, {
-                    ...data,
-                    type: "reading",
-                    practiceAnswer: indexes,
-                    practiceOptions: options,
-                    practiceOptionsAr: data.practiceOptionsAr ?? [],
-                });
-            },
+            load: (id) => AdminGet(`/lessons/${id}/admin`),
+            save: (id, data) =>
+                AdminSave("lessons", id, { ...data, type: "reading" }),
         };
         return (
             <div className="flex flex-col gap-4">

@@ -15,11 +15,14 @@ const BaseLessonSchema = z.object({
     "backend-id": z.string().optional(),
     ready: z.boolean().optional(),
     practice: z
-        .object({
-            question: z.string(),
-            options: z.array(z.string()).min(2).max(4),
-            multiple: z.boolean(),
-        })
+        .array(
+            z.object({
+                id: z.string(),
+                question: z.string(),
+                options: z.array(z.string()).min(2).max(4),
+                multiple: z.boolean(),
+            })
+        )
         .optional(),
 });
 

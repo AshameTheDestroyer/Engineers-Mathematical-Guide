@@ -57,11 +57,13 @@ type BackendLesson = {
     type: "video" | "reading";
     XP?: number;
     ready?: boolean;
-    practiceQuestion?: LocalString;
-    practiceOptions?: Array<string>;
-    practiceOptionsAr?: Array<string>;
-    practiceMultiple?: boolean;
-    practiceExplanation?: LocalString;
+    practice?: Array<{
+        id: string;
+        question?: LocalString;
+        options?: Array<string>;
+        optionsAr?: Array<string>;
+        multiple?: boolean;
+    }>;
 };
 
 type BackendQuestion = {
@@ -479,15 +481,21 @@ export async function FetchLessons(
         LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
 
     const result: Array<LessonDTO> = lessons.map((lesson, i) => {
-        const practiceQuestion = PublishedText(lesson.practiceQuestion);
-        const practiceOptions =
-            language == "ar"
-                ? lesson.practiceOptionsAr ?? []
-                : (lesson.practiceOptions ?? []);
-        const hasPractice =
-            practiceQuestion != "" &&
-            practiceOptions.length >= 2 &&
-            practiceOptions.every((option) => option.trim() != "");
+        const practice = (lesson.practice ?? []).flatMap((problem) => {
+            const question = PublishedText(problem.question);
+            const options =
+                (language == "ar" ? problem.optionsAr : problem.options) ?? [];
+            return question != "" &&
+                options.length >= 2 &&
+                options.every((option) => option.trim() != "")
+                ? [{
+                      id: problem.id,
+                      question,
+                      options,
+                      multiple: problem.multiple == true,
+                  }]
+                : [];
+        });
         const base = {
             id: `${lesson.id}-${i + 1}`,
             title: PublishedText(lesson.title),
@@ -496,13 +504,7 @@ export async function FetchLessons(
                 lesson.ready != false &&
                 PublishedText(lesson.content) != "" &&
                 PublishedText(lesson.title) != "",
-            practice: hasPractice
-                ? {
-                      question: practiceQuestion,
-                      options: practiceOptions,
-                      multiple: lesson.practiceMultiple == true,
-                  }
-                : undefined,
+            practice,
         };
         const duration = Math.max(0, Math.round(lesson.duration ?? 0));
         return {
@@ -548,16 +550,27 @@ export async function FetchLessonContent(id: string | undefined) {
     return ParseLessonMarkdown(content);
 }
 
+/** Ids of the practice problems the signed-in student has solved in a lesson. */
+export async function FetchSolvedPractice(lessonID: string) {
+    const { solved } = await Get<{ solved: Array<string> }>(
+        `/lessons/${lessonID}/practice`,
+        false
+    );
+    return solved;
+}
+
 export async function CheckLessonPractice(
     lessonID: string,
+    problem: string,
     answer: Array<number>
 ) {
     return (
         await HTTPManager.post<{
+            solved: Array<string>;
             correct: boolean;
             correctOptions: Array<number>;
             explanation: LocalString;
-        }>(`/lessons/${lessonID}/practice`, { answer })
+        }>(`/lessons/${lessonID}/practice`, { problem, answer })
     ).data;
 }
 

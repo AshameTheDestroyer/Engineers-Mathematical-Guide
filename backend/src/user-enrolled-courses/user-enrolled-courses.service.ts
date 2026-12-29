@@ -16,7 +16,7 @@ import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 import { correctOptions, gradeExam, sanitizeAnswer } from 'src/question/exam-grading';
-import { lessonHasPractice, lessonHasTeachingContent } from 'src/lesson/lesson-public';
+import { hasSolvedAll, lessonHasTeachingContent } from 'src/lesson/lesson-public';
 import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
 import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
@@ -138,8 +138,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (!lesson || !lessonHasTeachingContent(lesson)) {
       throw new ForbiddenException('This lesson is not ready to study');
     }
-    if (lessonHasPractice(lesson) && !(enrollment.practicedLessons ?? []).includes(lesson.id.toHexString())) {
-      throw new ForbiddenException('Answer the practice problem before completing this lesson');
+    if (!hasSolvedAll(lesson, enrollment.practicedLessons ?? [])) {
+      throw new ForbiddenException('Solve every practice problem before completing this lesson');
     }
     const changes = this.advance(enrollment, plan);
     const result = await this.userEnrolledCourseRepo.updateOne(

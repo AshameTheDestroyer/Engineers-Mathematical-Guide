@@ -8,13 +8,17 @@ import { Lesson } from './entities/lesson.entity';
 import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.service';
 import { AuthRequest } from 'src/utils/types';
-import { IsArray, IsInt } from 'class-validator';
+import { IsArray, IsInt, IsOptional, IsString } from 'class-validator';
 import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
 
 class PracticeDto {
   @IsArray()
   @IsInt({ each: true })
   answer: number[];
+
+  @IsOptional()
+  @IsString()
+  problem?: string;
 }
 
 @Controller('lessons')
@@ -45,8 +49,8 @@ export class LessonController {
   @Get(':id/admin')
   @AdminOnly()
   @ApiOperation({ summary: 'Find Lesson With Practice Answers' })
-  async findOneAdmin(@Param('id') id: string): Promise<Lesson> {
-    return await this.lessonService.findOne(id);
+  async findOneAdmin(@Param('id') id: string) {
+    return await this.lessonService.findAdmin(id);
   }
 
   @Get(':id')
@@ -65,11 +69,17 @@ export class LessonController {
     return view;
   }
 
+  @Get(':id/practice')
+  @Authenticated()
+  async practiceStatus(@Param('id') id: string, @Req() request: AuthRequest) {
+    return await this.lessonService.practiceStatus(id, currentUserId(request));
+  }
+
   @Post(':id/practice')
   @Authenticated()
   @UsePipes(ValidationPipe)
   async checkPractice(@Param('id') id: string, @Body() dto: PracticeDto, @Req() request: AuthRequest) {
-    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? []);
+    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem);
   }
 
   @Patch(':id')

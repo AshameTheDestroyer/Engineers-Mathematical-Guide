@@ -7,7 +7,9 @@ import { Lesson } from './entities/lesson.entity';
 import { UserRole } from 'src/utils/types';
 import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
-import { answersMatch, lessonHasPractice, toPublicLesson } from './lesson-public';
+import {
+  answersMatch, solvableProblems, solvedKey, solvedProblems, toAdminLesson, toPublicLesson, withProblemIds,
+} from './lesson-public';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange } from 'src/course/publish-gate';
@@ -22,7 +24,8 @@ export class LessonService extends BaseService<Lesson> {
     super(lessonRepo,lessonQueryBuilder)
   }
 
-  async createInChapter({ chapterId, ...createDto }: any): Promise<Lesson> {
+  async createInChapter({ chapterId, ...createDto }: any) {
+    createDto.practice = withProblemIds(createDto.practice);
     const chapter = chapterId ? toObjectId(chapterId) : undefined;
     if (chapter) {
       const current = await collectionOf(this.lessonRepo, 'chapters').findOne({ _id: chapter });
@@ -36,13 +39,18 @@ export class LessonService extends BaseService<Lesson> {
         { $addToSet: { lessons: lesson.id.toHexString() } },
       );
     }
-    return lesson;
+    return toAdminLesson(lesson);
+  }
+
+  async findAdmin(id: string) {
+    return toAdminLesson(await this.findOne(id));
   }
 
   async update(id: string, updateDto: DeepPartial<Lesson>): Promise<Lesson> {
     const lesson = await this.findOne(id);
+    if (updateDto.practice !== undefined) updateDto.practice = withProblemIds(updateDto.practice as any);
     await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), updateDto);
-    return await super.update(id, updateDto);
+    return toAdminLesson(await super.update(id, updateDto)) as Lesson;
   }
 
   async remove(id: string): Promise<boolean> {
@@ -113,36 +121,44 @@ export class LessonService extends BaseService<Lesson> {
     );
   }
 
-  async checkPractice(lessonId: string, userId: string, chosen: number[]) {
+  private async enrollmentFor(lesson: Lesson, userId: string) {
+    const chapter = await collectionOf(this.lessonRepo, 'chapters').findOne({ lessons: lesson.id.toHexString() });
+    return { chapter, enrollment: chapter && (await this.enrolledRepo.findOneBy({ userId, courseId: chapter.courseId })) };
+  }
+
+  async practiceStatus(lessonId: string, userId: string) {
     const lesson = await this.findOne(lessonId);
-    if (!lessonHasPractice(lesson)) {
-      throw new NotFoundException('This lesson has no practice problem');
+    const { enrollment } = await this.enrollmentFor(lesson, userId);
+    return { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
+  }
+
+  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string) {
+    const lesson = await this.findOne(lessonId);
+    const problems = solvableProblems(lesson);
+    const problem = problemId === undefined ? problems[0] : problems.find((p) => p.id === problemId);
+    if (!problem) {
+      throw new NotFoundException('This lesson has no such practice problem');
     }
-    const chapter = await collectionOf(this.lessonRepo, 'chapters').findOne({
-      lessons: lesson.id.toHexString(),
-    });
+    const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     if (!chapter) throw new NotFoundException('There is No Document');
-    const enrollment = await this.enrolledRepo.findOneBy({
-      userId,
-      courseId: chapter.courseId,
-    });
     if (!enrollment) throw new ForbiddenException('Enroll in this course first');
 
     await this.assertUnlocked(chapter._id.toHexString(), chapter.courseId, userId);
 
-    const correct = lesson.practiceAnswer ?? [];
+    const correct = problem.answer ?? [];
     const isCorrect = answersMatch(chosen, correct);
-    const practiced = new Set(enrollment.practicedLessons ?? []);
+    const solved = [...(enrollment.practicedLessons ?? [])];
     // Matches the lesson page, which waits for a correct answer.
-    if (isCorrect) practiced.add(lesson.id.toHexString());
-    await this.enrolledRepo.updateOne(
-      { _id: enrollment.id },
-      { $set: { practicedLessons: [...practiced] } },
-    );
+    if (isCorrect) {
+      const key = solvedKey(lesson.id.toHexString(), problem.id);
+      solved.push(key);
+      await this.enrolledRepo.updateOne({ _id: enrollment.id }, { $addToSet: { practicedLessons: key } } as any);
+    }
     return {
       correct: isCorrect,
       correctOptions: correct,
-      explanation: lesson.practiceExplanation ?? { en: '', ar: '' },
+      explanation: problem.explanation ?? { en: '', ar: '' },
+      solved: solvedProblems(lesson, solved),
     };
   }
 }

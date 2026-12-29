@@ -21,7 +21,7 @@ describe('publish gate', () => {
   it('lists what an incomplete lesson lacks', () => {
     expect(lessonProblems({ ...lesson, content: { en: '', ar: 'نص' }, practiceAnswer: [5] })).toEqual([
       'teaching text in English and Arabic',
-      'a correct practice choice',
+      'practice problem 1 to have a correct choice',
     ]);
   });
 

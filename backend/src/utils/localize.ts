@@ -46,14 +46,6 @@ export function localize(value: any, language: Language): any {
     }
     delete result.optionsAr;
   }
-  if (Array.isArray(result.practiceOptions) && Array.isArray(result.practiceOptionsAr)) {
-    if (language === 'ar') {
-      result.practiceOptions = result.practiceOptions.map(
-        (option: string, i: number) => result.practiceOptionsAr[i] || option,
-      );
-    }
-    delete result.practiceOptionsAr;
-  }
   return result;
 }
 

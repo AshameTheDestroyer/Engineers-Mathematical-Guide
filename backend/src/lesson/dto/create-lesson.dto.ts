@@ -4,6 +4,37 @@ import { IsArray, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Val
 import { LocalString } from "src/utils/local-string"
 import { LessonType } from "src/utils/types"
 
+export class PracticeProblemDto {
+    @IsOptional()
+    @IsString()
+    id?: string
+
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => LocalString)
+    question?: LocalString
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    options?: string[]
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    optionsAr?: string[]
+
+    @IsOptional()
+    @IsArray()
+    @IsInt({ each: true })
+    answer?: number[]
+
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => LocalString)
+    explanation?: LocalString
+}
+
 export class CreateLessonDto {
     @ValidateNested()
     @Type(() => LocalString)
@@ -48,27 +79,8 @@ export class CreateLessonDto {
     XP: number
 
     @IsOptional()
-    @ValidateNested()
-    @Type(() => LocalString)
-    practiceQuestion?: LocalString
-
-    @IsOptional()
     @IsArray()
-    @IsString({ each: true })
-    practiceOptions?: string[]
-
-    @IsOptional()
-    @IsArray()
-    @IsString({ each: true })
-    practiceOptionsAr?: string[]
-
-    @IsOptional()
-    @IsArray()
-    @IsInt({ each: true })
-    practiceAnswer?: number[]
-
-    @IsOptional()
-    @ValidateNested()
-    @Type(() => LocalString)
-    practiceExplanation?: LocalString
+    @ValidateNested({ each: true })
+    @Type(() => PracticeProblemDto)
+    practice?: PracticeProblemDto[]
 }

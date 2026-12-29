@@ -4,6 +4,7 @@ import { MongoRepository, ObjectLiteral } from 'typeorm';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
 import { correctOptions } from 'src/question/exam-grading';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { practiceProblems } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 
@@ -36,16 +37,22 @@ export function lessonProblems(lesson: Partial<Lesson>): string[] {
   const problems: string[] = [];
   if (!both(lesson.title)) problems.push('a title in English and Arabic');
   if (!both(lesson.content)) problems.push('teaching text in English and Arabic');
-  if (!both(lesson.practiceQuestion)) problems.push('a practice question in English and Arabic');
-  const options = list(lesson.practiceOptions);
-  if (!hasOptions(options, list(lesson.practiceOptionsAr))) {
-    problems.push('at least two practice choices, each in English and Arabic');
-  }
-  const answer = list(lesson.practiceAnswer);
-  if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
-    problems.push('a correct practice choice');
-  }
-  if (!both(lesson.practiceExplanation)) problems.push('a practice explanation in English and Arabic');
+  const practice = practiceProblems(lesson);
+  if (practice.length === 0) problems.push('at least one practice problem');
+  practice.forEach((problem, n) => {
+    const missing: string[] = [];
+    if (!both(problem.question)) missing.push('a question in English and Arabic');
+    const options = list(problem.options);
+    if (!hasOptions(options, list(problem.optionsAr))) {
+      missing.push('at least two choices, each in English and Arabic');
+    }
+    const answer = list(problem.answer);
+    if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
+      missing.push('a correct choice');
+    }
+    if (!both(problem.explanation)) missing.push('an explanation in English and Arabic');
+    if (missing.length) problems.push(`practice problem ${n + 1} to have ${missing.join(', ')}`);
+  });
   return problems;
 }
 

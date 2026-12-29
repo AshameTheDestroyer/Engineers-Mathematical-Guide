@@ -1,4 +1,6 @@
-import { FC, ReactNode, useState } from "react";
+import { FC, ReactNode, useEffect, useState } from "react";
+import { FetchSolvedPractice } from "@/services/Backend";
+import { useStudyText } from "@/hooks/useStudyText";
 import { twJoin } from "tailwind-merge";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
@@ -34,13 +36,27 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
 }) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
-    const [practiced, setPracticed] = useState(enrollment == "passed");
+    const T = useStudyText();
+    const [solved, setSolved] = useState<Array<string>>([]);
+    const Solve = (ids: Array<string>) =>
+        setSolved((current) => [...new Set([...current, ...ids])]);
+    const backendID = lesson["backend-id"];
+    const problems = lesson.practice ?? [];
+    const hasProblems = problems.length > 0 && backendID != null;
+    const lessonID = hasProblems && prompt == null ? backendID : undefined;
+
+    useEffect(() => {
+        if (lessonID != null) {
+            FetchSolvedPractice(lessonID).then(Solve).catch(console.error);
+        }
+    }, [lessonID]);
 
     const { data: markdowns } = useGetMarkdownByID(lesson.id, {
         usesSuspense: true,
     });
     const ready = lesson.ready != false && markdowns.length > 0;
-    const needsPractice = lesson.practice != null && enrollment == "enrolled";
+    const practiced = problems.every((problem) => solved.includes(problem.id));
+    const needsPractice = hasProblems && enrollment == "enrolled";
     const canComplete = ready && (!needsPractice || practiced);
 
     return (
@@ -93,15 +109,17 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                 />
             </Flexbox>
             {prompt}
-            {ready && prompt == null && lesson.practice != null && lesson["backend-id"] != null && (
+            {ready && lessonID != null && (
                 <LessonPractice
-                    key={lesson["backend-id"]}
-                    lessonID={lesson["backend-id"]}
-                    question={lesson.practice.question}
-                    options={lesson.practice.options}
-                    multiple={lesson.practice.multiple}
-                    onChecked={setPracticed}
+                    key={lessonID}
+                    lessonID={lessonID}
+                    problems={problems}
+                    solved={solved}
+                    onSolved={Solve}
                 />
+            )}
+            {ready && needsPractice && !practiced && (
+                <p className="text-end">{T("practice-reminder")}</p>
             )}
             <ButtonBox direction="reverse-row">
                 <Button
