@@ -15,7 +15,8 @@ import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
-import { correctOptions, gradeExam, sanitizeAnswer } from 'src/question/exam-grading';
+import { correctOptions, gradeExam, sanitizeFor, shareFor } from 'src/question/exam-grading';
+import { EntryKind, expectedOf, hasEntry } from 'src/answers/answer-key';
 import { copyQuestion, ExamQuestion, publicCopy } from 'src/question/exam-copy';
 import { drawQuestions, ExamHistory, noHistory, recordAttempt } from 'src/question/exam-draw';
 import { hasSolvedAll, lessonHasTeachingContent } from 'src/lesson/lesson-public';
@@ -265,7 +266,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       finishesAt: new Date(Date.now() + current.chapter.quizDuration * 60_000),
       finalizedAt: null,
       questions,
-      answers: questions.map((q) => sanitizeAnswer(null, correctOptions(q).length > 1)),
+      answers: questions.map((q) => sanitizeFor(q, null)),
       tab: 0,
       result: null,
     };
@@ -299,9 +300,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       if (dto.answers !== undefined) {
         const questions = exam.questions ?? [];
         if (questions.length === 0) await this.refuseEmptyExam(enrollment);
-        changes['exam.answers'] = questions.map((q, i) =>
-          sanitizeAnswer(dto.answers![i], correctOptions(q).length > 1),
-        );
+        changes['exam.answers'] = questions.map((q, i) => sanitizeFor(q, dto.answers![i]));
       }
       if (dto.finalized) changes['exam.finalizedAt'] = new Date();
     }
@@ -334,6 +333,11 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       ...graded,
       XP: graded.passed ? graded.XP : 0,
       solutions: questions.map(correctOptions),
+      ...(questions.some(hasEntry) ? {
+        keys: questions.map((q, i) => hasEntry(q)
+          ? { kind: q.kind as EntryKind, expected: expectedOf(q), correct: shareFor(q, exam.answers[i]) === 1 }
+          : null),
+      } : {}),
       explanations: questions.map((question) => question.explanation ?? { en: '', ar: '' }),
     };
     const reviewKey = `examReviews.${exam.chapterId}`;

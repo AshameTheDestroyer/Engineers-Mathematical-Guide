@@ -6,7 +6,7 @@ import { correctOptions } from 'src/question/exam-grading';
 import { validLength } from 'src/question/exam-draw';
 import { UserRole } from 'src/utils/types';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { keyFaults } from 'src/answers/answer-key';
+import { hasEntry, keyFaults } from 'src/answers/answer-key';
 import { isTyped, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
@@ -69,12 +69,16 @@ export function questionProblems(question: Partial<Question>): string[] {
   const problems: string[] = [];
   if (!both(question.question)) problems.push('question text in English and Arabic');
   const options = list(question.options);
-  if (!hasOptions(options, list(question.optionsAr)) || options.length > 4) {
-    problems.push('two to four choices, each in English and Arabic');
-  }
-  const answer = list(question.answer);
-  if (answer.length === 0 || correctOptions({ options, answer }).length !== new Set(answer).size) {
-    problems.push('a correct choice');
+  if (hasEntry(question)) {
+    problems.push(...keyFaults(question));
+  } else {
+    if (!hasOptions(options, list(question.optionsAr)) || options.length > 4) {
+      problems.push('two to four choices, each in English and Arabic');
+    }
+    const answer = list(question.answer);
+    if (answer.length === 0 || correctOptions({ options, answer }).length !== new Set(answer).size) {
+      problems.push('a correct choice');
+    }
   }
   if (!both(question.explanation)) problems.push('an explanation in English and Arabic');
   if (!((question.XP ?? 0) >= 1)) problems.push('at least 1 point');

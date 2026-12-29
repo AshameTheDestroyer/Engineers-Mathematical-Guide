@@ -1,9 +1,10 @@
+import { AnswerKey, storedKey } from 'src/answers/answer-key';
 import { LocalString } from 'src/utils/local-string';
 import { toPublicQuestion } from './exam-grading';
 import { Question } from './entities/question.entity';
 
 /** An exam question as it was when a student drew it. */
-export type ExamQuestion = {
+export type ExamQuestion = AnswerKey & {
   id: string;
   question: LocalString;
   options: string[];
@@ -19,6 +20,7 @@ const both = (value: LocalString | undefined): LocalString =>
 
 export function copyQuestion(question: Question): ExamQuestion {
   return {
+    ...storedKey(question),
     id: question.id.toHexString(),
     question: both(question.question),
     options: [...(question.options ?? [])],

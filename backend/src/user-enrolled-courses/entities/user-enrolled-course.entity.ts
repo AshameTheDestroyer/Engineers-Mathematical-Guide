@@ -1,11 +1,17 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, ObjectId, ObjectIdColumn } from 'typeorm';
 
+import { Entry, EntryKind } from 'src/answers/answer-key';
 import { ExamAnswer } from 'src/question/exam-grading';
 import { ExamQuestion } from 'src/question/exam-copy';
 import { ExamHistory } from 'src/question/exam-draw';
 
+/** The stored outcome of a typed answer. */
+export type KeyResult = { kind: EntryKind; expected: Entry; correct: boolean };
+
 export type ExamResult = {
+  /** One slot per question, empty for multiple choice. Absent when no question is typed. */
+  keys?: (KeyResult | null)[];
   grade: number;
   XP: number;
   passed: boolean;
