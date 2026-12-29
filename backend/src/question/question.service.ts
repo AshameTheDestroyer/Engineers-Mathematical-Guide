@@ -1,12 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
-import { QueryBuilderService } from 'src/query-builder/query-builder.service';
+import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { collectionOf } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import { Question } from './entities/question.entity';
-import { assertAddition, assertChapterChange } from 'src/course/publish-gate';
+import { assertAddition, assertChapterChange, drafts, isAdmin } from 'src/course/publish-gate';
 
 @Injectable()
 export class QuestionService extends BaseService<Question> {
@@ -17,6 +17,16 @@ export class QuestionService extends BaseService<Question> {
     super(questionRepo,questionQueryBuilder)
   }
 
+
+  /** Leaves out the questions of draft modules, unless an admin asks. */
+  async findVisible(options: QueryOptions<Question>, userId?: string) {
+    const hidden = (await isAdmin(this.questionRepo, userId)) ? null : await drafts(this.questionRepo);
+    if (!hidden || hidden.chapters.size === 0) return await this.findAll({ ...options, exclude: [] });
+    const owners = [...hidden.chapters];
+    const owned = await collectionOf(this.questionRepo, 'questions').find({ chapterId: { $in: owners } }).toArray();
+    for (const question of owned) hidden.questions.add(question._id.toHexString());
+    return await this.findAll({ ...options, exclude: [...hidden.questions] });
+  }
 
   /** Accepts only a lesson of the question's own module. Empty clears the link. */
   private async checkLink(dto: DeepPartial<Question>, filter: object) {

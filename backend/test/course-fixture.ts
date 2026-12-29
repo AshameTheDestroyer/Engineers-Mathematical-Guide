@@ -1,3 +1,4 @@
+import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { ChapterService } from 'src/chapter/chapter.service';
 import { CourseService } from 'src/course/course.service';
 import { LessonService } from 'src/lesson/lesson.service';
@@ -24,11 +25,12 @@ export function courseFixture() {
   }
   const [a, b, c, d]: string[] = [...course.chapters];
   const none: any = {};
+  const query = (name: string): any => new QueryBuilderService(db.repo(name));
   const enrollments = db.repo('users-enrolled-courses');
-  const courses = new CourseService(db.repo('courses'), none);
-  const lessons = new LessonService(db.repo('lessons'), none, enrollments);
-  const chapters = new ChapterService(db.repo('chapters'), none);
-  const questions = new QuestionService(db.repo('questions'), none);
+  const courses = new CourseService(db.repo('courses'), query('courses'));
+  const lessons = new LessonService(db.repo('lessons'), query('lessons'), enrollments);
+  const chapters = new ChapterService(db.repo('chapters'), query('chapters'));
+  const questions = new QuestionService(db.repo('questions'), query('questions'));
   const progress = new UserEnrolledCoursesService(
     enrollments, none, courses, db.repo('chapters'), db.repo('lessons'),
     db.repo('questions'), db.repo('users-passed-courses'), { award: async (_u: string, _c: string, xp: number) => xp } as any,

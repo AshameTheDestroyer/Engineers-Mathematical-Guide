@@ -48,6 +48,7 @@ type BackendChapter = {
     quizQuestions?: Array<string>;
     lessons?: Array<string>;
     courseId: string;
+    draft?: boolean;
 };
 
 type BackendLesson = {
@@ -393,7 +394,10 @@ export async function FetchCourse(
     }
     const [tags, chapters, students] = await Promise.all([
         GetTags(),
-        GetMany<BackendChapter>("chapters", course.chapters ?? []),
+        // Drafts are edited in the dashboard. Study screens show what students see, for admins too.
+        GetMany<BackendChapter>("chapters", course.chapters ?? []).then((all) =>
+            all.filter((chapter) => !chapter.draft)
+        ),
         Get<Array<{ username: string; grade: number }>>(
             `/user-passed-courses/course/${course.id}`
         ),

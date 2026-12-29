@@ -31,8 +31,7 @@ export class ChapterController {
   @ApiResponse({ status: 200,type:[Chapter] })
   @UsePipes(ValidationPipe)
   async findAll(@Query() option: QueryOptionsDto, @Req() request: AuthRequest) : Promise<PaginatedResult<Chapter>> {
-    const page = await this.chapterService.findAll({ ...option, fields: undefined } as QueryOptions<Chapter>);
-    return { ...page, data: await this.chapterService.visibleTo(page.data, request.userId?.toHexString()) };
+    return await this.chapterService.findPage({ ...option, fields: undefined } as QueryOptions<Chapter>, request.userId?.toHexString());
   }
 
   @Get(':id')
@@ -48,6 +47,13 @@ export class ChapterController {
   @UsePipes(ValidationPipe)
   async findOne(@Param('id') id: string, @Req() request: AuthRequest) : Promise<Chapter> {
     return await this.chapterService.findVisible(id, request.userId?.toHexString());
+  }
+
+  @Post(':id/release')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Release A Draft Chapter' })
+  async release(@Param('id') id: string) {
+    return await this.chapterService.release(id);
   }
 
   @Patch(':id/lessons')

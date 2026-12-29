@@ -35,9 +35,11 @@ const ListEditor: FC<{
     load: () => Promise<Array<AdminRecord>>;
     titleKey?: string;
     extra?: (item: AdminRecord) => ReactNode;
+    badge?: (item: AdminRecord) => ReactNode;
+    details?: (item: AdminRecord, refresh: () => void) => ReactNode;
     reorder?: (ids: Array<string>) => Promise<void>;
     tools?: (count: number) => ReactNode;
-}> = ({ heading, config, load, titleKey = "title", extra, reorder, tools }) => {
+}> = ({ heading, config, load, titleKey = "title", extra, badge, details, reorder, tools }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [items, setItems] = useState<Array<AdminRecord>>();
@@ -98,10 +100,12 @@ const ListEditor: FC<{
                 return (
                     <div
                         key={item.id}
+                        data-item={item.id}
                         className="border-tertiary-light-active flex flex-wrap items-center gap-2 rounded-xl border-2 p-3"
                     >
                         <span className="min-w-40 grow">
-                            {title[language as "en" | "ar"] || title.en}
+                            {title[language as "en" | "ar"] || title.en || title.ar}
+                            {badge?.(item)}
                         </span>
                         {reorder != null && (
                             <>
@@ -160,10 +164,52 @@ const ListEditor: FC<{
                         >
                             {T("delete")}
                         </Button>
+                        {details?.(item, Refresh)}
                     </div>
                 );
             })}
         </section>
+    );
+};
+
+/** Makes a complete draft module visible to students. */
+const ReleaseDraft: FC<{ chapterID: string; onReleased: () => void }> = ({
+    chapterID,
+    onReleased,
+}) => {
+    const T = useAdminLocale();
+    const { Alert } = useToast();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string>();
+    return (
+        <div className="flex w-full flex-col items-start gap-2">
+            <Button
+                type="button"
+                thickness="thin"
+                variant="success"
+                disabled={busy}
+                onClick={async () => {
+                    setBusy(true);
+                    setError(undefined);
+                    try {
+                        await HTTPManager.post(`/chapters/${chapterID}/release`);
+                        Alert(T("released"), { type: "success" });
+                        onReleased();
+                    } catch (e) {
+                        setError(ErrorMessage(e));
+                    } finally {
+                        setBusy(false);
+                    }
+                }}
+            >
+                {T("release")}
+            </Button>
+            {error && (
+                <p role="alert" className="text-vibrant-red-normal whitespace-pre-line break-words font-bold">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 };
 
@@ -256,6 +302,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
         kind: "lessons" | "questions";
         chapterID: string;
     }>();
+    const [published, setPublished] = useState(false);
 
     if (view?.kind == "lessons") {
         const lessons: AdminResource = {
@@ -465,10 +512,25 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
         <ListEditor
             heading="modules"
             config={chapters}
-            load={async () =>
-                AdminListByIDs(
-                    "chapters",
-                    (await AdminGet(`/courses/${courseID}`)).chapters ?? []
+            load={async () => {
+                const course = await AdminGet(`/courses/${courseID}`);
+                setPublished(course.published == true);
+                return await AdminListByIDs("chapters", course.chapters ?? []);
+            }}
+            tools={() => published && <p>{T("draft-hint")}</p>}
+            badge={(chapter) =>
+                chapter.draft && (
+                    <span
+                        data-draft
+                        className="bg-tertiary-normal text-tertiary-light mx-2 inline-block rounded-full px-3 text-sm font-bold"
+                    >
+                        {T("draft")}
+                    </span>
+                )
+            }
+            details={(chapter, refresh) =>
+                chapter.draft && (
+                    <ReleaseDraft chapterID={chapter.id} onReleased={refresh} />
                 )
             }
             reorder={async (ids) => {

@@ -66,7 +66,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const coursesInfo : UserEnrolledCourse[] = await this.userEnrolledCourseRepo.find({where:{userId:String(id)}});
     const courses : (Partial<UserEnrolledCourse>&{course:Course})[] = [];
     for(const courseInfo of coursesInfo) {
-      const course = await this.courseService.findOne(courseInfo.courseId) as Course;
+      const course = await this.courseService.withoutDrafts(await this.courseService.findOne(courseInfo.courseId) as Course);
       await this.fit(courseInfo, await this.plan(courseInfo.courseId));
       const { examReviews, ...info } = courseInfo;
       courses.push({ ...withoutCopy(info), course });
@@ -76,7 +76,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
 
   private async plan(courseId: string): Promise<ChapterPlan[]> {
     const course = await this.courseService.findOne(courseId);
-    const chapters = await findOrdered(this.chapterRepo, course.chapters ?? []);
+    const chapters = (await findOrdered(this.chapterRepo, course.chapters ?? [])).filter((c) => c.draft !== true);
     const lessons = await findOrdered(this.lessonRepo, chapters.flatMap((c) => c.lessons ?? []));
     const known = new Set(lessons.map((l) => l.id.toHexString()));
     return chapters.map((chapter) => {

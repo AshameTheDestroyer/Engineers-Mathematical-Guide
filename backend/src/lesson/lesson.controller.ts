@@ -47,8 +47,7 @@ export class LessonController {
   @ApiResponse({ status: 200,type:[Lesson] })
   @UsePipes(ValidationPipe)
   async findAll(@Query() option: QueryOptionsDto, @Req() request: AuthRequest) : Promise<PaginatedResult<object>> {
-    const page = await this.lessonService.findAll({ ...option, fields: undefined } as QueryOptions<Lesson>);
-    return { ...page, data: await this.lessonService.viewsFor(page.data, request.userId?.toHexString()) };
+    return await this.lessonService.findPage({ ...option, fields: undefined } as QueryOptions<Lesson>, request.userId?.toHexString());
   }
 
   @Get(':id/admin')

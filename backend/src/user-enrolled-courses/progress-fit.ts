@@ -121,7 +121,7 @@ export async function liveModules(repo: Repo, order: string[] = []): Promise<Mod
   const docs = await collectionOf(repo, 'chapters').find({ _id: { $in: objectIds(order) } }).toArray();
   return order.flatMap((id) => {
     const doc = docs.find((candidate) => candidate._id.toHexString() === id);
-    if (!doc) return [];
+    if (!doc || doc.draft === true) return [];
     const hasExam = (doc.quizDuration ?? 0) > 0 && (doc.quizQuestions ?? []).length > 0;
     return [{ id, hasExam, count: (doc.lessons ?? []).length + (hasExam ? 1 : 0) }];
   });

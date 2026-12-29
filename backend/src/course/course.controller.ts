@@ -88,10 +88,11 @@ export class CourseController {
   @UsePipes(ValidationPipe)
   async findOne(@Param('id') id: string, @Req() request: AuthRequest) : Promise<Course | null> {
     const course = await this.courseService.findOne(id);
-    if (!(await this.courseService.isOffered(course, await this.isAdmin(request)))) {
+    const admin = await this.isAdmin(request);
+    if (!(await this.courseService.isOffered(course, admin))) {
       throw new NotFoundException('There is No Document');
     }
-    return course;
+    return admin ? course : await this.courseService.withoutDrafts(course);
   }
   
   @Patch(':id/chapters')
