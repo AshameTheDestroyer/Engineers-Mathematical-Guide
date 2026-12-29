@@ -134,6 +134,8 @@ type BackendEnrollment = {
     canDoExam?: boolean;
     progress?: number;
     grades?: Record<string, number>;
+    lastStudied?: string;
+    exam?: { startedAt?: string } | null;
     course: BackendCourse;
 };
 
@@ -957,6 +959,36 @@ async function FindEnrollment(courseID: string | undefined) {
         enrollment.course.chapters ?? []
     );
     return { enrollment, chapters };
+}
+
+/** When the student last enrolled, advanced or began the running exam in a course. */
+function LastActivity({ id, lastStudied, exam }: BackendEnrollment) {
+    // Older records may lack a date. The start of an id holds its creation time in seconds.
+    const created = parseInt(id.slice(0, 8), 16) * 1000;
+    return Math.max(
+        ...[created, Date.parse(lastStudied ?? ""), Date.parse(exam?.startedAt ?? "")].filter(
+            Number.isFinite
+        ),
+        0
+    );
+}
+
+/**
+ * The courses the signed-in student is enrolled in, the one to continue first:
+ * unfinished before finished, and within each the most recently studied.
+ */
+export async function FetchEnrolledCourseIDs(): Promise<Array<string>> {
+    const me = GetSessionUserID();
+    if (me == null) {
+        return [];
+    }
+    return (await GetEnrollments(me))
+        .sort(
+            (a, b) =>
+                Number(a.currentChapter == null) - Number(b.currentChapter == null) ||
+                LastActivity(b) - LastActivity(a)
+        )
+        .map((enrollment) => enrollment.courseId);
 }
 
 export async function FetchEnrollment(
