@@ -41,7 +41,7 @@ The `MINIO_*` values in `backend/.env` must match these credentials. `npm run se
 cd backend
 npm install
 cp .env.example .env   # set JWT_SECRET to a long random string
-npm run seed           # loads frontend/public/data into MongoDB and images into MinIO
+npm run seed           # loads the Linear Algebra course and an admin into MongoDB, and images into MinIO
 npm run start:dev
 
 # Frontend (http://localhost:5173/Engineers-Mathematical-Guide/)
@@ -52,6 +52,8 @@ npm run dev
 ```
 
 `npm run seed` creates one local admin from `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in `backend/.env`. The default email is `admin@mathware.local`. Set `ADMIN_PASSWORD` yourself before seeding. Like every password in the app, it must be 8 to 72 characters long. Students create their own accounts. While `MAIL_HOST` is empty, password-reset links are printed in the backend log.
+
+The course content comes from `backend/seed/linear-algebra.js`. Equations and learning tracks come from `frontend/public/data`. Running `npm run seed` again resets all course content, equations, learning tracks, and pages to those files, removes any courses added by hand, and resets the admin's password to `ADMIN_PASSWORD`. Other accounts are kept, along with their XP and their enrollment, progress, bookmarks, and ratings in the seeded course.
 
 <hr />
 

@@ -1,4 +1,5 @@
-/* Seeds the local MongoDB database with one published course and one admin account. */
+/* Seeds the local MongoDB database with one published course and one admin account,
+   keeping existing accounts and their progress in that course. */
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
@@ -86,36 +87,56 @@ async function main() {
 
   const salt = await bcrypt.genSalt(10);
   const hash = await bcrypt.hash(adminPassword, salt);
-  const adminId = idFor('user', adminUsername);
+  const users = db.collection('users');
+  const existing = await users.find({}, { projection: { username: 1, email: 1, role: 1 } }).toArray();
+  const isConfigured = (user) => user.email === adminEmail || user.username === adminUsername;
 
-  await db.collection('users').deleteMany({
-    $or: [{ email: /@example\.com$/i }, { username: adminUsername }, { role: 'admin' }],
-  });
-  await db.collection('users').insertOne({
-    _id: adminId,
-    username: adminUsername,
-    email: adminEmail,
-    password: hash,
-    salt,
-    phoneNumber: '',
-    name: { en: 'Admin', ar: 'المشرف' },
-    surname: { en: '', ar: '' },
-    bio: { en: '', ar: '' },
-    country: '',
-    city: '',
-    profileImage: '',
-    coverImage: '',
-    XP: 0,
-    streak: 0,
-    followersCount: 0,
-    followeeCount: 0,
-    lastSeen: new Date(),
-    type: 'male',
-    role: 'admin',
-    specialization: null,
-    awardedChapters: [],
-  });
-  console.log('users: 1 admin');
+  // Sample accounts from the earlier seed carry a derived id and an example.com address.
+  const samples = existing.filter(
+    (user) =>
+      user.email !== adminEmail &&
+      /@example\.com$/i.test(user.email ?? '') &&
+      idFor('user', user.username ?? '').equals(user._id),
+  );
+  const kept = existing.filter((user) => !samples.includes(user));
+  const matches = kept.filter(isConfigured);
+  if (matches.length > 1 || matches.some((user) => user.role !== 'admin')) {
+    throw new Error(
+      `ADMIN_EMAIL or ADMIN_USERNAME is already used by another account (${matches
+        .map((user) => user.username)
+        .join(', ')}). Choose another one in backend/.env.`,
+    );
+  }
+  if (samples.length) await users.deleteMany({ _id: { $in: samples.map((user) => user._id) } });
+
+  const credentials = { username: adminUsername, email: adminEmail, password: hash, salt, role: 'admin' };
+  if (matches.length === 1) {
+    await users.updateOne({ _id: matches[0]._id }, { $set: credentials });
+  } else {
+    await users.insertOne({
+    ...credentials,
+    _id: kept.some((user) => user._id.equals(idFor('user', adminUsername)))
+      ? new ObjectId()
+      : idFor('user', adminUsername),
+      phoneNumber: '',
+      name: { en: 'Admin', ar: 'المشرف' },
+      surname: { en: '', ar: '' },
+      bio: { en: '', ar: '' },
+      country: '',
+      city: '',
+      profileImage: '',
+      coverImage: '',
+      XP: 0,
+      streak: 0,
+      followersCount: 0,
+      followeeCount: 0,
+      lastSeen: new Date(),
+      type: 'male',
+      specialization: null,
+      awardedChapters: [],
+    });
+  }
+  console.log(`users: admin ${adminEmail} is ready, ${await users.countDocuments()} account(s) in total`);
 
   const courseId = ref('course', courseSeed.id);
   const chapters = [];
@@ -182,6 +203,39 @@ async function main() {
     tagId: ref('tag', tag),
   }));
 
+  const userIds = (await users.find({}, { projection: { _id: 1 } }).toArray()).map((user) => user._id.toHexString());
+  const chapterIds = chapters.map((chapter) => chapter._id.toHexString());
+  const previous = await db.collection('courses').findOne({ _id: idFor('course', courseSeed.id) });
+  // Progress only fits this course when it was made on the same modules in the same order.
+  const sameModules = chapterIds.every(
+    (id, i) => (previous?.chapters ?? []).filter((other) => chapterIds.includes(other))[i] === id,
+  );
+  const prune = async (name, filter) => {
+    await db.collection(name).deleteMany({ $nor: [filter] });
+    return db.collection(name).find({}).toArray();
+  };
+  const onCourse = { userId: { $in: userIds }, courseId };
+  const progress = sameModules ? onCourse : { _id: { $in: [] } };
+  const enrollments = await prune('users-enrolled-courses', progress);
+  await prune('users-passed-courses', progress);
+  await prune('users-bookmarked-courses', onCourse);
+  const ratings = await prune('course-ratings', onCourse);
+  await prune('last-month-activity', { userId: { $in: userIds } });
+  const follows = await prune('followers', { follower: { $in: userIds }, followee: { $in: userIds } });
+  for (const id of userIds) {
+    await users.updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: {
+          followersCount: follows.filter((follow) => follow.followee === id).length,
+          followeeCount: follows.filter((follow) => follow.follower === id).length,
+        },
+      },
+    );
+  }
+  console.log(`users-enrolled-courses: ${enrollments.length} kept`);
+  const ratingsSum = ratings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);
+
   await replaceAll(db, 'courses', [
     {
       _id: idFor('course', courseSeed.id),
@@ -189,11 +243,11 @@ async function main() {
       description: courseSeed.description,
       detailedDescription: courseSeed.detailedDescription,
       image: upload(courseSeed.image),
-      enrollmentCount: 0,
-      ratingsCount: 0,
-      ratingsSum: 0,
-      ratingsTotalNumber: 0,
-      averageRate: 0,
+      enrollmentCount: enrollments.length,
+      ratingsCount: ratings.length,
+      ratingsSum,
+      ratingsTotalNumber: ratings.length,
+      averageRate: ratings.length ? ratingsSum / ratings.length : 0,
       prerequisites: [],
       postrequisites: [],
       chapters: chapters.map((chapter) => chapter._id.toHexString()),
@@ -205,11 +259,6 @@ async function main() {
   await replaceAll(db, 'questions', questions);
   await replaceAll(db, 'tags', tags);
   await replaceAll(db, 'courses-tags', courseTags);
-  await replaceAll(db, 'users-enrolled-courses', []);
-  await replaceAll(db, 'users-bookmarked-courses', []);
-  await replaceAll(db, 'users-passed-courses', []);
-  await replaceAll(db, 'followers', []);
-  await replaceAll(db, 'last-month-activity', []);
 
   const equations = read('detailed_math_equations.dummy.json');
   await replaceAll(
@@ -229,6 +278,14 @@ async function main() {
   );
 
   const tracks = read('detailed_learning_tracks.dummy.json');
+  const trackIds = tracks.map((track) => ref('learning-track', track.id));
+  await users.updateMany(
+    { specialization: { $nin: [null, '', ...trackIds] } },
+    { $set: { specialization: null } },
+  );
+  const specialists = (await users.find({ specialization: { $in: trackIds } }).toArray()).map(
+    (user) => user.specialization,
+  );
   await replaceAll(
     db,
     'learning-tracks',
@@ -240,7 +297,7 @@ async function main() {
       image: upload(track.image),
       averageRate: 0,
       ratingsCount: 0,
-      specializedCount: 0,
+      specializedCount: specialists.filter((id) => id === ref('learning-track', track.id)).length,
       tags: (track.tags || []).map(text),
       courses: (track.courses || [])
         .filter((key) => key === courseSeed.id)
