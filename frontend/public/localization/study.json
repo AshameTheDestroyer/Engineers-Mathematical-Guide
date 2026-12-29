@@ -1,4 +1,7 @@
 {
+    "go-to-current": {"en": "Go to my current step", "ar": "اذهب إلى خطوتي الحالية"},
+    "review-blocked": {"en": "Another exam is in progress. Finish or end that exam to review these answers.", "ar": "لديك امتحان آخر قيد التقدم. أنهِ ذلك الامتحان لتراجع هذه الإجابات."},
+    "join-module": {"en": "Enroll in the course to continue past the first lesson and save your progress.", "ar": "سجّل في المقرر لتتابع بعد الدرس الأول وتحفظ تقدمك."},
     "typed-label": {"en": "Your answer", "ar": "إجابتك"},
     "typed-hint": {"en": "Enter one number, such as [12], [-3], [0.5] or [3/4], without letters, units or commas.", "ar": "أدخل عددًا واحدًا مثل [12] أو [-3] أو [0.5] أو [3/4]، دون حروف أو وحدات أو فواصل."},
     "review-lesson": {"en": "Study this again in the lesson: {name}", "ar": "راجع هذا في الدرس: {name}"},

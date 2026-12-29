@@ -9,7 +9,7 @@ import { REGISTRATION_ROUTES } from "@/routes/registration.routes";
 /** Offers the step a reader still needs before studying: an account or an enrollment. */
 export const EnrollmentPrompt: FC<{
     courseID: string;
-    message: "join-course" | "join-lesson";
+    message: "join-course" | "join-module" | "join-lesson";
     className?: string;
 }> = ({ courseID, message, className }) => {
     const { myUser } = useMain();

@@ -1,10 +1,9 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
-import { QueryBuilderService } from 'src/query-builder/query-builder.service';
+import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { Lesson } from './entities/lesson.entity';
-import { UserRole } from 'src/utils/types';
 import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import {
@@ -13,8 +12,8 @@ import {
 } from './lesson-public';
 import { parseNumber, parseTolerance, withinTolerance } from './numeric-answer';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
-import { followRemovedLesson } from 'src/user-enrolled-courses/progress-fit';
-import { assertAddition, assertChapterChange, offeredCourses } from 'src/course/publish-gate';
+import { followRemovedLesson, liveModules, settle } from 'src/user-enrolled-courses/progress-fit';
+import { assertAddition, assertChapterChange, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
 
 @Injectable()
 export class LessonService extends BaseService<Lesson> {
@@ -69,13 +68,24 @@ export class LessonService extends BaseService<Lesson> {
     return removed;
   }
 
-  /** How many modules of a course the caller has reached. Without progress only the first is open. */
-  private async reached(courseId: string, userId: string | undefined, total: number): Promise<number> {
-    if (!userId) return 1;
+  /** The modules of a course the caller may open. Without progress only the first is open. */
+  private async openModules(courseId: string, order: string[], userId?: string): Promise<Set<string>> {
+    const modules = await liveModules(this.lessonRepo, order);
+    const first = new Set(modules.slice(0, 1).map((m) => m.id));
+    if (!userId) return first;
     const enrollment = await this.enrolledRepo.findOneBy({ userId, courseId });
-    if (enrollment) return enrollment.chapterNum ?? 1;
+    if (enrollment) {
+      const { completedChapters, currentChapter } = settle(enrollment, modules);
+      return new Set([...completedChapters, ...(currentChapter ? [currentChapter] : [])]);
+    }
     const passed = await collectionOf(this.lessonRepo, 'users-passed-courses').findOne({ userId, courseId });
-    return passed ? total : 1;
+    return passed ? new Set(modules.map((m) => m.id)) : first;
+  }
+
+  async findPage(options: QueryOptions<Lesson>, userId?: string) {
+    const exclude = (await isAdmin(this.lessonRepo, userId)) ? [] : [...(await drafts(this.lessonRepo)).lessons];
+    const page = await this.findAll({ ...options, exclude });
+    return { ...page, data: await this.viewsFor(page.data, userId) };
   }
 
   private async assertUnlocked(chapterId: string, courseId: string, userId: string) {
@@ -85,30 +95,27 @@ export class LessonService extends BaseService<Lesson> {
     if (index < 0 || (await offeredCourses(this.lessonRepo, [courseId])).size === 0) {
       throw new NotFoundException('There is No Document');
     }
-    if (index >= (await this.reached(courseId, userId, chapters.length))) {
-      throw new ForbiddenException('Pass the previous module exam to unlock this module');
+    if (!(await this.openModules(courseId, chapters, userId)).has(chapterId)) {
+      throw new ForbiddenException('Pass the exam of your current module to unlock this module');
     }
   }
 
   /** Public lessons, keeping only the title of those in modules the caller has not unlocked. */
   async viewsFor(lessons: Lesson[], userId?: string) {
-    if (userId) {
-      const user = await collectionOf(this.lessonRepo, 'users').findOne({ _id: toObjectId(userId) });
-      if (user?.role === UserRole.ADMIN) return lessons.map((lesson) => toPublicLesson(lesson));
-    }
+    if (await isAdmin(this.lessonRepo, userId)) return lessons.map((lesson) => toPublicLesson(lesson));
     const ids = lessons.map((lesson) => lesson.id.toHexString());
     const chapters = await collectionOf(this.lessonRepo, 'chapters').find({ lessons: { $in: ids } }).toArray();
     const courses = await collectionOf(this.lessonRepo, 'courses')
       .find({ _id: { $in: objectIds([...new Set(chapters.map((c) => c.courseId as string))]) } })
       .toArray();
     const offered = await offeredCourses(this.lessonRepo, courses.map((c) => c._id.toHexString()));
-    const hidden = new Set<string>(chapters.filter((c) => !offered.has(c.courseId)).flatMap((c) => c.lessons ?? []));
+    const hidden = new Set<string>(chapters.filter((c) => c.draft === true || !offered.has(c.courseId)).flatMap((c) => c.lessons ?? []));
     const locked = new Set<string>();
     for (const course of courses) {
       const order: string[] = course.chapters ?? [];
-      const open = await this.reached(course._id.toHexString(), userId, order.length);
+      const open = await this.openModules(course._id.toHexString(), order, userId);
       for (const chapter of chapters) {
-        if (order.indexOf(chapter._id.toHexString()) >= open) {
+        if (chapter.courseId === course._id.toHexString() && !open.has(chapter._id.toHexString())) {
           (chapter.lessons as string[]).forEach((id) => locked.add(id));
         }
       }
@@ -134,20 +141,26 @@ export class LessonService extends BaseService<Lesson> {
     return { chapter, enrollment: chapter && (await this.enrolledRepo.findOneBy({ userId, courseId: chapter.courseId })) };
   }
 
+  private async assertNoDraft(chapter: Record<string, any> | null, userId: string) {
+    if (chapter?.draft === true && !(await isAdmin(this.lessonRepo, userId))) throw new NotFoundException('There is No Document');
+  }
+
   async practiceStatus(lessonId: string, userId: string) {
     const lesson = await this.findOne(lessonId);
-    const { enrollment } = await this.enrollmentFor(lesson, userId);
+    const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
+    await this.assertNoDraft(chapter, userId);
     return { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
   }
 
   async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: string) {
     const lesson = await this.findOne(lessonId);
+    const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
+    await this.assertNoDraft(chapter, userId);
     const problems = solvableProblems(lesson);
     const problem = problemId === undefined ? problems[0] : problems.find((p) => p.id === problemId);
     if (!problem) {
       throw new NotFoundException('This lesson has no such practice problem');
     }
-    const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     if (!chapter) throw new NotFoundException('There is No Document');
     if (!enrollment) throw new ForbiddenException('Enroll in this course first');
 

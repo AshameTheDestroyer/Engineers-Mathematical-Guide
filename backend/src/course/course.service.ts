@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
@@ -7,7 +7,8 @@ import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
-import { TEXT_FIELDS, assertPublishable, courseProblems, courseTextProblems } from './publish-gate';
+import { changeModules } from 'src/user-enrolled-courses/progress-fit';
+import { drafts, TEXT_FIELDS, assertPublishable, courseProblems, courseTextProblems } from './publish-gate';
 
 @Injectable()
 export class CourseService extends BaseService<Course> {
@@ -41,12 +42,14 @@ export class CourseService extends BaseService<Course> {
     if (updateDto.showcaseNotice !== undefined && (await this.findOne(id)).showcase !== true) {
       delete updateDto.showcaseNotice;
     }
+    let publishing: string[] = [];
     const checked = ['chapters', ...TEXT_FIELDS].some((field) => (updateDto as any)[field] !== undefined);
     if (updateDto.published || checked) {
       const course = await this.findOne(id);
       if (updateDto.published ?? course.published) {
         const next = { ...course, ...defined(updateDto as object), chapters: updateDto.chapters ?? course.chapters };
         await assertPublishable(this.courseRepo, next, course.published ? 'edit' : 'publish');
+        if (!course.published) publishing = (next.chapters ?? []) as string[];
       }
     }
     if(updateDto.image !== undefined) {
@@ -55,7 +58,41 @@ export class CourseService extends BaseService<Course> {
         this.deleteFile(course.image);
       }
     }
-    return await super.update(id,updateDto);
+    if (updateDto.chapters === undefined && publishing.length === 0) return await super.update(id,updateDto);
+    const courseId = new ObjectId(id).toHexString();
+    const updated = await changeModules(this.courseRepo, courseId, async () => {
+      // Publishing a course makes every module in it live.
+      if (publishing.length > 0) {
+        await collectionOf(this.courseRepo, 'chapters').updateMany(
+          { _id: { $in: objectIds(publishing) }, draft: true },
+          { $set: { draft: false } },
+        );
+      }
+      return await super.update(courseId, updateDto);
+    });
+    if (updateDto.chapters === undefined) return updated;
+    await Promise.all(
+      objectIds(updated.chapters).map((_id, index) =>
+        collectionOf(this.courseRepo, 'chapters').updateOne({ _id }, { $set: { sortNumber: index + 1 } }),
+      ),
+    );
+    return updated;
+  }
+
+  async reorderChapters(id: string, chapters: string[]) {
+    const course = await this.findOne(id);
+    const current = new Set(course.chapters ?? []);
+    if (!Array.isArray(chapters) || chapters.length !== current.size || new Set(chapters).size !== current.size || chapters.some((chapterId) => !current.has(chapterId))) {
+      throw new BadRequestException('Module order must include each module of this course once');
+    }
+    return await this.update(id, { chapters });
+  }
+
+  /** The course as visitors and students see it, without draft modules. */
+  async withoutDrafts(course: Course, hidden?: Set<string>): Promise<Course> {
+    const draft = hidden ?? (await drafts(this.courseRepo)).chapters;
+    if (!draft.size || !course.chapters) return course;
+    return { ...course, chapters: course.chapters.filter((id) => !draft.has(id)) };
   }
 
   async isOffered(course: Course, admin = false) {
@@ -77,7 +114,9 @@ export class CourseService extends BaseService<Course> {
     if (offered.length === 0) {
       return { data: [], total: 0, page: options.page || 1, limit: options.limit || 10, totalPages: 0 };
     }
-    return await super.findAll({ ...options, ids: offered });
+    const page = await super.findAll({ ...options, ids: offered });
+    const hidden = (await drafts(this.courseRepo)).chapters;
+    return { ...page, data: await Promise.all(page.data.map((course) => this.withoutDrafts(course, hidden))) };
   }
 
   async remove(id: string): Promise<boolean> {

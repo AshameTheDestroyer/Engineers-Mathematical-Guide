@@ -22,7 +22,7 @@ import { hasSolvedAll, lessonHasTeachingContent } from 'src/lesson/lesson-public
 import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
 import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
-import { fitProgress } from './progress-fit';
+import { advance, averageGrade, isSettled, settle, storedStanding, unchanged } from './progress-fit';
 import { CompleteLessonDto, StartExamDto, UpdateExamDto } from './dto/progress.dto';
 
 const GRACE_MS = 15_000;
@@ -66,7 +66,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const coursesInfo : UserEnrolledCourse[] = await this.userEnrolledCourseRepo.find({where:{userId:String(id)}});
     const courses : (Partial<UserEnrolledCourse>&{course:Course})[] = [];
     for(const courseInfo of coursesInfo) {
-      const course = await this.courseService.findOne(courseInfo.courseId) as Course;
+      const course = await this.courseService.withoutDrafts(await this.courseService.findOne(courseInfo.courseId) as Course);
       await this.fit(courseInfo, await this.plan(courseInfo.courseId));
       const { examReviews, ...info } = courseInfo;
       courses.push({ ...withoutCopy(info), course });
@@ -76,7 +76,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
 
   private async plan(courseId: string): Promise<ChapterPlan[]> {
     const course = await this.courseService.findOne(courseId);
-    const chapters = await findOrdered(this.chapterRepo, course.chapters ?? []);
+    const chapters = (await findOrdered(this.chapterRepo, course.chapters ?? [])).filter((c) => c.draft !== true);
     const lessons = await findOrdered(this.lessonRepo, chapters.flatMap((c) => c.lessons ?? []));
     const known = new Set(lessons.map((l) => l.id.toHexString()));
     return chapters.map((chapter) => {
@@ -86,47 +86,33 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     });
   }
 
-  /** Stores and applies the position that fits the module as it is now. */
+  /** Stores and applies the standing that fits the course as it is now. */
   private async fit(enrollment: UserEnrolledCourse, plan: ChapterPlan[]): Promise<UserEnrolledCourse> {
-    const changes = fitProgress(enrollment, plan);
-    if (!changes) return enrollment;
-    const current = plan[(enrollment.chapterNum ?? 1) - 1];
-    const inExam = changes.canDoExam && enrollment.exam?.chapterId === current.id && !enrollment.exam.result;
+    const next = settle(enrollment, plan);
+    if (isSettled(enrollment, plan, next)) {
+      enrollment.completedChapters = next.completedChapters;
+      enrollment.currentChapter = next.currentChapter;
+      return enrollment;
+    }
+    const changes = storedStanding(enrollment, plan, next);
     const result = await this.userEnrolledCourseRepo.updateOne(
-      { _id: enrollment.id, chapterNum: enrollment.chapterNum, lessonNum: enrollment.lessonNum },
-      { $set: { ...changes, ...(inExam ? { 'exam.lessonNum': changes.lessonNum } : {}) } },
+      unchanged(enrollment.id, enrollment),
+      { $set: changes },
     );
     if (result.modifiedCount === 0) return enrollment;
-    Object.assign(enrollment, changes);
-    if (inExam) enrollment.exam!.lessonNum = changes.lessonNum;
+    Object.assign(enrollment, next);
+    if ('exam' in changes) enrollment.exam = null;
+    else if ('exam.lessonNum' in changes) enrollment.exam!.lessonNum = next.lessonNum;
     return enrollment;
   }
 
   private advance(enrollment: UserEnrolledCourse, plan: ChapterPlan[]) {
-    let chapterNum = enrollment.chapterNum ?? 1;
-    let lessonNum = (enrollment.lessonNum ?? 1) + 1;
-    while (plan[chapterNum - 1] && lessonNum > plan[chapterNum - 1].count) {
-      chapterNum += 1;
-      lessonNum = 1;
-    }
-    const total = plan.reduce((sum, c) => sum + c.count, 0);
-    const finished = plan.slice(0, chapterNum - 1).reduce((sum, c) => sum + c.count, 0) + lessonNum - 1;
-    const next = plan[chapterNum - 1];
-    return {
-      chapterNum,
-      lessonNum,
-      canDoExam: next != null && next.hasExam && lessonNum === next.count,
-      progress: total > 0 ? Math.round((finished / total) * 100) : 0,
-      lastStudied: new Date(),
-    };
+    return { ...advance(enrollment, plan), lastStudied: new Date() };
   }
 
   private async recordPassedCourse(enrollment: UserEnrolledCourse, grades: Record<string, number>) {
     const { userId, courseId } = enrollment;
-    const values = Object.values(grades);
-    const grade = values.length
-      ? Number((values.reduce((a, b) => a + b, 0) / values.length).toFixed(2))
-      : 100;
+    const grade = averageGrade(grades);
     if (await this.passedRepo.findOneBy({ userId, courseId })) return;
     await this.passedRepo.save({ userId, courseId, grade, gradedDate: new Date(), certificateLink: '' });
   }
@@ -134,7 +120,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   async completeLesson(enrollment: UserEnrolledCourse, dto: CompleteLessonDto) {
     const plan = await this.plan(enrollment.courseId);
     await this.fit(enrollment, plan);
-    const current = plan[(enrollment.chapterNum ?? 1) - 1];
+    const current = plan.find((c) => c.id === enrollment.currentChapter);
     const lessonNum = enrollment.lessonNum ?? 1;
     if (current?.id !== dto.chapterId || lessonNum !== dto.lessonNum) {
       throw new ConflictException('This is not the current lesson');
@@ -152,11 +138,11 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     }
     const changes = this.advance(enrollment, plan);
     const result = await this.userEnrolledCourseRepo.updateOne(
-      { _id: enrollment.id, chapterNum: enrollment.chapterNum, lessonNum: enrollment.lessonNum },
+      unchanged(enrollment.id, enrollment),
       { $set: changes },
     );
     if (result.modifiedCount === 0) throw new ConflictException('Progress has already changed');
-    if (changes.chapterNum > plan.length) {
+    if (changes.currentChapter == null) {
       await this.recordPassedCourse(enrollment, enrollment.grades ?? {});
     }
     return withoutCopy(await this.findOne(enrollment.id.toHexString()));
@@ -261,7 +247,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       if (existing.exam.chapterId === dto.chapterId) return this.view(existing, await this.keepCopy(existing));
       throw new ConflictException('Another exam is in progress');
     }
-    const current = plan[(enrollment.chapterNum ?? 1) - 1];
+    const current = plan.find((c) => c.id === enrollment.currentChapter);
     if (current?.id !== dto.chapterId || !current.hasExam || (enrollment.lessonNum ?? 1) !== current.count) {
       throw new ForbiddenException('Finish the chapter lessons before taking this exam');
     }
@@ -283,7 +269,10 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       tab: 0,
       result: null,
     };
-    await this.userEnrolledCourseRepo.updateOne({ _id: enrollment.id }, { $set: { exam } });
+    const { modifiedCount } = await this.userEnrolledCourseRepo.updateOne(unchanged(enrollment.id, enrollment), {
+      $set: { exam, completedChapters: enrollment.completedChapters, currentChapter: current.id },
+    });
+    if (modifiedCount === 0) throw new ConflictException('Progress has already changed');
     return this.view(enrollment, exam);
   }
 
@@ -335,7 +324,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
 
     const plan = await this.plan(enrollment.courseId);
     await this.fit(enrollment, plan);
-    const current = plan[(enrollment.chapterNum ?? 1) - 1];
+    const current = plan.find((c) => c.id === enrollment.currentChapter);
     if (current?.id !== exam.chapterId) throw new ConflictException('Progress has already changed');
 
     const questions = exam.questions ?? [];
@@ -359,7 +348,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       grades = { ...grades, [exam.chapterId]: result.grade };
       const next = this.advance(enrollment, plan);
       Object.assign(changes, next, { grades });
-      finishedCourse = next.chapterNum > plan.length;
+      finishedCourse = next.currentChapter == null;
     }
     const update = await this.userEnrolledCourseRepo.updateOne(
       { _id: enrollment.id, 'exam.chapterId': exam.chapterId, 'exam.result': null } as any,

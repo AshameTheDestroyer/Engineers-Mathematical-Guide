@@ -1,5 +1,7 @@
 import { AdminOnly } from 'src/auth/access';
-import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
+import { AuthRequest } from 'src/utils/types';
 import { QuestionService } from './question.service';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
@@ -25,11 +27,12 @@ export class QuestionController {
   }
 
   @Get()
+  @UseGuards(OptionalAuthorizedGuard)
   @ApiOperation({ summary: 'Find Questions' })
   @ApiResponse({ status: 200,type:[Question] })
   @UsePipes(ValidationPipe)
-  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<ReturnType<typeof toPublicQuestion>>> {
-    const page = await this.questionService.findAll({ ...option, fields: undefined } as QueryOptions<Question>);
+  async findAll(@Query() option: QueryOptionsDto, @Req() request: AuthRequest) : Promise<PaginatedResult<ReturnType<typeof toPublicQuestion>>> {
+    const page = await this.questionService.findVisible({ ...option, fields: undefined } as QueryOptions<Question>, request.userId?.toHexString());
     return { ...page, data: page.data.map(toPublicQuestion) };
   }
 

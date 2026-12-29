@@ -48,6 +48,7 @@ type BackendChapter = {
     quizQuestions?: Array<string>;
     lessons?: Array<string>;
     courseId: string;
+    draft?: boolean;
 };
 
 type BackendLesson = {
@@ -127,11 +128,14 @@ type BackendEnrollment = {
     id: string;
     userId: string;
     courseId: string;
-    chapterNum?: number;
+    completedChapters?: Array<string>;
+    currentChapter?: string | null;
     lessonNum?: number;
     canDoExam?: boolean;
     progress?: number;
     grades?: Record<string, number>;
+    lastStudied?: string;
+    exam?: { startedAt?: string } | null;
     course: BackendCourse;
 };
 
@@ -392,7 +396,10 @@ export async function FetchCourse(
     }
     const [tags, chapters, students] = await Promise.all([
         GetTags(),
-        GetMany<BackendChapter>("chapters", course.chapters ?? []),
+        // Drafts are edited in the dashboard. Study screens show what students see, for admins too.
+        GetMany<BackendChapter>("chapters", course.chapters ?? []).then((all) =>
+            all.filter((chapter) => !chapter.draft)
+        ),
         Get<Array<{ username: string; grade: number }>>(
             `/user-passed-courses/course/${course.id}`
         ),
@@ -954,6 +961,36 @@ async function FindEnrollment(courseID: string | undefined) {
     return { enrollment, chapters };
 }
 
+/** When the student last enrolled, advanced or began the running exam in a course. */
+function LastActivity({ id, lastStudied, exam }: BackendEnrollment) {
+    // Older records may lack a date. The start of an id holds its creation time in seconds.
+    const created = parseInt(id.slice(0, 8), 16) * 1000;
+    return Math.max(
+        ...[created, Date.parse(lastStudied ?? ""), Date.parse(exam?.startedAt ?? "")].filter(
+            Number.isFinite
+        ),
+        0
+    );
+}
+
+/**
+ * The courses the signed-in student is enrolled in, the one to continue first:
+ * unfinished before finished, and within each the most recently studied.
+ */
+export async function FetchEnrolledCourseIDs(): Promise<Array<string>> {
+    const me = GetSessionUserID();
+    if (me == null) {
+        return [];
+    }
+    return (await GetEnrollments(me))
+        .sort(
+            (a, b) =>
+                Number(a.currentChapter == null) - Number(b.currentChapter == null) ||
+                LastActivity(b) - LastActivity(a)
+        )
+        .map((enrollment) => enrollment.courseId);
+}
+
 export async function FetchEnrollment(
     courseID: string | undefined,
     username: string | undefined
@@ -989,24 +1026,29 @@ export async function FetchEnrollment(
         };
     }
     const { enrollment, chapters } = found;
-    const chapterNum = enrollment.chapterNum ?? 1;
     const lessonNum = enrollment.lessonNum ?? 1;
+    const completed = enrollment.completedChapters ?? [];
+    const current = enrollment.currentChapter ?? undefined;
 
     return {
         course: enrollment.courseId,
         username,
-        progress: chapters.slice(0, chapterNum).map((chapter, i) => {
-            const count = LessonCount(chapter);
-            return {
-                module: chapter.id,
-                "finished-lessons":
-                    i < chapterNum - 1
-                        ? count
-                        : // Only passing the exam finishes the last step of the current module.
-                          Math.max(0, Math.min(count - 1, lessonNum - 1)),
-                grade: enrollment.grades?.[chapter.id],
-            };
-        }),
+        current,
+        // Only open modules appear here.
+        progress: chapters
+            .filter((chapter) => chapter.id == current || completed.includes(chapter.id))
+            .map((chapter) => {
+                const count = LessonCount(chapter);
+                return {
+                    module: chapter.id,
+                    "finished-lessons":
+                        chapter.id != current
+                            ? count
+                            : // Only passing the exam finishes the last step of the current module.
+                              Math.max(0, Math.min(count - 1, lessonNum - 1)),
+                    grade: enrollment.grades?.[chapter.id],
+                };
+            }),
     };
 }
 

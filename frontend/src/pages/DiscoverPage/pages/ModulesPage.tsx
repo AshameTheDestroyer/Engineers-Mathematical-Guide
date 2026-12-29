@@ -6,7 +6,7 @@ import { useParams } from "react-router-dom";
 import { Title } from "@/components/Title/Title";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
-import { IsModuleLocked } from "../components/LockedModule";
+import { UnlockedBy } from "../components/LockedModule";
 import { ModuleCard } from "../components/ModuleCard";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { CourseBanner } from "../components/CourseBanner";
@@ -151,9 +151,15 @@ export const ModulesPage: FC = () => {
                         courseID={course.id}
                         enrollment={enrollment}
                         unlockedBy={
-                            IsModuleLocked(i, enrollment)
-                                ? modules[i - 1].title
-                                : undefined
+                            modules.find(
+                                (other) =>
+                                    other.id ==
+                                    UnlockedBy(
+                                        modules.map((item) => item.id),
+                                        module.id,
+                                        enrollment
+                                    )
+                            )?.title
                         }
                     />
                 ))}

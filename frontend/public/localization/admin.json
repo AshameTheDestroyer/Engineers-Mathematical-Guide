@@ -1,4 +1,11 @@
 {
+    "copy-choices": {"en": "Copy choices into empty boxes of the other language", "ar": "انسخ الخيارات إلى الحقول الفارغة في اللغة الأخرى"},
+    "question-order-hint": {"en": "The order applies to later attempts. With questions per attempt set, linked lessons come in lesson order and this order counts only among questions of the same lesson.", "ar": "ينطبق هذا الترتيب على المحاولات اللاحقة. عند تحديد عدد الأسئلة في كل محاولة تأتي الدروس المرتبطة بترتيب الدروس، ولا يُعتد بهذا الترتيب إلا بين أسئلة الدرس نفسه."},
+    "row-lesson": {"en": "Lesson", "ar": "الدرس"},
+    "draft": {"en": "Draft", "ar": "مسودة"},
+    "release": {"en": "Release", "ar": "إتاحة للطلاب"},
+    "released": {"en": "The module is released and students can now see it.", "ar": "أصبحت الوحدة متاحة ويراها الطلاب الآن."},
+    "draft-hint": {"en": "New modules on a published course start as drafts that students cannot see. Release a complete draft to show it. Releasing cannot be undone.", "ar": "تبدأ الوحدات الجديدة في المقرر المنشور كمسودات لا يراها الطلاب. أتِح المسودة المكتملة لإظهارها. لا يمكن التراجع عن الإتاحة."},
     "problem-kind": {"en": "Answer type", "ar": "نوع الإجابة"},
     "kind-choice": {"en": "Multiple choice", "ar": "اختيار من متعدد"},
     "kind-typed": {"en": "Typed number", "ar": "إدخال عدد"},

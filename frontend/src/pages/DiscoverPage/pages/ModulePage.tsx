@@ -1,4 +1,7 @@
 import { FC } from "react";
+import { useMain } from "@/contexts";
+import { EnrollmentPrompt } from "../components/EnrollmentPrompt";
+import { useGetEnrollmentByID } from "@/services/Enrollments/useGetEnrollmentByID";
 import { useParams } from "react-router-dom";
 import { Title } from "@/components/Title/Title";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -25,6 +28,12 @@ export const ModulePage: FC = () => {
     });
 
     const unlockedBy = useModuleLock(courseID, moduleID);
+    const { myUser } = useMain();
+    const { data: enrollment } = useGetEnrollmentByID(
+        courseID,
+        myUser?.username,
+        { usesSuspense: true, enabled: courseID != null && myUser != null }
+    );
 
     if (courseID == null || moduleID == null || module == null) {
         return (
@@ -45,10 +54,20 @@ export const ModulePage: FC = () => {
     }
 
     return (
-        <Flexbox className="grow" variant="main">
+        <Flexbox className="grow" variant="main" direction="column">
             <Title>{module.title}</Title>
 
-            <LessonDropView className="-m-page" />
+            {enrollment == null ? (
+                <>
+                    <EnrollmentPrompt
+                        courseID={courseID}
+                        message={myUser == null ? "join-course" : "join-module"}
+                    />
+                    <LessonDropView className="-mx-page -mb-page min-w-0" />
+                </>
+            ) : (
+                <LessonDropView className="-m-page" />
+            )}
 
             <DoubleCogIcon
                 className="text-background-dark -left-page -bottom-1/10 fixed z-[-1]"

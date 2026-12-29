@@ -35,9 +35,11 @@ const ListEditor: FC<{
     load: () => Promise<Array<AdminRecord>>;
     titleKey?: string;
     extra?: (item: AdminRecord) => ReactNode;
+    badge?: (item: AdminRecord) => ReactNode;
+    details?: (item: AdminRecord, refresh: () => void) => ReactNode;
     reorder?: (ids: Array<string>) => Promise<void>;
     tools?: (count: number) => ReactNode;
-}> = ({ heading, config, load, titleKey = "title", extra, reorder, tools }) => {
+}> = ({ heading, config, load, titleKey = "title", extra, badge, details, reorder, tools }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [items, setItems] = useState<Array<AdminRecord>>();
@@ -98,10 +100,12 @@ const ListEditor: FC<{
                 return (
                     <div
                         key={item.id}
+                        data-item={item.id}
                         className="border-tertiary-light-active flex flex-wrap items-center gap-2 rounded-xl border-2 p-3"
                     >
                         <span className="min-w-40 grow">
-                            {title[language as "en" | "ar"] || title.en}
+                            {title[language as "en" | "ar"] || title.en || title.ar}
+                            {badge?.(item)}
                         </span>
                         {reorder != null && (
                             <>
@@ -160,10 +164,52 @@ const ListEditor: FC<{
                         >
                             {T("delete")}
                         </Button>
+                        {details?.(item, Refresh)}
                     </div>
                 );
             })}
         </section>
+    );
+};
+
+/** Makes a complete draft module visible to students. */
+const ReleaseDraft: FC<{ chapterID: string; onReleased: () => void }> = ({
+    chapterID,
+    onReleased,
+}) => {
+    const T = useAdminLocale();
+    const { Alert } = useToast();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string>();
+    return (
+        <div className="flex w-full flex-col items-start gap-2">
+            <Button
+                type="button"
+                thickness="thin"
+                variant="success"
+                disabled={busy}
+                onClick={async () => {
+                    setBusy(true);
+                    setError(undefined);
+                    try {
+                        await HTTPManager.post(`/chapters/${chapterID}/release`);
+                        Alert(T("released"), { type: "success" });
+                        onReleased();
+                    } catch (e) {
+                        setError(ErrorMessage(e));
+                    } finally {
+                        setBusy(false);
+                    }
+                }}
+            >
+                {T("release")}
+            </Button>
+            {error && (
+                <p role="alert" className="text-vibrant-red-normal whitespace-pre-line break-words font-bold">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 };
 
@@ -252,10 +298,12 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
 
 export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
     const T = useAdminLocale();
+    const { language } = useLocalization();
     const [view, setView] = useState<{
         kind: "lessons" | "questions";
         chapterID: string;
     }>();
+    const [published, setPublished] = useState(false);
 
     if (view?.kind == "lessons") {
         const lessons: AdminResource = {
@@ -405,16 +453,39 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     heading="questions"
                     titleKey="question"
                     tools={(bank) => (
-                        <ExamLength chapterID={view.chapterID} bank={bank} />
+                        <>
+                            <ExamLength chapterID={view.chapterID} bank={bank} />
+                            {bank > 1 && <p id="question-order-hint">{T("question-order-hint")}</p>}
+                        </>
                     )}
                     config={questions}
-                    load={async () =>
-                        AdminListByIDs(
-                            "questions",
-                            (await AdminGet(`/chapters/${view.chapterID}`))
-                                .quizQuestions ?? []
+                    load={async () => {
+                        const chapter = await AdminGet(`/chapters/${view.chapterID}`);
+                        const [bank, lessons] = await Promise.all([
+                            AdminListByIDs("questions", chapter.quizQuestions ?? []),
+                            AdminListByIDs("lessons", chapter.lessons ?? []),
+                        ]);
+                        return bank.map((question) => {
+                            const index = lessons.findIndex((lesson) => lesson.id == question.lessonId);
+                            return index < 0
+                                ? question
+                                : { ...question, lesson: { number: index + 1, title: ToBilingual(lessons[index].title) } };
+                        });
+                    }}
+                    badge={({ lesson }) =>
+                        lesson && (
+                            <span data-linked-lesson className="mt-1 block text-sm opacity-80">
+                                {T("row-lesson")} {lesson.number}:{" "}
+                                {lesson.title[language] || lesson.title.en || lesson.title.ar}
+                            </span>
                         )
                     }
+                    reorder={async (ids) => {
+                        await HTTPManager.patch(
+                            `/chapters/${view.chapterID}/questions`,
+                            { quizQuestions: ids }
+                        );
+                    }}
                 />
             </div>
         );
@@ -465,12 +536,32 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
         <ListEditor
             heading="modules"
             config={chapters}
-            load={async () =>
-                AdminListByIDs(
-                    "chapters",
-                    (await AdminGet(`/courses/${courseID}`)).chapters ?? []
+            load={async () => {
+                const course = await AdminGet(`/courses/${courseID}`);
+                setPublished(course.published == true);
+                return await AdminListByIDs("chapters", course.chapters ?? []);
+            }}
+            tools={() => published && <p>{T("draft-hint")}</p>}
+            badge={(chapter) =>
+                chapter.draft && (
+                    <span
+                        data-draft
+                        className="bg-tertiary-normal text-tertiary-light mx-2 inline-block rounded-full px-3 text-sm font-bold"
+                    >
+                        {T("draft")}
+                    </span>
                 )
             }
+            details={(chapter, refresh) =>
+                chapter.draft && (
+                    <ReleaseDraft chapterID={chapter.id} onReleased={refresh} />
+                )
+            }
+            reorder={async (ids) => {
+                await HTTPManager.patch(`/courses/${courseID}/chapters`, {
+                    chapters: ids,
+                });
+            }}
             extra={(chapter) => (
                 <>
                     <Button

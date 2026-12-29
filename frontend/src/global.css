@@ -475,3 +475,10 @@ body.dark-themed {
         @apply bg-background-normal-hover;
     }
 }
+
+/* On phones the floating assistant button would cover lesson and exam content. */
+@media (width < 40rem) {
+    body:has([data-lesson-page]) [data-assistant-button] {
+        display: none;
+    }
+}

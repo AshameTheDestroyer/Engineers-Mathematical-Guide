@@ -19,7 +19,7 @@ import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
 import { Typography } from "@/components/Typography/Typography";
 import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { QuestionContainer, QuestionContainerProps } from "./QuestionContainer";
-import { FormulaText } from "@/components/MathExpression/FormulaText";
+import { FormulaText, UnbrokenFormulas } from "@/components/MathExpression/FormulaText";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useExamination } from "@/components/ExaminationProvider/ExaminationProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
@@ -303,7 +303,9 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                   )
                         }
                         paragraph={
-                            review?.result != null
+                            review != null && otherExam != null
+                                ? T("review-blocked")
+                                : review?.result != null
                                 ? T(
                                       review.result.passed
                                           ? "review-passed"
@@ -321,7 +323,19 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         }
                         buttons={
                             <ButtonBox className="justify-center">
-                                {review != null && (
+                                {review != null && otherExam != null ? (
+                                    <Button
+                                        thickness="thick"
+                                        variant="primary"
+                                        link={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                                            courseID: otherExam.courseID,
+                                            moduleID: otherExam.moduleID,
+                                            lessonID: otherExam.lessonID,
+                                        })}
+                                    >
+                                        {T("go-to-exam")}
+                                    </Button>
+                                ) : review != null && (
                                     <Button
                                         thickness="thick"
                                         variant="primary"
@@ -390,10 +404,11 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                     />
                 ) : (
                     <Flexbox
-                        className="w-full sm:p-4"
+                        className="exam-text w-full min-w-0 sm:p-4"
                         gap="8"
                         direction="column"
                     >
+                      <UnbrokenFormulas value>
                         {showCorrectAnswers && (
                             <Typography
                                 variant="p"
@@ -548,6 +563,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                 </Locale>
                             </Button>
                         </Flexbox>
+                      </UnbrokenFormulas>
                     </Flexbox>
                 )}
             </Flexbox>

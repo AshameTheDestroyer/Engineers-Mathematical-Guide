@@ -3,11 +3,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
-import { QueryBuilderService } from 'src/query-builder/query-builder.service';
+import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { Chapter } from './entities/chapter.entity';
 import { BaseService } from 'src/base/base.service';
-import { UserRole } from 'src/utils/types';
-import { assertNewChapter, assertStaysComplete, offeredCourses } from 'src/course/publish-gate';
+import { keepEarlierOrder } from 'src/question/keep-earlier-order';
+import { changeModules } from 'src/user-enrolled-courses/progress-fit';
+import { assertReleasable, assertStaysComplete, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
 
 @Injectable()
 export class ChapterService extends BaseService<Chapter> {
@@ -18,15 +19,17 @@ export class ChapterService extends BaseService<Chapter> {
     super(chapterRepo,chapterQueryBuilder)
   }
 
-  /** Drops the modules of courses that are not offered, unless an admin asks. */
+  async findPage(options: QueryOptions<Chapter>, userId?: string) {
+    const exclude = (await isAdmin(this.chapterRepo, userId)) ? [] : [...(await drafts(this.chapterRepo)).chapters];
+    const page = await this.findAll({ ...options, exclude });
+    return { ...page, data: await this.visibleTo(page.data, userId) };
+  }
+
+  /** Drops drafts and the modules of courses that are not offered, unless an admin asks. */
   async visibleTo(chapters: Chapter[], userId?: string): Promise<Chapter[]> {
-    if (chapters.length === 0) return chapters;
-    if (userId) {
-      const user = await collectionOf(this.chapterRepo, 'users').findOne({ _id: toObjectId(userId) });
-      if (user?.role === UserRole.ADMIN) return chapters;
-    }
+    if (chapters.length === 0 || (await isAdmin(this.chapterRepo, userId))) return chapters;
     const offered = await offeredCourses(this.chapterRepo, [...new Set(chapters.map((c) => c.courseId))]);
-    return chapters.filter((chapter) => offered.has(chapter.courseId));
+    return chapters.filter((chapter) => chapter.draft !== true && offered.has(chapter.courseId));
   }
 
   async findVisible(id: string, userId?: string): Promise<Chapter> {
@@ -37,11 +40,15 @@ export class ChapterService extends BaseService<Chapter> {
 
   async create(createDto: DeepPartial<Chapter>): Promise<Chapter> {
     const courseId = toObjectId(createDto.courseId as string);
-    await assertNewChapter(this.chapterRepo, courseId, createDto);
-    const chapter = await super.create(createDto);
-    await collectionOf(this.chapterRepo, 'courses').updateOne(
-      { _id: courseId },
-      { $addToSet: { chapters: chapter.id.toHexString() } },
+    const course = await collectionOf(this.chapterRepo, 'courses').findOne({ _id: courseId });
+    const data: any = { ...createDto };
+    delete data.draft;
+    const chapter = await super.create(course?.published === true ? { ...data, draft: true } : data);
+    await changeModules(this.chapterRepo, courseId.toHexString(), () =>
+      collectionOf(this.chapterRepo, 'courses').updateOne(
+        { _id: courseId },
+        { $addToSet: { chapters: chapter.id.toHexString() } },
+      ),
     );
     return chapter;
   }
@@ -49,12 +56,28 @@ export class ChapterService extends BaseService<Chapter> {
   async update(id: string, updateDto: DeepPartial<Chapter>): Promise<Chapter> {
     const chapter = await this.findOne(id);
     const chapterId = chapter.id.toHexString();
-    const { courseId, ...changes } = updateDto as any;
+    const { courseId, draft, ...changes } = updateDto as any;
     if (courseId !== undefined && courseId !== chapter.courseId) {
       throw new BadRequestException('A module cannot move to another course');
     }
-    await assertStaysComplete(this.chapterRepo, { chapters: chapterId }, { chapters: { [chapterId]: changes } });
+    if (chapter.draft !== true) {
+      await assertStaysComplete(this.chapterRepo, { chapters: chapterId }, { chapters: { [chapterId]: changes } });
+    }
+    if (Array.isArray(changes.quizQuestions)) {
+      await keepEarlierOrder(this.chapterRepo, chapterId, chapter.quizQuestions, changes.quizQuestions);
+    }
     return await super.update(id, changes);
+  }
+
+  /** Opens a complete draft to students for good. */
+  async release(id: string) {
+    const chapter = await this.findOne(id);
+    if (chapter.draft !== true) throw new BadRequestException('This module is already released');
+    await assertReleasable(this.chapterRepo, chapter.id.toHexString());
+    await changeModules(this.chapterRepo, chapter.courseId, () =>
+      this.chapterRepo.updateOne({ _id: chapter.id }, { $set: { draft: false } }),
+    );
+    return await this.findOne(id);
   }
 
   async reorderLessons(id: string, lessons: string[]) {
@@ -64,7 +87,9 @@ export class ChapterService extends BaseService<Chapter> {
       throw new BadRequestException('Lesson order must include each lesson of this module once');
     }
     const key = chapter.id.toHexString();
-    await assertStaysComplete(this.chapterRepo, { chapters: key }, { chapters: { [key]: { lessons } } });
+    if (chapter.draft !== true) {
+      await assertStaysComplete(this.chapterRepo, { chapters: key }, { chapters: { [key]: { lessons } } });
+    }
     await this.chapterRepo.updateOne({ _id: toObjectId(id) }, { $set: { lessons } });
     await Promise.all(
       lessons.map((lessonId, index) =>
@@ -77,13 +102,29 @@ export class ChapterService extends BaseService<Chapter> {
     return await this.findOne(id);
   }
 
+  async reorderQuestions(id: string, quizQuestions: string[]) {
+    const chapter = await this.findOne(id);
+    const current = new Set(chapter.quizQuestions ?? []);
+    if (!Array.isArray(quizQuestions) || quizQuestions.length !== current.size || new Set(quizQuestions).size !== current.size || quizQuestions.some((questionId) => !current.has(questionId))) {
+      throw new BadRequestException('Question order must include each exam question of this module once');
+    }
+    return await this.update(id, { quizQuestions });
+  }
+
   async remove(id: string): Promise<boolean> {
     const chapter = await this.findOne(id);
     const chapterId = chapter.id.toHexString();
-    await assertStaysComplete(this.chapterRepo, { chapters: chapterId }, { chapters: { [chapterId]: null } });
+    if (chapter.draft !== true) {
+      await assertStaysComplete(this.chapterRepo, { chapters: chapterId }, { chapters: { [chapterId]: null } });
+    }
     await collectionOf(this.chapterRepo, 'lessons').deleteMany({ _id: { $in: objectIds(chapter.lessons) } });
     await collectionOf(this.chapterRepo, 'questions').deleteMany({ chapterId });
-    await collectionOf(this.chapterRepo, 'courses').updateMany({}, { $pull: { chapters: chapterId } } as any);
+    const courses = collectionOf(this.chapterRepo, 'courses');
+    for (const course of await courses.find({ chapters: chapterId }).toArray()) {
+      await changeModules(this.chapterRepo, course._id.toHexString(), () =>
+        courses.updateOne({ _id: course._id }, { $pull: { chapters: chapterId } } as any),
+      );
+    }
     return await super.remove(id);
   }
 }

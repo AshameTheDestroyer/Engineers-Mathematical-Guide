@@ -5,6 +5,8 @@ import { MongoRepository, ObjectLiteral } from 'typeorm';
 
 export interface QueryOptions<T> {
   ids?: string[];
+  /** Left out of the result and its count. Never read from a request. */
+  exclude?: string[];
   fields?: (keyof T)[];
   page?: number;
   limit?: number;
@@ -31,6 +33,9 @@ export class QueryBuilderService<T extends ObjectLiteral> {
     if (options.ids && options.ids.length > 0) {
       const objectIds : ObjectId[] = options.ids.filter(isObjectId).map((id) => new ObjectId(id));
       filter._id = { $in: objectIds };
+    }
+    if (options.exclude?.length) {
+      filter._id = { ...filter._id, $nin: options.exclude.filter(isObjectId).map((id) => new ObjectId(id)) };
     }
 
     // Field selection (projection)

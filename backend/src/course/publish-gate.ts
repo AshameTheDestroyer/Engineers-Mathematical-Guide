@@ -4,6 +4,7 @@ import { MongoRepository, ObjectLiteral } from 'typeorm';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
 import { correctOptions } from 'src/question/exam-grading';
 import { validLength } from 'src/question/exam-draw';
+import { UserRole } from 'src/utils/types';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { isTyped, validExpected, validTolerance, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
@@ -91,13 +92,15 @@ async function load<T>(repo: Repo, kind: Kind, ids: string[], change: Change): P
   return byId;
 }
 
-/** Lists everything a course still needs before students can take it. */
-export async function courseProblems(repo: Repo, chapterIds: string[] = [], change: Change = {}): Promise<string[]> {
+/** Lists everything a course still needs before students can take it. Drafts count only when asked for. */
+export async function courseProblems(repo: Repo, chapterIds: string[] = [], change: Change = {}, withDrafts = false): Promise<string[]> {
   const removed = change.chapters ?? {};
-  const ids = list(chapterIds).filter((id) => removed[id] !== null);
+  const stored = list(chapterIds).filter((id) => removed[id] !== null);
+  const chapters = await load<Chapter>(repo, 'chapters', stored, change);
+  const ids = withDrafts ? stored : stored.filter((id) => chapters.get(id)?.draft !== true);
+  if (!withDrafts) for (const [id, chapter] of chapters) if (chapter.draft === true) chapters.delete(id);
   if (ids.length === 0) return ['Add at least one module.'];
 
-  const chapters = await load<Chapter>(repo, 'chapters', ids, change);
   const all = [...chapters.values()];
   const [lessons, questions] = await Promise.all([
     load<Lesson>(repo, 'lessons', all.flatMap((c) => list(c.lessons)), change),
@@ -133,6 +136,11 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
     if (questionIds.length === 0) problems.push(`${where} needs at least one exam question.`);
     const length = chapter.quizLength;
     if (length != null && !validLength(length, questionIds.length)) {
+      const left = questionIds.length;
+      if (left > 0 && left < list(chapter.quizQuestions).length && Number.isInteger(length) && length > left) {
+        problems.push(`${where} asks ${length} questions per attempt, and deleting this question would leave only ${left}. Lower questions per attempt to ${left} or fewer first.`);
+        return;
+      }
       const range = questionIds.length ? `from 1 to ${questionIds.length}` : 'only once the module has questions';
       problems.push(`${where} needs questions per attempt to be a whole number ${range}, no more than its ${questionIds.length} exam question(s). It is set to ${length}.`);
     }
@@ -174,7 +182,7 @@ export async function assertPublishable(
   course: CourseText & { chapters?: any },
   mode: 'create' | 'publish' | 'edit' = 'publish',
 ) {
-  const problems = [...courseTextProblems(course), ...(await courseProblems(repo, course.chapters ?? []))];
+  const problems = [...courseTextProblems(course), ...(await courseProblems(repo, course.chapters ?? [], {}, mode !== 'edit'))];
   if (problems.length === 0) return;
   if (mode === 'edit') {
     throw new BadRequestException([
@@ -188,16 +196,17 @@ export async function assertPublishable(
 }
 
 /** Refuses a change that would leave a published course incomplete. */
-export async function assertStaysComplete(repo: Repo, filter: object, change: Change, addChapter?: string) {
+export async function assertStaysComplete(repo: Repo, filter: object, change: Change) {
   const courses = await collectionOf(repo, 'courses').find({ ...filter, published: true }).toArray();
   for (const course of courses) {
-    const ids: string[] = [...list<string>(course.chapters), ...(addChapter ? [addChapter] : [])];
+    const ids: string[] = list<string>(course.chapters);
     const problems = await courseProblems(repo, ids, change);
     if (problems.length > 0) {
+      const fixable = problems.every((problem) => problem.includes('Lower questions per attempt'));
       throw new BadRequestException([
         'This change was not saved because the course is published.',
         ...problems,
-        'To make this change, unpublish the course first.',
+        ...(fixable ? [] : ['To make this change, unpublish the course first.']),
       ]);
     }
   }
@@ -209,7 +218,7 @@ export async function assertChapterChange(
   id: string,
   value: object | null,
 ) {
-  const chapters = await collectionOf(repo, 'chapters').find({ [field]: id }).toArray();
+  const chapters = (await collectionOf(repo, 'chapters').find({ [field]: id }).toArray()).filter((c) => c.draft !== true);
   if (chapters.length === 0) return;
   await assertStaysComplete(
     repo,
@@ -220,15 +229,32 @@ export async function assertChapterChange(
 
 export async function assertAddition(repo: Repo, chapterId: string, field: 'lessons' | 'quizQuestions', value: object) {
   const chapter = await collectionOf(repo, 'chapters').findOne({ _id: new ObjectId(chapterId) });
-  if (!chapter) return;
+  if (!chapter || chapter.draft === true) return;
   await assertStaysComplete(repo, { chapters: chapterId }, {
     chapters: { [chapterId]: { [field]: [...list<string>(chapter[field]), NEW_ID] } },
     [field === 'lessons' ? 'lessons' : 'questions']: { [NEW_ID]: value },
   });
 }
 
-export async function assertNewChapter(repo: Repo, courseId: ObjectId, value: object) {
-  await assertStaysComplete(repo, { _id: courseId }, { chapters: { [NEW_ID]: value } }, NEW_ID);
+export async function assertReleasable(repo: Repo, chapterId: string) {
+  const problems = await courseProblems(repo, [chapterId], {}, true);
+  if (problems.length > 0) throw new BadRequestException(['This module cannot be released yet.', ...problems]);
+}
+
+/** Draft modules with what they hold, which only admins may read. */
+export async function drafts(repo: Repo) {
+  const found = await collectionOf(repo, 'chapters').find({ draft: true }).toArray();
+  return {
+    chapters: new Set<string>(found.map((c) => c._id.toHexString())),
+    lessons: new Set<string>(found.flatMap((c) => list<string>(c.lessons))),
+    questions: new Set<string>(found.flatMap((c) => list<string>(c.quizQuestions))),
+  };
+}
+
+export async function isAdmin(repo: Repo, userId?: string) {
+  if (!userId) return false;
+  const user = await collectionOf(repo, 'users').findOne({ _id: { $in: objectIds([userId]) } });
+  return user?.role === UserRole.ADMIN;
 }
 
 /** Ids of the given courses whose content non-admins may read. */

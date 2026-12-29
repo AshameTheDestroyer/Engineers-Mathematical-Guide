@@ -101,7 +101,7 @@ describe('exams with a set length', () => {
     const f = await setup();
     await f.questions.remove(f.ids[5]);
     await f.questions.remove(f.ids[4]);
-    await expect(f.questions.remove(f.ids[3])).rejects.toMatchObject(refusal('from 1 to 3'));
+    await expect(f.questions.remove(f.ids[3])).rejects.toMatchObject(refusal('Lower questions per attempt to 3 or fewer first'));
     await f.chapters.update(f.target.chapterId, { quizLength: null });
     await f.questions.remove(f.ids[3]);
     expect(await f.asked()).toEqual(f.ids.slice(0, 3));

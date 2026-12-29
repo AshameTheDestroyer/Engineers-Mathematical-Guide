@@ -9,6 +9,7 @@ function matches(doc: any, filter: any): boolean {
     const is = (value: any) =>
       value === null ? have == null : Array.isArray(have) ? have.some((v) => same(v, value)) : same(have, value);
     if (want && typeof want === 'object' && !(want instanceof ObjectId)) {
+      if ('$nin' in want) return !want.$nin.some(is) && (!want.$in || want.$in.some(is));
       if ('$in' in want) return want.$in.some(is);
       if ('$ne' in want) return !is(want.$ne);
       if ('$exists' in want) return (have !== undefined) === want.$exists;
@@ -58,6 +59,7 @@ export class MemoryDb {
       },
       findOne: async (filter: any) => { const doc = await one(filter?.where ?? filter); return doc && { ...doc }; },
       findOneBy: one,
+      count: async (filter: any) => all(filter).length,
       updateOne: async (filter: any, changes: any) => update(all(filter).slice(0, 1), changes),
       updateMany: async (filter: any, changes: any) => update(all(filter), changes),
       deleteOne: async (filter: any) => {
@@ -65,6 +67,12 @@ export class MemoryDb {
         this.data[name] = this.data[name].filter((other) => other !== doc);
         return { deletedCount: doc ? 1 : 0 };
       },
+      deleteMany: async (filter: any) => {
+        const gone = all(filter);
+        this.data[name] = (this.data[name] ?? []).filter((other) => !gone.includes(other));
+        return { deletedCount: gone.length };
+      },
+      insertOne: async (doc: any) => ({ insertedId: this.add(name, doc)._id }),
       save: async (doc: any) => this.add(name, doc),
       create: (doc: any) => doc,
       manager: {
@@ -94,6 +102,6 @@ export function sampleCourse(db: MemoryDb, practice: object) {
   });
   const enroll = (position: object) =>
     db.add('users-enrolled-courses', { userId: hex(db.add('users', { role: 'student' })), courseId, chapterNum: 1, lessonNum: 1, ...position });
-  const courseService: any = { findOne: async () => course };
+  const courseService: any = { findOne: async () => course, withoutDrafts: async (value: any) => value };
   return { course, courseId, chapters, enroll, courseService };
 }

@@ -111,6 +111,7 @@ export const ChoicesEditor: FC<{
                 </div>
             </div>
         ))}
+        <div className="flex flex-wrap gap-3">
         <Button
             type="button"
             thickness="thin"
@@ -121,6 +122,29 @@ export const ChoicesEditor: FC<{
         >
             {T("add-choice")}
         </Button>
+        <Button
+            type="button"
+            id={`${name}-copy-choices`}
+            thickness="thin"
+            className="self-start text-start"
+            disabled={!draft.choices.some(
+                ({ en, ar }) => (en.trim() == "") != (ar.trim() == "")
+            )}
+            onClick={() =>
+                Change({
+                    choices: draft.choices.map(({ en, ar }) =>
+                        en.trim() == "" && ar.trim() != ""
+                            ? { en: ar, ar }
+                            : ar.trim() == "" && en.trim() != ""
+                              ? { en, ar: en }
+                              : { en, ar }
+                    ),
+                })
+            }
+        >
+            {T("copy-choices")}
+        </Button>
+        </div>
         <p
             className={
                 HasValidPracticeChoices(draft.choices.length)

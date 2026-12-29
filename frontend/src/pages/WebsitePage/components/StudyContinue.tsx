@@ -10,6 +10,7 @@ import {
     EnrollInCourse,
     FetchCourse,
     FetchCourses,
+    FetchEnrolledCourseIDs,
     FetchEnrollment,
     FetchLessons,
     FetchModules,
@@ -17,6 +18,19 @@ import {
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
 import locales from "@localization/home_page.json";
+
+/** The student's own courses in the order to offer them, or else the first course of the catalog. */
+async function CoursesToOffer(signedIn: boolean) {
+    const [courses, enrolled] = await Promise.all([
+        FetchCourses(),
+        signedIn ? FetchEnrolledCourseIDs() : [],
+    ]);
+    const offered = courses.filter((item) => !item.locked);
+    return [
+        ...enrolled.flatMap((id) => offered.filter((item) => item.id == id)),
+        ...offered.slice(0, 1),
+    ];
+}
 
 export const StudyContinue: FC = () => {
     const { myUser } = useMain();
@@ -37,58 +51,59 @@ export const StudyContinue: FC = () => {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const courses = await FetchCourses();
-            const course = courses.find((item) => !item.locked);
-            if (course == null) {
-                return;
-            }
-            const detailed = await FetchCourse(course.id);
-            const modules = await FetchModules(detailed?.modules ?? []);
-            const firstModule = modules[0];
-            if (detailed == null || firstModule == null) {
-                return;
-            }
-            const enrollment =
-                myUser == null
-                    ? undefined
-                    : await FetchEnrollment(course.id, myUser.username);
-            const progress = enrollment?.progress ?? [];
-            const unfinished = modules.find((module, i) => {
-                const finished = progress[i]?.["finished-lessons"] ?? 0;
-                return finished < module["lesson-count"];
-            });
-            const courseFinished = myUser != null && unfinished == null;
-            const current = unfinished ?? (courseFinished ? modules[modules.length - 1] : firstModule);
-            const lessons = await FetchLessons(course.id, current.id);
-            const finished =
-                progress.find((item) => item.module == current.id)?.[
-                    "finished-lessons"
-                ] ?? 0;
-            const lessonIndex = courseFinished
-                ? Math.max(0, lessons.length - 1)
-                : Math.min(finished, Math.max(0, lessons.length - 1));
-            const lesson = lessons[lessonIndex] ?? lessons[0];
-            if (lesson == null || cancelled) {
-                return;
-            }
-            const lessonNumber = lessons.indexOf(lesson) + 1;
-            setNext({
-                courseID: course.id,
-                enrolled: enrollment != null,
-                courseTitle: course.title,
-                lessonTitle: lesson.title,
-                finished: courseFinished,
-                href:
+            for (const course of await CoursesToOffer(myUser != null)) {
+                const detailed = await FetchCourse(course.id);
+                const modules = await FetchModules(detailed?.modules ?? []);
+                const firstModule = modules[0];
+                if (detailed == null || firstModule == null) {
+                    continue;
+                }
+                const enrollment =
                     myUser == null
-                        ? DISCOVER_ROUTES.base.routes.courseID.MapVariable(
-                              course.id
-                          )
-                        : DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
-                              courseID: course.id,
-                              moduleID: current.id,
-                              lessonID: String(lessonNumber),
-                          }),
-            });
+                        ? undefined
+                        : await FetchEnrollment(course.id, myUser.username);
+                const progress = enrollment?.progress ?? [];
+                const unfinished =
+                    enrollment == null
+                        ? firstModule
+                        : modules.find((module) => module.id == enrollment.current);
+                const courseFinished = myUser != null && unfinished == null;
+                const current = unfinished ?? (courseFinished ? modules[modules.length - 1] : firstModule);
+                const lessons = await FetchLessons(course.id, current.id);
+                const finished =
+                    progress.find((item) => item.module == current.id)?.[
+                        "finished-lessons"
+                    ] ?? 0;
+                const lessonIndex = courseFinished
+                    ? Math.max(0, lessons.length - 1)
+                    : Math.min(finished, Math.max(0, lessons.length - 1));
+                const lesson = lessons[lessonIndex] ?? lessons[0];
+                if (cancelled) {
+                    return;
+                }
+                if (lesson == null) {
+                    continue;
+                }
+                const lessonNumber = lessons.indexOf(lesson) + 1;
+                setNext({
+                    courseID: course.id,
+                    enrolled: enrollment != null,
+                    courseTitle: course.title,
+                    lessonTitle: lesson.title,
+                    finished: courseFinished,
+                    href:
+                        myUser == null
+                            ? DISCOVER_ROUTES.base.routes.courseID.MapVariable(
+                                  course.id
+                              )
+                            : DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                                  courseID: course.id,
+                                  moduleID: current.id,
+                                  lessonID: String(lessonNumber),
+                              }),
+                });
+                return;
+            }
         })().catch(console.error);
         return () => {
             cancelled = true;
