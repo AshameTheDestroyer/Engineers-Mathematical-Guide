@@ -1,6 +1,8 @@
+import { useLocation } from "react-router-dom";
 import {
     BeginExamination,
     EndExamination,
+    FetchExamReview,
     Examination,
     FetchExamination,
     GetSessionUserID,
@@ -25,6 +27,8 @@ type ChosenAnswers = Examination["chosen-answers"];
 export type ExaminationStateProps = {
     examinationInformation?: Examination;
     CheckMyAnswers: () => void;
+    ReviewExamination: (review: Examination) => void;
+    LeaveReview: () => void;
     StoreTab: (tab: number) => void;
     FinalizeExamination: () => void;
     TerminateExamination: () => void;
@@ -74,6 +78,19 @@ export const ExaminationProvider: FC<ExaminationProviderProps> = ({
 
         return {
             Set,
+            ReviewExamination: (review: Examination) => {
+                if (current.current != null && current.current.result == null) {
+                    return;
+                }
+                Set({ ...review, "last-tab": 0, "check-my-answers": true });
+            },
+            LeaveReview: () => {
+                if (current.current?.result == null) {
+                    return;
+                }
+                Enqueue(EndExamination).catch(console.error);
+                Set(undefined);
+            },
             CheckMyAnswers: () => {
                 if (current.current != null) {
                     Set({ ...current.current, "check-my-answers": true });
@@ -85,7 +102,9 @@ export const ExaminationProvider: FC<ExaminationProviderProps> = ({
                     return;
                 }
                 Set({ ...exam, "last-tab": tab });
-                Persist({ tab });
+                if (exam.result == null) {
+                    Persist({ tab });
+                }
             },
             FinalizeExamination: () => {
                 const exam = current.current;
@@ -106,11 +125,17 @@ export const ExaminationProvider: FC<ExaminationProviderProps> = ({
                 Set(undefined);
             },
             StartExamination: async (courseID: string, moduleID: string) => {
+                if (current.current?.result != null) {
+                    await Enqueue(EndExamination);
+                }
                 Set(await Enqueue(() => BeginExamination(courseID, moduleID)));
             },
             SubmitExamination: async () => {
                 const exam = current.current;
-                if (exam != null && exam.result == null) {
+                if (exam?.result != null) {
+                    return exam;
+                }
+                if (exam != null) {
                     // Retry a finalize request that may have failed.
                     await Enqueue(() =>
                         SaveExamination({
@@ -119,7 +144,25 @@ export const ExaminationProvider: FC<ExaminationProviderProps> = ({
                         })
                     );
                 }
-                const graded = await Enqueue(GradeExamination);
+                let graded: Examination;
+                try {
+                    graded = await Enqueue(GradeExamination);
+                } catch (error) {
+                    // The server may have graded it even though the reply was lost.
+                    const saved =
+                        exam != null
+                            ? await FetchExamReview(exam.moduleID).catch(
+                                  () => undefined
+                              )
+                            : undefined;
+                    if (
+                        saved == null ||
+                        saved["finishes-at"] != exam!["finishes-at"]
+                    ) {
+                        throw error;
+                    }
+                    graded = saved;
+                }
                 Set(graded);
                 return graded;
             },
@@ -138,6 +181,18 @@ export const ExaminationProvider: FC<ExaminationProviderProps> = ({
             },
         };
     }, []);
+
+    const { pathname } = useLocation();
+    useEffect(() => {
+        const exam = current.current;
+        if (exam?.result == null) {
+            return;
+        }
+        const path = `/courses/${exam.courseID}/modules/${exam.moduleID}/${exam.lessonID}`;
+        if (!pathname.replace(/\/$/, "").endsWith(path)) {
+            actions.LeaveReview();
+        }
+    }, [pathname, actions]);
 
     useEffect(() => {
         session.current = userID;

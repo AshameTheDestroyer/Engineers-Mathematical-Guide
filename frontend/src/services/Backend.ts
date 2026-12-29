@@ -1014,6 +1014,7 @@ export type Examination = {
     lessonID: string;
     finalized: boolean;
     "check-my-answers": boolean;
+    "started-at"?: string;
     "finished-at"?: string | null;
     "finishes-at": string;
     "last-tab": number;
@@ -1025,6 +1026,7 @@ type BackendExam = {
     courseId: string;
     chapterId: string;
     lessonNum: number;
+    startedAt?: string;
     finishesAt: string;
     finalizedAt?: string | null;
     answers: Array<ExamAnswer>;
@@ -1041,6 +1043,7 @@ function ToExamination(exam: BackendExam): Examination {
         lessonID: String(exam.lessonNum),
         finalized: exam.finalizedAt != null,
         "check-my-answers": false,
+        "started-at": exam.startedAt,
         "finished-at": exam.finalizedAt,
         "finishes-at": exam.finishesAt,
         "last-tab": exam.tab,
@@ -1052,6 +1055,13 @@ function ToExamination(exam: BackendExam): Examination {
 export async function FetchExamination() {
     const { data } = await HTTPManager.get<{ exam: BackendExam | null }>(
         EXAM_PATH
+    );
+    return data.exam == null ? undefined : ToExamination(data.exam);
+}
+
+export async function FetchExamReview(moduleID: string) {
+    const { data } = await HTTPManager.get<{ exam: BackendExam | null }>(
+        `${EXAM_PATH}/review/${moduleID}`
     );
     return data.exam == null ? undefined : ToExamination(data.exam);
 }

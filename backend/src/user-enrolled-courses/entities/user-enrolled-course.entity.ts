@@ -14,6 +14,7 @@ export type ExamResult = {
 export type ExamAttempt = {
   chapterId: string;
   lessonNum: number;
+  startedAt?: Date;
   finishesAt: Date;
   finalizedAt?: Date | null;
   answers: ExamAnswer[];
@@ -60,6 +61,10 @@ export class UserEnrolledCourse {
 
   @Column({ nullable: true })
   exam?: ExamAttempt | null;
+
+  /** Latest graded attempt for each chapter. */
+  @Column({ default: {} })
+  examReviews?: Record<string, ExamAttempt>;
 
   @Column({ default: [] })
   practicedLessons?: string[];

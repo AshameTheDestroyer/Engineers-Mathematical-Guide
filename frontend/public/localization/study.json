@@ -1,4 +1,9 @@
 {
+    "review-title": {"en": "Your last exam result: {name}", "ar": "نتيجة امتحانك الأخير: {name}"},
+    "review-passed": {"en": "You passed this exam. You can reopen your answers and their explanations.", "ar": "لقد نجحت في هذا الامتحان. يمكنك مراجعة إجاباتك وشروحها."},
+    "review-failed": {"en": "You did not pass this time. Review your answers, then try again.", "ar": "لم تنجح هذه المرة. راجع إجاباتك ثم حاول من جديد."},
+    "review-open": {"en": "Review my answers", "ar": "راجع إجاباتي"},
+    "no-review": {"en": "This exam is complete. No saved answers are available for it.", "ar": "هذا الامتحان مكتمل. لا توجد إجابات محفوظة له."},
     "join-course": {"en": "Sign up or log in to enroll in this course.", "ar": "أنشئ حسابًا أو سجّل الدخول للتسجيل في هذا المقرر."},
     "join-lesson": {"en": "Enroll in the course to answer practice questions, get feedback, and save your progress.", "ar": "سجّل في المقرر لتجيب عن أسئلة التدريب وتحصل على التغذية الراجعة وتحفظ تقدمك."},
     "signup": {"en": "Sign up", "ar": "إنشاء حساب"},

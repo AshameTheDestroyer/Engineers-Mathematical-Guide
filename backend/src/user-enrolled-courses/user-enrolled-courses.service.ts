@@ -57,7 +57,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const courses : (Partial<UserEnrolledCourse>&{course:Course})[] = [];
     for(const courseInfo of coursesInfo) {
       const course = await this.courseService.findOne(courseInfo.courseId) as Course;
-      courses.push({...courseInfo,course});
+      const { examReviews, ...info } = courseInfo;
+      courses.push({...info,course});
     }
     return courses;
   }
@@ -133,8 +134,9 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     return await this.findOne(enrollment.id.toHexString());
   }
 
+  /** Only attempts that are not graded yet are in progress; graded ones live in examReviews. */
   private async findExamEnrollment(userId: string) {
-    return await this.userEnrolledCourseRepo.findOneBy({ userId, exam: { $ne: null } } as any);
+    return await this.userEnrolledCourseRepo.findOneBy({ userId, exam: { $ne: null }, 'exam.result': null } as any);
   }
 
   private view(enrollment: UserEnrolledCourse, exam: ExamAttempt) {
@@ -144,6 +146,24 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   async findExam(userId: string) {
     const enrollment = await this.findExamEnrollment(userId);
     return { exam: enrollment?.exam ? this.view(enrollment, enrollment.exam) : null };
+  }
+
+  async findReview(userId: string, chapterId: string) {
+    if (!isObjectId(chapterId)) return { exam: null };
+    const key = `examReviews.${chapterId}`;
+    const saved = await this.userEnrolledCourseRepo.findOneBy({ userId, [key]: { $exists: true } } as any);
+    if (saved) return { exam: this.view(saved, saved.examReviews![chapterId]) };
+    const legacy = await this.legacyAttempt(userId, chapterId);
+    return { exam: legacy?.exam ? this.view(legacy, legacy.exam) : null };
+  }
+
+  /** Older graded attempts stayed in the current exam slot. */
+  private async legacyAttempt(userId: string, chapterId?: string) {
+    return await this.userEnrolledCourseRepo.findOneBy({
+      userId,
+      'exam.result': { $ne: null },
+      ...(chapterId ? { 'exam.chapterId': chapterId } : {}),
+    } as any);
   }
 
   async startExam(userId: string, dto: StartExamDto) {
@@ -167,6 +187,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const exam: ExamAttempt = {
       chapterId: current.id,
       lessonNum: current.count,
+      startedAt: new Date(),
       finishesAt: new Date(Date.now() + current.chapter.quizDuration * 60_000),
       finalizedAt: null,
       answers: questions.map((q) => sanitizeAnswer(null, correctOptions(q).length > 1)),
@@ -222,8 +243,11 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   async submitExam(userId: string) {
+    if (!(await this.findExamEnrollment(userId))) {
+      const graded = await this.legacyAttempt(userId);
+      if (graded?.exam) return this.view(graded, graded.exam);
+    }
     const { enrollment, exam } = await this.requireExam(userId);
-    if (exam.result) return this.view(enrollment, exam);
     if (!exam.finalizedAt) throw new ConflictException('Finish the exam first');
 
     const plan = await this.plan(enrollment.courseId);
@@ -239,7 +263,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       solutions: questions.map(correctOptions),
       explanations: questions.map((question) => question.explanation ?? { en: '', ar: '' }),
     };
-    const changes: Record<string, unknown> = { 'exam.result': result };
+    const reviewKey = `examReviews.${exam.chapterId}`;
+    const changes: Record<string, unknown> = { 'exam.result': result, [reviewKey]: { ...exam, tab: 0, result } };
     let grades = enrollment.grades ?? {};
     let finishedCourse = false;
     if (result.passed) {
@@ -262,7 +287,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
         result.XP = earned;
         await this.userEnrolledCourseRepo.updateOne(
           { _id: enrollment.id, 'exam.chapterId': exam.chapterId } as any,
-          { $set: { 'exam.result.XP': earned } },
+          { $set: { 'exam.result.XP': earned, [`${reviewKey}.result.XP`]: earned } },
         );
       }
     }
@@ -271,6 +296,13 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   async endExam(userId: string) {
+    const graded = await this.legacyAttempt(userId);
+    if (graded?.exam && !graded.examReviews?.[graded.exam.chapterId]) {
+      await this.userEnrolledCourseRepo.updateOne(
+        { _id: graded.id },
+        { $set: { [`examReviews.${graded.exam.chapterId}`]: { ...graded.exam, tab: 0 } } },
+      );
+    }
     await this.userEnrolledCourseRepo.updateMany({ userId }, { $set: { exam: null } });
     return true;
   }

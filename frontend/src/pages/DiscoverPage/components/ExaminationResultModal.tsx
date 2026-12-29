@@ -1,7 +1,8 @@
 import { RefreshUserData, useMain } from "@/contexts";
 import { Examination } from "@/services/Backend";
+import axios from "axios";
 import { createPortal } from "react-dom";
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon/Icon";
 import { twJoin, twMerge } from "tailwind-merge";
 import { Modal } from "@/components/Modal/Modal";
@@ -58,18 +59,13 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         }
     );
 
-    const [results, setResults] = useState<{
-        rank: Rank;
-        time: string;
-        grade: string;
-        points: string;
-    }>();
 
-    useEffect(() => {
-        if (examinationInformation == null) {
-            setResults(undefined);
-        }
-    }, [examinationInformation == null]);
+    const results =
+        examinationInformation?.result != null && examination != null
+            ? ToResults(examinationInformation)
+            : undefined;
+
+    type ResultKey = ReturnType<typeof ToResults>;
 
     const rankInformation = useMemo(() => {
         if (results == null) {
@@ -144,13 +140,21 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         const finishTime = new Date(finishedAt).getTime();
         const difference = Math.max(0, finishTime - startTime);
 
-        const totalMinutes = Math.floor(difference / 1000 / 60);
-        const clampedMinutes = Math.min(totalMinutes, examinationTime);
-
-        return `${clampedMinutes.toString().padStart(2, "0")}:00`;
+        const totalSeconds = Math.min(
+            Math.round(difference / 1000),
+            examinationTime * 60
+        );
+        const pad = (value: number) => value.toString().padStart(2, "0");
+        return `${pad(Math.floor(totalSeconds / 60))}:${pad(totalSeconds % 60)}`;
     }
 
-    function CalculateRank(grade: number): Rank {
+    function CalculateRank(grade: number, passed: boolean): Rank {
+        if (!passed) {
+            return grade < 40 ? "failed" : "close";
+        }
+        if (grade < 80) {
+            return "passed";
+        }
         return (
             [
                 { limit: 20, rank: "failed" },
@@ -162,11 +166,13 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         ).find((level) => grade < level.limit)!.rank;
     }
 
-    function ToResults(examination_: Examination): typeof results & {} {
+    function ToResults(examination_: Examination) {
         const finishesAt = new Date(examination_["finishes-at"]);
-        const startedAt = new Date(
-            finishesAt.getTime() - examination.time * 60 * 1000
-        ).toISOString();
+        const startedAt =
+            examination_["started-at"] ??
+            new Date(
+                finishesAt.getTime() - examination.time * 60 * 1000
+            ).toISOString();
 
         const time = CalculateTime(
             startedAt,
@@ -174,11 +180,11 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
             examination.time
         );
 
-        const { grade, XP } = examination_.result!;
+        const { grade, XP, passed } = examination_.result!;
 
         return {
             time,
-            rank: CalculateRank(grade),
+            rank: CalculateRank(grade, passed),
             grade: `${grade}%`,
             points: `${XP} XP`,
         };
@@ -217,11 +223,16 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                     onClick={(_e) => {
                         setIsSubmitting(true);
                         SubmitExamination()
-                            .then((graded) => {
-                                setResults(ToResults(graded));
-                                return RefreshUserData();
+                            .then(() => RefreshUserData())
+                            .catch((error) => {
+                                console.error(error);
+                                const status = axios.isAxiosError(error)
+                                    ? error.response?.status
+                                    : undefined;
+                                if ([403, 404, 409].includes(status ?? 0)) {
+                                    TerminateExamination();
+                                }
                             })
-                            .catch(console.error)
                             .finally(() => setIsSubmitting(false));
                     }}
                 >
@@ -291,7 +302,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                     <div className="columns-3 gap-4">
                         {(
                             ["time", "points", "grade"] as Array<
-                                keyof Omit<typeof results & {}, "rank">
+                                keyof Omit<ResultKey, "rank">
                             >
                         ).map((key, i) => (
                             <Flexbox

@@ -56,6 +56,12 @@ export class UserEnrolledCoursesController {
     return this.userEnrolledCoursesService.findExam(currentUserId(request));
   }
 
+  @Get('exam/review/:chapterId')
+  @ApiOperation({ summary: 'Find My Latest Graded Attempt At An Exam' })
+  findReview(@Param('chapterId') chapterId: string, @Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.findReview(currentUserId(request), chapterId);
+  }
+
   @Post('exam')
   @ApiOperation({ summary: 'Start An Exam' })
   startExam(@Body() dto: StartExamDto, @Req() request: AuthRequest) {

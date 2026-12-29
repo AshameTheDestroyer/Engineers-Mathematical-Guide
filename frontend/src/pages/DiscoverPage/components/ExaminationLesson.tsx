@@ -3,6 +3,9 @@ import { useMain } from "@/contexts";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { FC, ReactNode, useEffect, useState } from "react";
+import { useStudyText } from "@/hooks/useStudyText";
+import { Examination, FetchExamReview } from "@/services/Backend";
+import { ExaminationResultModal } from "./ExaminationResultModal";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -62,6 +65,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
     const {
         StoreTab,
+        ReviewExamination,
         StartExamination,
         FinalizeExamination,
         TerminateExamination,
@@ -75,6 +79,22 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     );
 
     const [isStarting, setIsStarting] = useState(false);
+    const T = useStudyText();
+    const [review, setReview] = useState<Examination>();
+    const hasExam = examinationInformation?.moduleID == moduleID;
+
+    useEffect(() => {
+        if (myUser == null || hasExam) {
+            return;
+        }
+        let active = true;
+        FetchExamReview(moduleID)
+            .then((saved) => active && setReview(saved))
+            .catch(console.error);
+        return () => {
+            active = false;
+        };
+    }, [moduleID, hasExam, myUser?.username]);
 
     const [loadedExam, setLoadedExam] = useState<string>();
     const examKey =
@@ -195,13 +215,14 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
     return (
         <Flexbox className="grow" gap="8" direction="column">
+            <ExaminationResultModal />
             <Flexbox gap="4" placeItems="end" placeContent="space-between">
                 <Typography
                     className="text-xl font-bold max-sm:text-lg"
                     variant="h1">
                     {lesson.title}
                 </Typography>
-                {isExaminationDue && timer >= 0 && (
+                {isExaminationDue && !examinationInformation.finalized && timer >= 0 && (
                     <Flexbox
                         className={twJoin(
                             "border-background-darker max-sm:text-md translate-y-2 text-nowrap rounded-2xl border-2 px-4 py-2 text-lg",
@@ -234,44 +255,77 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                     <SearchResultDisplay
                         className="sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"
                         iconType="custom"
-                        iconProps={{ source: warning_icon }}
-                        title={GetGenderedLocale(
-                            locales.lessons.examination.disclaimer.title,
-                            language,
-                            myUser?.gender ?? "male"
-                        )}
-                        paragraph={GetGenderedLocale(
+                        iconProps={{
+                            source:
+                                review?.result?.passed || enrollment == "passed"
+                                    ? check_filled_icon
+                                    : warning_icon,
+                        }}
+                        title={
+                            review?.result != null
+                                ? T("review-title", `${review.result.grade}%`)
+                                : GetGenderedLocale(
+                                      locales.lessons.examination.disclaimer
+                                          .title,
+                                      language,
+                                      myUser?.gender ?? "male"
+                                  )
+                        }
+                        paragraph={
+                            review?.result != null
+                                ? T(
+                                      review.result.passed
+                                          ? "review-passed"
+                                          : "review-failed"
+                                  )
+                                : enrollment == "passed"
+                                  ? T("no-review")
+                                  : GetGenderedLocale(
                             locales.lessons.examination.disclaimer.paragraph,
                             language,
                             myUser?.gender ?? "male"
                         ).replace(/\*\*([^\*]+)\*\*/g, (text) =>
                             text.startsWith("**#") ? `**${lesson.time}**` : text
-                        )}
+                        )
+                        }
                         buttons={
-                            <Button
-                                thickness="thick"
-                                disabled={
-                                    isStarting ||
-                                    enrollment != "enrolled" ||
-                                    lesson.questions.length == 0
-                                }
-                                onClick={(_e) => {
-                                    setIsStarting(true);
-                                    StartExamination(courseID, moduleID)
-                                        .catch(console.error)
-                                        .finally(() => setIsStarting(false));
-                                }}
-                            >
-                                <Locale gender={myUser?.gender ?? "male"}>
-                                    {
-                                        locales.lessons.examination.disclaimer
-                                            .buttons.proceed
-                                    }
-                                </Locale>
-                            </Button>
+                            <ButtonBox className="justify-center">
+                                {review != null && (
+                                    <Button
+                                        thickness="thick"
+                                        variant="primary"
+                                        onClick={() => ReviewExamination(review)}
+                                    >
+                                        {T("review-open")}
+                                    </Button>
+                                )}
+                                {enrollment != "passed" && (
+                                        <Button
+                                            thickness="thick"
+                                            disabled={
+                                                isStarting ||
+                                                enrollment != "enrolled" ||
+                                                lesson.questions.length == 0
+                                            }
+                                            onClick={(_e) => {
+                                                setIsStarting(true);
+                                                StartExamination(courseID, moduleID)
+                                                    .catch(console.error)
+                                                    .finally(() => setIsStarting(false));
+                                            }}
+                                        >
+                                            <Locale gender={myUser?.gender ?? "male"}>
+                                                {
+                                                    locales.lessons.examination.disclaimer
+                                                        .buttons.proceed
+                                                }
+                                            </Locale>
+                                        </Button>
+                                )}
+                            </ButtonBox>
                         }
                     />
-                ) : timer == -1 && examinationInformation != null ? (
+                ) : timer == -1 && !examinationInformation.finalized ? (
                     <SearchResultDisplay
                         className="sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"
                         iconType="custom"

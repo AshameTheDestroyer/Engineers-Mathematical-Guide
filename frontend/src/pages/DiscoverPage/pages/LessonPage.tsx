@@ -166,7 +166,7 @@ export const LessonPage: FC = () => {
                         return (
                             <ExaminationLesson
                                 prompt={prompt}
-                                key={`${examinationInformation?.finalized ?? false}${examinationInformation?.["check-my-answers"] ?? false}`}
+                                key={`${moduleID}:${examinationInformation?.finalized ?? false}${examinationInformation?.["check-my-answers"] ?? false}`}
                                 lesson={lesson}
                                 enrollment={enrollment_}
                                 {...{ courseID, moduleID, lessonID }}
