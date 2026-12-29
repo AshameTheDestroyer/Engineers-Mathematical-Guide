@@ -1,6 +1,7 @@
 import { CallHandler, Logger, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { AsyncLocalStorage } from 'async_hooks';
-import { from, lastValueFrom, Observable } from 'rxjs';
+import { lastValueFrom, Observable } from 'rxjs';
 
 /**
  * Lets one change to several documents happen while no other request is being handled.
@@ -26,15 +27,29 @@ function wake() {
   }
 }
 
-function enter(alone: boolean) {
-  return new Promise<void>((go) => {
-    waiting.push({ alone, go });
+/** Waits for a turn. Resolves false when the request left before getting one. */
+function enter(alone: boolean, request?: Request, response?: Response) {
+  return new Promise<boolean>((resolve) => {
+    const waiter = { alone, go: () => resolve(true), cancel: () => resolve(false) };
+    if (request && response) {
+      const leave = () => {
+        const at = waiting.indexOf(waiter);
+        if (at < 0 || response.writableEnded) return;
+        waiting.splice(at, 1);
+        waiter.cancel();
+      };
+      // A request aborted while its body was read, or whose connection closed while waiting.
+      if (request.readableAborted || request.destroyed) return resolve(false);
+      request.once('aborted', leave);
+      response.once('close', () => !response.writableEnded && leave());
+    }
+    waiting.push(waiter);
     wake();
   });
 }
 
-export async function share<T>(work: () => Promise<T>): Promise<T> {
-  await enter(false);
+export async function share<T>(work: () => Promise<T>, request?: Request, response?: Response): Promise<T | undefined> {
+  if (!(await enter(false, request, response))) return undefined;
   const turn = { open: true, inside: true };
   try {
     return await turns.run(turn, work);
@@ -55,6 +70,9 @@ export async function alone<T>(work: () => Promise<T>): Promise<T> {
   if (stepped) {
     turn.inside = false;
     shared--;
+  } else if (turn) {
+    // The request left while its handler was running.
+    return undefined as T;
   }
   await enter(true);
   const held = { open: true };
@@ -64,7 +82,7 @@ export async function alone<T>(work: () => Promise<T>): Promise<T> {
     held.open = false;
     exclusive = false;
     wake();
-    if (stepped && !owed) {
+    if (stepped && !owed && turn.open) {
       await enter(false);
       turn.inside = true;
     }
@@ -95,9 +113,32 @@ const CONTENT = /^\/(courses|chapters|lessons|questions|user-enrolled-courses|mo
 @Injectable()
 export class BarrierInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const path: string = context.switchToHttp().getRequest().path ?? '';
+    const request: Request = context.switchToHttp().getRequest();
+    const response: Response = context.switchToHttp().getResponse();
+    const path: string = request.path ?? '';
     // Only routes that read or change course content and progress take part.
     if (!CONTENT.test(path) || path.includes('/images/')) return next.handle();
-    return from(share(() => lastValueFrom(next.handle(), { defaultValue: undefined })));
+    return new Observable((subscriber) => {
+      let turn: Turn | undefined;
+      const leave = () => {
+        // The handler may still be finishing; it must not give the turn back twice or step back in.
+        if (!turn?.inside || turn.open === false) return;
+        turn.open = false;
+        turn.inside = false;
+        shared--;
+        wake();
+      };
+      response.once('close', () => !response.writableEnded && leave());
+      share(async () => {
+        turn = turns.getStore();
+        return await lastValueFrom(next.handle(), { defaultValue: undefined });
+      }, request, response).then(
+        (value) => {
+          subscriber.next(value);
+          subscriber.complete();
+        },
+        (error) => subscriber.error(error),
+      );
+    });
   }
 }
