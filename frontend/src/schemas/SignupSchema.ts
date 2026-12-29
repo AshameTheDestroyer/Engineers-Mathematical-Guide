@@ -43,7 +43,8 @@ export const SignupStepSchemas = {
             .regex(/^[a-zA-Zأ-ي0-9]+(\ [a-zA-Zأ-ي0-9]+)?$/, "pattern")
             .min(2, "minimum")
             .max(20, "maximum")
-            .optional(),
+            .optional()
+            .or(z.literal("")),
         gender: z.nativeEnum(GenderEnum, {
             errorMap: () => ({ message: "required" }),
         }),

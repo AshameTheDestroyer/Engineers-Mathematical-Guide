@@ -22,10 +22,6 @@ import locales from "@localization/signup_page.json";
 import profile_locales from "@localization/profile_page.json";
 
 const EditProfileSchema = SignupStepSchemas["personal-information"].extend({
-    surname: z.preprocess(
-        (value) => (value == "" ? undefined : value),
-        SignupStepSchemas["personal-information"].shape.surname
-    ),
     city: z.string().max(100).optional(),
     biography: z.string().max(500).optional(),
 });
