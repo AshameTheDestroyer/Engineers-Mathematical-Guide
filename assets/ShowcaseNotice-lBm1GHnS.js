@@ -1,1 +1,0 @@
-import{j as r}from"./index-B2T1hEMm.js";const s=({text:e})=>e?r.jsx("p",{role:"note","data-showcase-notice":!0,className:"shrink-0 break-words rounded-xl border-2 border-amber-500 bg-amber-100 px-4 py-3 font-bold text-amber-950",children:e}):null;export{s as S};

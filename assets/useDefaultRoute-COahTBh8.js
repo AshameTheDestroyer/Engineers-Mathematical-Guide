@@ -1,0 +1,1 @@
+import{aR as r,k as p,r as u}from"./index-BgOunC0G.js";const f=(a,e)=>{const s=r(),c=p(),o=s.pathname.split("/").filter(t=>t!="").join("/");u.useEffect(()=>{const t=a.replace(/^\//,""),n=e.replace(/^\//,""),i=`/${t}/${n}`;o==t&&c(i.replace(/^\/\//,"/"))},[o,a,e])};export{f as u};

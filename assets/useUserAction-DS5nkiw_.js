@@ -1,1 +1,0 @@
-import{r as n,R as o}from"./index-B2T1hEMm.js";function c(){const[r,e]=n.useState(!1);async function t(s){if(!r){e(!0);try{await s(),await o()}catch(a){console.error(a)}finally{e(!1)}}}return{isPending:r,Run:t}}export{c as u};

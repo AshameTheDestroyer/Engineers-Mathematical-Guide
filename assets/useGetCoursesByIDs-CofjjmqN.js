@@ -1,1 +1,0 @@
-import{a9 as m,aM as a,ay as S}from"./index-B2T1hEMm.js";const h="get-courses-by-ids",_=(r,e,u)=>m({schema:S,queryFn:()=>a(r),parseFn:(s,y)=>(s==null?void 0:s.map(c=>y.parse(c)))??[],...e,queryKey:[h,...r,...(e==null?void 0:e.queryKey)??[]]},u);export{_ as u};
