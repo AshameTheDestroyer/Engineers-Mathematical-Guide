@@ -45,6 +45,8 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
     const Solve = (ids: Array<string>) =>
         setSolved((current) => [...new Set([...current, ...ids])]);
     const [draws, setDraws] = useState<{ lessonID: string; list: Array<PracticeDraw> }>();
+    const [practiceError, setPracticeError] = useState(false);
+    const [practiceRound, setPracticeRound] = useState(0);
     const backendID = lesson["backend-id"];
     const problems = lesson.practice ?? [];
     const hasProblems = problems.length > 0 && backendID != null;
@@ -52,6 +54,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
 
     useEffect(() => {
         if (lessonID != null) {
+            setPracticeError(false);
             FetchPracticeStatus(lessonID)
                 .then((status) => {
                     Solve(status.solved);
@@ -59,15 +62,39 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                 })
                 .catch((e) => {
                     console.error(e);
-                    setDraws({ lessonID, list: [] });
+                    setPracticeError(true);
                 });
         }
-    }, [lessonID]);
+    }, [lessonID, practiceRound]);
 
-    const { data: markdowns } = useGetMarkdownByID(lesson.id, {
-        usesSuspense: true,
+    const markdownQuery = useGetMarkdownByID(lesson.id, {
+        usesSuspense: false,
     });
+    const markdowns = markdownQuery.data ?? [];
+    const contentFailed =
+        markdownQuery.isError ||
+        (markdownQuery.failureCount > 0 && markdownQuery.data == null);
     const ready = lesson.ready != false && markdowns.length > 0;
+    if (contentFailed) {
+        return (
+            <div role="alert" className="flex flex-col gap-2">
+                <p>
+                    {language == "ar"
+                        ? "تعذّر تحميل الدرس."
+                        : "This lesson could not be loaded."}
+                </p>
+                <Button
+                    variant="primary"
+                    onClick={() => markdownQuery.refetch()}
+                >
+                    {language == "ar" ? "إعادة المحاولة" : "Retry"}
+                </Button>
+            </div>
+        );
+    }
+    if (markdownQuery.isPending && markdownQuery.data == null) {
+        return <p>{language == "ar" ? "جارٍ التحميل…" : "Loading…"}</p>;
+    }
     const practiced = problems.every((problem) => solved.includes(problem.id));
     const needsPractice = hasProblems && enrollment == "enrolled";
     const canComplete = ready && (!needsPractice || practiced);
@@ -123,7 +150,22 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                 />
             </Flexbox>
             {prompt}
-            {ready && lessonID != null && (
+            {practiceError && (
+                <div role="alert" className="flex flex-col gap-2">
+                    <p>
+                        {language == "ar"
+                            ? "تعذّر تحميل مسائل التدريب."
+                            : "Practice could not be loaded."}
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => setPracticeRound((n) => n + 1)}
+                    >
+                        {language == "ar" ? "إعادة المحاولة" : "Retry"}
+                    </Button>
+                </div>
+            )}
+            {ready && lessonID != null && !practiceError && (
                 <LessonPractice
                     key={lessonID}
                     lessonID={lessonID}

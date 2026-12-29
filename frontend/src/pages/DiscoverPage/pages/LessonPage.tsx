@@ -52,18 +52,20 @@ export const LessonPage: FC = () => {
 
     const unlockedBy = useModuleLock(courseID, moduleID);
 
-    const { data: lesson } = useGetLessonByID(courseID, moduleID, lessonID, {
-        usesSuspense: true,
+    const lessonQuery = useGetLessonByID(courseID, moduleID, lessonID, {
+        usesSuspense: false,
         enabled:
             courseID != null &&
             moduleID != null &&
             lessonID != null &&
             unlockedBy == null,
     });
-    const { data: lessons } = useGetLessons(courseID, moduleID, {
-        usesSuspense: true,
+    const lesson = lessonQuery.data;
+    const lessonsQuery = useGetLessons(courseID, moduleID, {
+        usesSuspense: false,
         enabled: courseID != null && moduleID != null,
     });
+    const lessons = lessonsQuery.data;
     const Navigate = useNavigate();
 
     const { data: enrollment } = useGetEnrollmentByID(
@@ -96,6 +98,46 @@ export const LessonPage: FC = () => {
             ),
         });
     })();
+
+    const lessonFailed =
+        lessonQuery.isError ||
+        lessonsQuery.isError ||
+        (lessonQuery.failureCount > 0 && lessonQuery.data == null) ||
+        (lessonsQuery.failureCount > 0 && lessonsQuery.data == null);
+
+    if (lessonFailed) {
+        return (
+            <SearchResultDisplay
+                className="grow"
+                iconType="error"
+                title={
+                    language == "ar"
+                        ? "تعذّر تحميل الدرس"
+                        : "This lesson could not be loaded"
+                }
+                paragraph={language == "ar" ? "حاول مرة أخرى." : "Try again."}
+                buttons={
+                    <Button
+                        variant="primary"
+                        onClick={() => {
+                            lessonQuery.refetch();
+                            lessonsQuery.refetch();
+                        }}
+                    >
+                        {language == "ar" ? "إعادة المحاولة" : "Retry"}
+                    </Button>
+                }
+            />
+        );
+    }
+
+    if (lessonQuery.isLoading || lessonsQuery.isLoading) {
+        return (
+            <p className="p-4">
+                {language == "ar" ? "جارٍ التحميل…" : "Loading…"}
+            </p>
+        );
+    }
 
     if (course == null || (lessonID != null && (module == null || (lesson == null && unlockedBy == null)))) {
         return (
