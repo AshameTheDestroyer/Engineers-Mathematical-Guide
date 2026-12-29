@@ -891,6 +891,17 @@ export async function ToggleEnrollment(courseID: string) {
     }
 }
 
+export async function EnrollInCourse(courseID: string) {
+    const me = GetSessionUserID();
+    if (me == null) {
+        return;
+    }
+    if ((await GetEnrollments(me)).some((item) => item.courseId == courseID)) {
+        return;
+    }
+    await HTTPManager.post("/user-enrolled-courses", { courseId: courseID });
+}
+
 async function FindEnrollment(courseID: string | undefined) {
     const me = GetSessionUserID();
     if (me == null || courseID == null) {

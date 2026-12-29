@@ -1,4 +1,6 @@
 {
+    "enroll-start": {"en": "Enroll and start this lesson", "ar": "سجّل وابدأ هذا الدرس"},
+    "enroll-failed": {"en": "Could not enroll. Please try again.", "ar": "تعذّر التسجيل. حاول مرة أخرى."},
     "locked-by": {"en": "Pass **Examination: {name}** to unlock this module.", "ar": "انجح في **الامتحان: {name}** لفتح هذه الوحدة."},
     "locked": {"en": "Locked", "ar": "مقفلة"},
     "back-to-modules": {"en": "Back to modules", "ar": "العودة إلى الوحدات"},

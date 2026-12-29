@@ -1,10 +1,13 @@
-import { useMain } from "@/contexts";
+import { RefreshUserData, useMain } from "@/contexts";
+import { useNavigate } from "react-router-dom";
+import { useStudyText } from "@/hooks/useStudyText";
 import { FC, useEffect, useState } from "react";
 import { Button } from "@/components/Button/Button";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { Typography } from "@/components/Typography/Typography";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import {
+    EnrollInCourse,
     FetchCourse,
     FetchCourses,
     FetchEnrollment,
@@ -18,7 +21,13 @@ import locales from "@localization/home_page.json";
 export const StudyContinue: FC = () => {
     const { myUser } = useMain();
     const { language, GetLocale } = useLocalization();
+    const T = useStudyText();
+    const Navigate = useNavigate();
+    const [isEnrolling, setIsEnrolling] = useState(false);
+    const [failed, setFailed] = useState(false);
     const [next, setNext] = useState<{
+        courseID: string;
+        enrolled: boolean;
         courseTitle: string;
         lessonTitle: string;
         href: string;
@@ -29,7 +38,7 @@ export const StudyContinue: FC = () => {
         let cancelled = false;
         (async () => {
             const courses = await FetchCourses();
-            const course = courses[0];
+            const course = courses.find((item) => !item.locked);
             if (course == null) {
                 return;
             }
@@ -64,6 +73,8 @@ export const StudyContinue: FC = () => {
             }
             const lessonNumber = lessons.indexOf(lesson) + 1;
             setNext({
+                courseID: course.id,
+                enrolled: enrollment != null,
                 courseTitle: course.title,
                 lessonTitle: lesson.title,
                 finished: courseFinished,
@@ -82,7 +93,7 @@ export const StudyContinue: FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [myUser]);
+    }, [myUser, language]);
 
     if (next == null) {
         return null;
@@ -107,6 +118,35 @@ export const StudyContinue: FC = () => {
                 )}
                 : {next.lessonTitle}
             </Typography>
+            {myUser != null && !next.enrolled ? (
+                <>
+                    <Button
+                        variant="primary"
+                        disabled={isEnrolling}
+                        onClick={async () => {
+                            setIsEnrolling(true);
+                            setFailed(false);
+                            try {
+                                await EnrollInCourse(next.courseID);
+                                await RefreshUserData();
+                                Navigate(next.href);
+                            } catch (error) {
+                                console.error(error);
+                                setFailed(true);
+                            } finally {
+                                setIsEnrolling(false);
+                            }
+                        }}
+                    >
+                        {T("enroll-start")}
+                    </Button>
+                    {failed && (
+                        <p role="alert" className="text-vibrant-red-normal">
+                            {T("enroll-failed")}
+                        </p>
+                    )}
+                </>
+            ) : (
             <Button link={next.href} variant="primary">
                 {GetLocale(
                     myUser == null
@@ -117,6 +157,7 @@ export const StudyContinue: FC = () => {
                     language
                 )}
             </Button>
+            )}
         </Flexbox>
     );
 };
