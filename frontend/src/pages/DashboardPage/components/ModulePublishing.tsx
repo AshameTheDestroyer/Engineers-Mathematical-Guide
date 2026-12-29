@@ -1,10 +1,11 @@
-import { FC, useState } from "react";
+import { FC, useEffect, useState } from "react";
+import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { useToast } from "@/components/ToastProvider/ToastProvider";
 import { Button } from "@/components/Button/Button";
 import { queryClient } from "@/contexts";
 import { HTTPManager } from "@/managers/HTTPManager";
 import { ErrorMessage } from "@/services/Admin";
-import { AdminLabel, useAdminLocale } from "./AdminEditor";
+import { AdminLabel, controlClassName, Field, useAdminLocale } from "./AdminEditor";
 
 /** Where the editors of a module's draft edits send their requests. */
 export const EditsPrefix = (chapterID: string) => `module-edits/${chapterID}/`;
@@ -59,7 +60,7 @@ export const EditsNotice: FC = () => {
 };
 
 /** Starts, applies and discards the private working copy of a live module. */
-export const DraftEdits: FC<{ chapterID: string; open: boolean; onChange: () => void }> = ({ chapterID, open, onChange }) => {
+export const DraftEdits: FC<{ chapterID: string; open: boolean; applyNow?: AdminLabel; onChange: () => void }> = ({ chapterID, open, applyNow = "edits-apply", onChange }) => {
     const T = useAdminLocale();
     const { busy, error, Run } = useAction();
     const [discarding, setDiscarding] = useState(false);
@@ -86,8 +87,8 @@ export const DraftEdits: FC<{ chapterID: string; open: boolean; onChange: () => 
                         </>
                     ) : (
                         <div className="flex flex-wrap gap-2">
-                            <Button type="button" thickness="thin" variant="success" disabled={busy} onClick={() => Run(() => HTTPManager.post(`${path}/apply`), "edits-applied", onChange)}>
-                                {T("edits-apply")}
+                            <Button type="button" thickness="thin" variant="success" disabled={busy} onClick={() => Run(() => HTTPManager.post(applyNow == "schedule-now" ? `/releases/${chapterID}/now` : `${path}/apply`), "edits-applied", onChange)}>
+                                {T(applyNow)}
                             </Button>
                             <Button type="button" thickness="thin" variant="error" disabled={busy} onClick={() => setDiscarding(true)}>
                                 {T("edits-discard")}
@@ -95,6 +96,106 @@ export const DraftEdits: FC<{ chapterID: string; open: boolean; onChange: () => 
                         </div>
                     )}
                 </>
+            )}
+            <Refusal text={error} />
+        </div>
+    );
+};
+
+export type Schedule = {
+    chapterId: string;
+    at: string;
+    state: "pending" | "failed";
+    reasons: Array<string>;
+};
+
+const Zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** A moment in the admin's own time, with the zone it is given in. */
+function InLocalTime(value: string, language: string) {
+    const date = new Date(value);
+    const text = new Intl.DateTimeFormat(language == "ar" ? "ar" : "en-GB", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    return { text, zone: ZoneOf(date) };
+}
+
+function ZoneOf(date: Date) {
+    const minutes = -date.getTimezoneOffset();
+    const two = (n: number) => String(n).padStart(2, "0");
+    const offset = `UTC${minutes < 0 ? "-" : "+"}${two(Math.floor(Math.abs(minutes) / 60))}:${two(Math.abs(minutes) % 60)}`;
+    return `${Zone()} (${offset})`;
+}
+
+function ToInput(value: string) {
+    const date = new Date(value);
+    const two = (n: number) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** Refreshes while a release is due, so that its outcome shows by itself. */
+export function useWatchSchedules(schedules: Array<Schedule>, refresh: () => void) {
+    const pending = schedules.filter((s) => s.state == "pending").map((s) => new Date(s.at).getTime());
+    const next = pending.length ? Math.min(...pending) : undefined;
+    useEffect(() => {
+        if (next == null) return;
+        const timer = setInterval(() => Date.now() >= next && refresh(), 4000);
+        return () => clearInterval(timer);
+    }, [next]);
+}
+
+export const ScheduleRelease: FC<{ chapterID: string; schedule?: Schedule; onChange: () => void }> = ({ chapterID, schedule, onChange }) => {
+    const T = useAdminLocale();
+    const { language } = useLocalization();
+    const { busy, error, setError, Run } = useAction();
+    const [value, setValue] = useState<string>();
+    const path = `/releases/${chapterID}`;
+    const pending = schedule?.state == "pending";
+    const shown = schedule && InLocalTime(schedule.at, language);
+    const when = shown && (
+        <>
+            {shown.text} <bdi dir="ltr">{shown.zone}</bdi>
+        </>
+    );
+    const chosen = value && !isNaN(new Date(value).getTime()) ? new Date(value) : new Date();
+    const id = `schedule-${chapterID}`;
+
+    return (
+        <div data-schedule={schedule?.state ?? "none"} className="flex w-full min-w-0 flex-col items-start gap-2">
+            {pending && <p data-schedule-at className="break-words font-bold">{T("schedule-at")} {when}</p>}
+            {schedule?.state == "failed" && (
+                <div role="alert" className="text-vibrant-red-normal w-full break-words">
+                    <p className="font-bold">{T("schedule-failed")} {when}</p>
+                    <p data-schedule-reasons className="whitespace-pre-line">{schedule.reasons.join("\n")}</p>
+                </div>
+            )}
+            {value == null ? (
+                <div className="flex flex-wrap gap-2">
+                    <Button type="button" thickness="thin" variant="secondary" disabled={busy} onClick={() => { setError(undefined); setValue(pending ? ToInput(schedule.at) : ""); }}>
+                        {T(pending ? "schedule-change" : "schedule")}
+                    </Button>
+                    {schedule && (
+                        <Button type="button" thickness="thin" disabled={busy} onClick={() => Run(() => HTTPManager.delete(path), "schedule-cancelled", onChange)}>
+                            {T(pending ? "schedule-cancel" : "schedule-dismiss")}
+                        </Button>
+                    )}
+                </div>
+            ) : (
+                <form
+                    className="flex w-full flex-col gap-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        const at = value && !isNaN(new Date(value).getTime()) ? new Date(value).toISOString() : "";
+                        Run(() => HTTPManager.post(path, { at }), "schedule-saved", () => { setValue(undefined); onChange(); });
+                    }}
+                >
+                    <Field label={T("schedule-time")} htmlFor={id}>
+                        <input id={id} type="datetime-local" className={`${controlClassName} min-w-0`} aria-describedby={`${id}-zone`} value={value} onChange={(e) => setValue(e.target.value)} />
+                    </Field>
+                    <p id={`${id}-zone`} className="text-sm break-words">{T("schedule-zone")}: <bdi dir="ltr">{ZoneOf(chosen)}</bdi></p>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" thickness="thin" variant="primary" disabled={busy}>{T("schedule-save")}</Button>
+                        <Button type="button" thickness="thin" onClick={() => { setValue(undefined); setError(undefined); }}>{T("cancel")}</Button>
+                    </div>
+                </form>
             )}
             <Refusal text={error} />
         </div>

@@ -23,7 +23,7 @@ import {
     NewPractice,
     ToChoices,
 } from "./PracticeDrafts";
-import { DraftEdits, EditsBadge, EditsNotice, EditsPrefix } from "./ModulePublishing";
+import { Schedule, ScheduleRelease, useWatchSchedules, DraftEdits, EditsBadge, EditsNotice, EditsPrefix } from "./ModulePublishing";
 import {
     AdminForm,
     AdminLabel,
@@ -44,7 +44,8 @@ const ListEditor: FC<{
     details?: (item: AdminRecord, refresh: () => void) => ReactNode;
     reorder?: (ids: Array<string>) => Promise<void>;
     tools?: (count: number) => ReactNode;
-}> = ({ heading, config, load, titleKey = "title", extra, badge, details, reorder, tools }) => {
+    watcher?: (refresh: () => void) => ReactNode;
+}> = ({ watcher, heading, config, load, titleKey = "title", extra, badge, details, reorder, tools }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [items, setItems] = useState<Array<AdminRecord>>();
@@ -105,6 +106,7 @@ const ListEditor: FC<{
                 </p>
             )}
             {items == null && !error && <p>{T("loading")}</p>}
+            {watcher?.(Refresh)}
             {items != null && tools?.(items.length)}
             {items?.length == 0 && <p>{T("empty")}</p>}
             {items?.map((item, index) => {
@@ -185,7 +187,13 @@ const ListEditor: FC<{
 };
 
 /** Makes a complete draft module visible to students. */
-const ReleaseDraft: FC<{ chapterID: string; onReleased: () => void }> = ({
+const Watcher: FC<{ schedules: Array<Schedule>; refresh: () => void }> = ({ schedules, refresh }) => {
+    useWatchSchedules(schedules, refresh);
+    return null;
+};
+
+const ReleaseDraft: FC<{ chapterID: string; label?: AdminLabel; onReleased: () => void }> = ({
+    label = "release",
     chapterID,
     onReleased,
 }) => {
@@ -204,7 +212,7 @@ const ReleaseDraft: FC<{ chapterID: string; onReleased: () => void }> = ({
                     setBusy(true);
                     setError(undefined);
                     try {
-                        await HTTPManager.post(`/chapters/${chapterID}/release`);
+                        await HTTPManager.post(label == "schedule-now" ? `/releases/${chapterID}/now` : `/chapters/${chapterID}/release`);
                         Alert(T("released"), { type: "success" });
                         onReleased();
                     } catch (e) {
@@ -214,7 +222,7 @@ const ReleaseDraft: FC<{ chapterID: string; onReleased: () => void }> = ({
                     }
                 }}
             >
-                {T("release")}
+                {T(label)}
             </Button>
             {error && (
                 <p role="alert" className="text-vibrant-red-normal whitespace-pre-line break-words font-bold">
@@ -330,6 +338,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
     }>();
     const [editing, setEditing] = useState<Array<string>>([]);
     const [published, setPublished] = useState(false);
+    const [schedules, setSchedules] = useState<Array<Schedule>>([]);
 
     const prefix = view?.edits ? EditsPrefix(view.chapterID) : "";
 
@@ -586,9 +595,10 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             heading="modules"
             config={chapters}
             load={async () => {
-                const [course, edits] = await Promise.all([
+                const [course, edits, planned] = await Promise.all([
                     AdminGet(`/courses/${courseID}`),
                     AdminGet<Array<{ chapterId: string }>>(`/module-edits?courseId=${courseID}`),
+                    AdminGet<Array<Schedule>>(`/releases?courseId=${courseID}`),
                 ]);
                 setPublished(course.published == true);
                 const open = edits.map((edit) => edit.chapterId);
@@ -598,6 +608,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     )
                 );
                 setEditing(open);
+                setSchedules(planned);
                 return modules;
             }}
             tools={() => published && <p>{T("draft-hint")}</p>}
@@ -613,14 +624,26 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     </span>
                 )
             }
-            details={(chapter, refresh) =>
-                chapter.draft ? (
-                    <ReleaseDraft chapterID={chapter.id} onReleased={refresh} />
-                ) : (
-                    (published || chapter.edits) && (
-                        <DraftEdits key={chapter.edits ? "open" : "closed"} chapterID={chapter.id} open={chapter.edits == true} onChange={refresh} />
-                    )
-                )
+            watcher={(refresh) => <Watcher schedules={schedules} refresh={refresh} />}
+            details={(chapter, refresh) => {
+                const schedule = schedules.find((s) => s.chapterId == chapter.id);
+                const soon = schedule?.state == "pending";
+                const planning = published && (chapter.draft || chapter.edits) && (
+                    <ScheduleRelease chapterID={chapter.id} schedule={schedule} onChange={refresh} />
+                );
+                return (
+                    <>
+                        {chapter.draft ? (
+                            <ReleaseDraft chapterID={chapter.id} label={soon ? "schedule-now" : "release"} onReleased={refresh} />
+                        ) : (
+                            (published || chapter.edits) && (
+                                <DraftEdits key={chapter.edits ? "open" : "closed"} chapterID={chapter.id} open={chapter.edits == true} applyNow={soon ? "schedule-now" : "edits-apply"} onChange={refresh} />
+                            )
+                        )}
+                        {planning}
+                    </>
+                );
+            }
             }
             reorder={async (ids) => {
                 await HTTPManager.patch(`/courses/${courseID}/chapters`, {
