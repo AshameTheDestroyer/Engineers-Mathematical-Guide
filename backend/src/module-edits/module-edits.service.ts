@@ -1,3 +1,4 @@
+import { dropSchedules } from 'src/releases/schedules';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ObjectId } from 'mongodb';
@@ -25,6 +26,8 @@ export type Edits = {
   _id: string;
   chapterId: string;
   courseId: string;
+  /** Tells this set of edits from any later one. */
+  opened?: string;
   /** Changes on every write, so that concurrent writes cannot overwrite each other. */
   revision: number;
   state: 'open' | 'applying';
@@ -94,7 +97,7 @@ export class ModuleEditsService implements OnApplicationBootstrap {
         return { ...rest, practice: practiceProblems(lesson) };
       });
       const edits: Edits = {
-        _id: chapterId, chapterId, courseId: chapter.courseId, revision: 1, state: 'open',
+        _id: chapterId, chapterId, courseId: chapter.courseId, opened: newId(), revision: 1, state: 'open',
         module: copy({ ...body(chapter), quizLength: chapter.quizLength ?? null }),
         lessons: copy(lessons),
         questions: copy(await this.ordered('questions', chapter.quizQuestions)),
@@ -116,6 +119,7 @@ export class ModuleEditsService implements OnApplicationBootstrap {
   async discard(id: string) {
     const { _id } = await this.find(id);
     if ((await this.in(EDITS).deleteOne({ _id, state: 'open' })).deletedCount === 0) throw busy();
+    await dropSchedules(this.repo, { chapterId: _id });
     return true;
   }
 
@@ -286,6 +290,8 @@ export class ModuleEditsService implements OnApplicationBootstrap {
         await repair(() => this.rollBack(applying));
         throw error;
       }
+      // Any schedule left behind no longer matches a set of edits and is ignored.
+      await dropSchedules(this.repo, { chapterId: _id }).catch(() => undefined);
     });
     const live = await this.in('chapters').findOne({ _id: new ObjectId(_id) });
     return { ...body(live), id: _id } as Doc;

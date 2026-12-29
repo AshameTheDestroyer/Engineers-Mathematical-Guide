@@ -1,3 +1,4 @@
+import { dropSchedules } from 'src/releases/schedules';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, MongoRepository } from 'typeorm';
@@ -82,6 +83,7 @@ export class ChapterService extends BaseService<Chapter> {
     await changeModules(this.chapterRepo, chapter.courseId, () =>
       this.chapterRepo.updateOne({ _id: chapter.id }, { $set: { draft: false } }),
     );
+    await dropSchedules(this.chapterRepo, { chapterId: chapter.id.toHexString() });
     return await this.findOne(id);
   }
 
@@ -128,6 +130,7 @@ export class ChapterService extends BaseService<Chapter> {
     await collectionOf(this.chapterRepo, 'lessons').deleteMany({ _id: { $in: objectIds(chapter.lessons) } });
     await collectionOf(this.chapterRepo, 'questions').deleteMany({ chapterId });
     await collectionOf(this.chapterRepo, ATTEMPTS).deleteMany({ chapterId });
+    await dropSchedules(this.chapterRepo, { chapterId });
     const courses = collectionOf(this.chapterRepo, 'courses');
     for (const course of await courses.find({ chapters: chapterId }).toArray()) {
       await changeModules(this.chapterRepo, course._id.toHexString(), () =>

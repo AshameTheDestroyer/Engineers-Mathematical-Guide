@@ -1,3 +1,4 @@
+import { dropSchedules } from 'src/releases/schedules';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
@@ -63,9 +64,14 @@ export class CourseService extends BaseService<Course> {
         this.deleteFile(course.image);
       }
     }
-    if (updateDto.chapters === undefined && publishing.length === 0) return await super.update(id,updateDto);
+    let updated: Course;
     const courseId = new ObjectId(id).toHexString();
-    const updated = await changeModules(this.courseRepo, courseId, async () => {
+    if (updateDto.chapters === undefined && publishing.length === 0) {
+      updated = await super.update(id,updateDto);
+      if (updateDto.published === false) await dropSchedules(this.courseRepo, { courseId });
+      return updated;
+    }
+    updated = await changeModules(this.courseRepo, courseId, async () => {
       // Publishing a course makes every module in it live.
       if (publishing.length > 0) {
         await collectionOf(this.courseRepo, 'chapters').updateMany(
@@ -75,6 +81,7 @@ export class CourseService extends BaseService<Course> {
       }
       return await super.update(courseId, updateDto);
     });
+    if (updateDto.published === false || publishing.length > 0) await dropSchedules(this.courseRepo, { courseId });
     if (updateDto.chapters === undefined) return updated;
     await Promise.all(
       objectIds(updated.chapters).map((_id, index) =>
@@ -146,6 +153,7 @@ export class CourseService extends BaseService<Course> {
       'exam-attempts',
       'question-stats',
       'module-edits',
+      'releases',
       'users-bookmarked-courses',
       'users-passed-courses',
     ]) {

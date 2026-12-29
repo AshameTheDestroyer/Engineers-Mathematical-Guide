@@ -8,6 +8,7 @@ import { from, lastValueFrom, Observable } from 'rxjs';
  */
 type Turn = { open: boolean; inside: boolean };
 const turns = new AsyncLocalStorage<Turn>();
+const holding = new AsyncLocalStorage<{ open: boolean }>();
 let shared = 0;
 let exclusive = false;
 /** Undoing that must succeed before anyone else goes on. */
@@ -48,6 +49,7 @@ export async function share<T>(work: () => Promise<T>): Promise<T> {
 
 /** Runs work alone. Called from a shared turn, it steps out of that turn first. */
 export async function alone<T>(work: () => Promise<T>): Promise<T> {
+  if (holding.getStore()?.open) return await work();
   const turn = turns.getStore();
   const stepped = turn?.open && turn.inside;
   if (stepped) {
@@ -55,9 +57,11 @@ export async function alone<T>(work: () => Promise<T>): Promise<T> {
     shared--;
   }
   await enter(true);
+  const held = { open: true };
   try {
-    return await work();
+    return await holding.run(held, work);
   } finally {
+    held.open = false;
     exclusive = false;
     wake();
     if (stepped && !owed) {
@@ -86,7 +90,7 @@ export async function repair(undo: () => Promise<void>, delay = 2000) {
   }
 }
 
-const CONTENT = /^\/(courses|chapters|lessons|questions|user-enrolled-courses|module-edits|releases|statistics)(\/|$)/;
+const CONTENT = /^\/(courses|chapters|lessons|questions|user-enrolled-courses|module-edits|releases|statistics|learning-tracks|user-bookmarked-courses|courses-tags)(\/|$)/i;
 
 @Injectable()
 export class BarrierInterceptor implements NestInterceptor {
