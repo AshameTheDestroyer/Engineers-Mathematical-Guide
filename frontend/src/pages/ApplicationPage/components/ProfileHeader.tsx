@@ -56,12 +56,14 @@ export const ProfileHeader: FC<ProfileHeaderProps> = ({
                 >
                     {user.name} {user.surname}
                 </Typography>
-                <img
-                    className="h-[48px] translate-y-0 drop-shadow-[3px_3px_1px_#0000004c]"
-                    src={`flags/${user.flag}.svg`}
-                    width={48}
-                    height={48}
-                />
+                {user.flag ? (
+                    <img
+                        className="h-[48px] translate-y-0 drop-shadow-[3px_3px_1px_#0000004c]"
+                        src={`flags/${user.flag}.svg`}
+                        width={48}
+                        height={48}
+                    />
+                ) : null}
             </Flexbox>
             <Typography
                 className={twJoin(
