@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { createPortal } from "react-dom";
 import { Button } from "../Button/Button";
 import { InputProps } from "../Input/Input";
@@ -64,6 +65,7 @@ export const Select = <T extends EnumValues>({
 }: SelectProps<T>): ReturnType<FC<SelectProps<T>>> => {
     const inputID = `input-${id ?? name}`;
     const { direction } = useLocalization();
+    const StudyText = useStudyText();
 
     const dropDownReference = useRef<HTMLDivElement>(null);
     const [labelParent, setLabelParent] = useState<HTMLButtonElement>();
@@ -143,7 +145,7 @@ export const Select = <T extends EnumValues>({
     const RenderOption: FC<{ option: typeof value }> = ({ option }) => {
         return option != ""
             ? (RendersOptions?.(option) ?? `${option}`.toTitleCase())
-            : (placeholderOfNone ?? "None");
+            : (placeholderOfNone ?? StudyText("none"));
     };
 
     return (

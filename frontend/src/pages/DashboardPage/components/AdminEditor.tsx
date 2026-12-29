@@ -460,7 +460,9 @@ export const AdminForm: FC<{
                                 >
                                     {field.options.map((option) => (
                                         <option key={option} value={option}>
-                                            {option.toTitleCase()}
+                                            {`option-${option}` in locales
+                                                ? T(`option-${option}` as AdminLabel)
+                                                : option.toTitleCase()}
                                         </option>
                                     ))}
                                 </select>

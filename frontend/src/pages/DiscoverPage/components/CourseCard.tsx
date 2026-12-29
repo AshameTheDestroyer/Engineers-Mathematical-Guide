@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { EnrollmentCountLocale } from "./EnrollmentCount";
 import { FC } from "react";
 import { useMain } from "@/contexts";
@@ -43,6 +44,7 @@ export const CourseCard: FC<CourseCardProps> = ({
     isSkeleton,
 }) => {
     const shadow = useShadow();
+    const StudyText = useStudyText();
     const Navigate = useNavigate();
 
     const { GetLocale, language } = useLocalization();
@@ -135,7 +137,7 @@ export const CourseCard: FC<CourseCardProps> = ({
                             "absolute inset-0 [&>img]:h-full [&>img]:object-cover [&>img]:blur-[1px]"
                         )}
                         source={course.image}
-                        alternative={`Image of ${course.title} Course.`}
+                        alternative={StudyText("image-course", course.title)}
                     />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/75 to-100%" />

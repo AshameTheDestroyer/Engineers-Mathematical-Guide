@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { AppImage } from "@/services/AppImage";
 import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
@@ -36,6 +37,7 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
     profilePictureRef: profilePictureRef_,
 }) => {
     const { direction } = useLocalization();
+    const StudyText = useStudyText();
     const { isScreenSize } = useScreenSize();
     const profilePictureRef = useRef<HTMLDivElement>(null);
 
@@ -136,7 +138,7 @@ export const ProfileBanner: FC<ProfileBannerProps> = ({
             <Image
                 className="h-[60vh] [&>img]:h-full [&>img]:w-full [&>img]:object-cover"
                 source={user.banner ?? default_banner}
-                alternative={`Image of ${user.name}'s Background.`}
+                alternative={StudyText("image-cover", user.name)}
                 style={{
                     filter:
                         user.banner == null

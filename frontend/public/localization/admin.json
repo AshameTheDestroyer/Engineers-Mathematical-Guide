@@ -1,4 +1,15 @@
 {
+    "option-true": {"en": "True", "ar": "نعم"},
+    "option-false": {"en": "False", "ar": "لا"},
+    "option-basic": {"en": "Basic", "ar": "أساسيّ"},
+    "option-intermediate": {"en": "Intermediate", "ar": "مُتَوسِّط"},
+    "option-advanced": {"en": "Advanced", "ar": "مُتَقدِّم"},
+    "option-male": {"en": "Male", "ar": "ذَكَر"},
+    "option-female": {"en": "Female", "ar": "أُنثى"},
+    "option-user": {"en": "User", "ar": "مستخدم"},
+    "option-admin": {"en": "Admin", "ar": "مشرف"},
+    "option-reading": {"en": "Reading", "ar": "قراءة"},
+    "option-video": {"en": "Video", "ar": "فيديو"},
     "password-length": {"en": "Password must be 8 to 72 characters long.", "ar": "يجب أن تتكون كلمة المرور من 8 إلى 72 حرفًا."},
     "create": {
         "en": "Create",

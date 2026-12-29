@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { useLocalization } from "../LocalizationProvider/LocalizationProvider";
 import {
     FC,
@@ -43,6 +44,7 @@ export const ToastProvider: FC<ToastProviderProps> = ({
     >([]);
 
     const { direction } = useLocalization();
+    const StudyText = useStudyText();
 
     useEffect(() => {
         UpdateAll({
@@ -77,6 +79,7 @@ export const ToastProvider: FC<ToastProviderProps> = ({
             {children}
             <ToastContainer
                 className={className}
+                aria-label={StudyText("notifications")}
                 draggable
                 limit={3}
                 closeButton={false}

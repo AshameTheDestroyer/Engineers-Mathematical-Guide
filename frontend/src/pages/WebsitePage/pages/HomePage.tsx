@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { AppImage } from "@/services/AppImage";
 import { FC } from "react";
 import { Locale } from "@/components/Locale/Locale";
@@ -20,6 +21,7 @@ import locales from "@localization/home_page.json";
 const pi_image = AppImage("pi.webp");
 
 export const HomePage: FC = () => {
+    const StudyText = useStudyText();
     const { direction, GetLocale, language } = useLocalization();
 
     return (
@@ -82,7 +84,7 @@ export const HomePage: FC = () => {
                 className="w-100 [filter:drop-shadow(4px_4px_2px_#0000007c)] max-md:w-60"
                 loading="lazy"
                 src={pi_image}
-                alt="pi image"
+                alt={StudyText("image-pi")}
             />
             <DoubleCogIcon
                 className="text-background-dark -left-page -bottom-1/10 absolute z-[-1]"

@@ -192,7 +192,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
             time,
             rank: CalculateRank(grade, passed),
             grade: `${grade}%`,
-            points: `${XP} XP`,
+            points: T("xp", `${XP}`),
         };
     }
 

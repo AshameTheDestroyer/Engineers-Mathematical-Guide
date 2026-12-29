@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { EnrollmentCountLocale } from "./EnrollmentCount";
 import { FC } from "react";
 import { twMerge } from "tailwind-merge";
@@ -21,6 +22,7 @@ export const CourseBanner: FC<CourseBannerProps> = ({
     className,
 }) => {
     const { GetLocale, language } = useLocalization();
+    const StudyText = useStudyText();
 
     return (
         <figure
@@ -45,7 +47,7 @@ export const CourseBanner: FC<CourseBannerProps> = ({
             <Image
                 className="h-[60vh] [&>img]:h-full [&>img]:w-full [&>img]:object-cover"
                 source={course.image}
-                alternative={`Image of ${course.title} Course.`}
+                alternative={StudyText("image-course", course.title)}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/75 to-100%" />
         </figure>

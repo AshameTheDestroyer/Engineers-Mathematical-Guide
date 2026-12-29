@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { AppImage } from "@/services/AppImage";
 import { useMain } from "@/contexts";
 import { Image } from "../Image/Image";
@@ -32,6 +33,7 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
     ...props
 }) => {
     const { isDarkThemed } = useThemeMode();
+    const StudyText = useStudyText();
     const { GetGenderedLocale, language } = useLocalization();
 
     const [messages, setMessages] = useState(PIAssistant.Instance.messages);
@@ -205,7 +207,7 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
                             <Image
                                 className="h-[64px] w-[64px]"
                                 source={pi_image}
-                                alternative="PI Assistant Image."
+                                alternative={StudyText("image-assistant")}
                             />
                         )}
                         <RenderedMarkdown message={message} />
@@ -214,7 +216,7 @@ export const PIAssistantModal: FC<PIAssistantModalProps> = ({
                                 <Image
                                     className="h-[64px] w-[64px]"
                                     source={pi_image}
-                                    alternative="PI Assistant Image."
+                                    alternative={StudyText("image-assistant")}
                                 />
                                 <DoubleCogIcon className="scale-85 [&>*]:[animation-duration:3s]" />
                             </Flexbox>

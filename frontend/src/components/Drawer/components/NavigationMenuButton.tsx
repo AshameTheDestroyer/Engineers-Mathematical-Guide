@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { Drawer } from "../Drawer";
 import { FC, useState } from "react";
 import { EndSession, useMain } from "@/contexts";
@@ -47,6 +48,7 @@ export const NavigationMenuButton: FC<NavigationMenuButtonProps> = ({
     ...props
 }) => {
     const Navigate = useNavigate();
+    const StudyText = useStudyText();
     const { direction } = useLocalization();
     const { CopyToClipboard } = useClipboard();
 
@@ -131,7 +133,7 @@ export const NavigationMenuButton: FC<NavigationMenuButtonProps> = ({
                                 width={48}
                                 height={48}
                                 source={myUser.avatar}
-                                alternative={`Image of ${myUser.name}'s Profile.`}
+                                alternative={StudyText("image-profile", myUser.name)}
                             />
                         </Button>
                         <Flexbox direction="column">

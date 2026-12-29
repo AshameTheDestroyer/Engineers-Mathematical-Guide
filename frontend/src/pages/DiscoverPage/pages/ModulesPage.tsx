@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { FC } from "react";
 import { useMain } from "@/contexts";
 import { twJoin } from "tailwind-merge";
@@ -27,6 +28,7 @@ import locales from "@localization/modules_page.json";
 
 export const ModulesPage: FC = () => {
     const { orientation } = useScreenSize();
+    const StudyText = useStudyText();
     const { isDarkThemed } = useThemeMode();
     const { direction, language, GetLocale } = useLocalization();
 
@@ -80,7 +82,7 @@ export const ModulesPage: FC = () => {
         (accumulator, module, i) => {
             accumulator.array.push({
                 value: (accumulator.counter += module["lesson-count"]),
-                label: `M${i + 1}`,
+                label: StudyText("module-short", `${i + 1}`),
             });
             return accumulator;
         },
@@ -127,7 +129,7 @@ export const ModulesPage: FC = () => {
 
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
-            <Title>{`Modules of ${course.title}`}</Title>
+            <Title>{StudyText("modules-of", course.title)}</Title>
             <CourseBanner course={course} />
 
             <Locale className="order-2 text-2xl font-bold" variant="h1">

@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { FC } from "react";
 import { useParams } from "react-router-dom";
 import { Title } from "@/components/Title/Title";
@@ -16,6 +17,7 @@ import { useGetLearningTrackByID } from "@/services/LearningTracks/useGetLearnin
 import locales from "@localization/learning_tracks_page.json";
 
 export const LearningTrackCoursesPage: FC = () => {
+    const StudyText = useStudyText();
     const { learningTrackID } =
         useParams<keyof typeof DISCOVER_ROUTES.base.routes>();
 
@@ -52,7 +54,7 @@ export const LearningTrackCoursesPage: FC = () => {
 
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
-            <Title>{`Courses of ${learningTrack.title}`}</Title>
+            <Title>{StudyText("courses-of", learningTrack.title)}</Title>
             <LearningTrackBanner learningTrack={learningTrack} />
 
             <Locale className="text-2xl font-bold" variant="h1">

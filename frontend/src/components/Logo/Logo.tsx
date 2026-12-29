@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { AppImage } from "@/services/AppImage";
 import { FC } from "react";
 import { Link } from "react-router-dom";
@@ -10,6 +11,7 @@ const logo = AppImage("logo_(horizontal).png");
 export type LogoProps = ChildlessComponentProps<HTMLAnchorElement>;
 
 export const Logo: FC<LogoProps> = ({ id, ref, className }) => {
+    const StudyText = useStudyText();
     return (
         <Link
             id={id}
@@ -17,7 +19,7 @@ export const Logo: FC<LogoProps> = ({ id, ref, className }) => {
             className={twMerge("block h-16", className)}
             to={WEBSITE_ROUTES.base.routes.home.absolute}
         >
-            <img className="h-full" src={logo} alt="logo" />
+            <img className="h-full" src={logo} alt={StudyText("image-logo")} />
         </Link>
     );
 };
