@@ -1,0 +1,7 @@
+{
+    "avatar": { "en": "Avatar", "ar": "الصورة الشخصية" },
+    "banner": { "en": "Banner", "ar": "صورة الغلاف" },
+    "choose": { "en": "Choose Image", "ar": "اختيار صورة" },
+    "remove": { "en": "Remove", "ar": "إزالة" },
+    "invalid": { "en": "Choose a JPG or PNG image up to 5 MB.", "ar": "اختر صورة JPG أو PNG بحجم لا يتجاوز 5 ميغابايت." }
+}
