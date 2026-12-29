@@ -126,7 +126,7 @@ export const CoursePage: FC = () => {
                             <div className="relative">
                                 <Button aria-label={language == "ar" ? "المزيد" : "More"} onClick={() => setMenu((value) => !value)}>{language == "ar" ? "المزيد" : "More"}</Button>
                                 {menu && (
-                                    <div className="bg-background-light absolute z-10 mt-1 rounded-xl border-2 p-2 shadow">
+                                    <div className="bg-background-light absolute z-30 mt-1 rounded-xl border-2 p-2 shadow">
                                         <Button
                                             variant="error"
                                             onClick={async () => {
@@ -162,7 +162,7 @@ export const CoursePage: FC = () => {
                                 onClick={() => setOpen(expanded ? undefined : module.id)}
                             >
                                 <span dir="auto">{module.title}</span>
-                                <span className="text-sm font-normal">
+                                <span className="text-sm font-normal" dir="ltr">
                                     {locked
                                         ? (language == "ar" ? "مقفلة" : "Locked")
                                         : item == null
@@ -173,8 +173,8 @@ export const CoursePage: FC = () => {
                             {expanded && locked && (
                                 <p className="mt-2">
                                     {language == "ar"
-                                        ? "اجتز امتحان وحدتك الحالية لفتح هذه الوحدة."
-                                        : "Pass the exam of your current module to unlock this module."}
+                                        ? `اجتز امتحان ${modules.find((entry) => entry.id == lockedBy)?.title ?? ""} لفتح هذه الوحدة.`
+                                        : `Pass the ${modules.find((entry) => entry.id == lockedBy)?.title ?? ""} exam to unlock this module.`}
                                     {continueHref != null && (
                                         <> <Link className="font-bold underline" to={continueHref}>{language == "ar" ? "اذهب إلى خطوتك الحالية" : "Go to my current step"}</Link></>
                                     )}
