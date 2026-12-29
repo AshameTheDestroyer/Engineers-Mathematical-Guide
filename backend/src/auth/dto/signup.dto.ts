@@ -38,10 +38,11 @@ export class SignUpDTO {
   @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
   surname: LocalString;
 
+  @Transform(({ value }) => (value === '' || value == null ? undefined : value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @ApiProperty()
-  country: string;
+  @ApiProperty({ required: false })
+  country?: string;
 
   @IsOptional()
   @ValidateNested()
@@ -69,10 +70,11 @@ export class SignUpDTO {
 
     @ApiProperty({
         enum: UserGender,
-        example: UserGender.MALE
+        example: UserGender.MALE,
+        required: false
     })
+    @IsOptional()
     @IsEnum(UserGender, { message: 'Invalid UserGender male OR female' })
-    @IsNotEmpty({ message: 'UserGender is required' })
-    type: UserGender
+    type?: UserGender
 
 }

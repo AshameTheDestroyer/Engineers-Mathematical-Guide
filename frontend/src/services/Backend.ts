@@ -108,7 +108,7 @@ type BackendUser = {
     coverImage?: string;
     XP?: number;
     streak?: number;
-    type: "male" | "female";
+    type?: "male" | "female" | null;
     role?: "user" | "admin";
     specialization?: string | null;
     settings?: UserSettings;
@@ -677,7 +677,7 @@ function ToUser(user: BackendUser): UserDTO {
         username: user.username,
         name: Text(user.name) || user.username,
         surname: Text(user.surname) || undefined,
-        gender: user.type == "female" ? GenderEnum.female : GenderEnum.male,
+        gender: user.type == "female" ? GenderEnum.female : user.type == "male" ? GenderEnum.male : undefined,
         country: user.country ?? "",
         "phone-number": user.phoneNumber ?? "",
         email: user.email ?? "",
@@ -822,8 +822,8 @@ export type ProfileChanges = {
     username: string;
     name: string;
     surname?: string;
-    gender: Gender;
-    country: string;
+    gender?: Gender;
+    country?: string;
     "phone-number"?: string;
     city?: string;
     biography?: string;

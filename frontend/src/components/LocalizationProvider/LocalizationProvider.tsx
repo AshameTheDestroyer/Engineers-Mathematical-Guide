@@ -27,7 +27,7 @@ export type LocalizationStateProps = {
     GetGenderedLocale: (
         locales: Record<string, string | Record<Gender, string>>,
         language: string,
-        gender: Gender
+        gender?: Gender
     ) => string;
     GetRouteLocales: (
         routes: Record<string, Omit<Anchor, "routes">>,
@@ -97,10 +97,10 @@ export const LocalizationProvider: FC<LocalizationProviderProps> = ({
     function GetGenderedLocale(
         locales: Record<string, string | Record<Gender, string>>,
         language: string,
-        gender: Gender
+        gender?: Gender
     ) {
         const locale_ = locales[language];
-        const locale = typeof locale_ == "string" ? locale_ : locale_[gender];
+        const locale = typeof locale_ == "string" ? locale_ : locale_[gender ?? "male"];
         if (locale == null) {
             // Fetch translation API and return result.
         }

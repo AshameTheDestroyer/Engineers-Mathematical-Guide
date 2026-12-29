@@ -90,9 +90,9 @@ export class User {
   @Column({
     type: 'enum',
     enum: UserGender,
-    nullable: false
+    nullable: true
   })
-  type: UserGender
+  type: UserGender | null
   
   @Column({ default: UserRole.USER })
   @ApiProperty({ enum: UserRole })

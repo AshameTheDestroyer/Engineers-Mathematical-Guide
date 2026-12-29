@@ -2,7 +2,6 @@ import { FC } from "react";
 import { Link } from "react-router-dom";
 import { Form } from "@/components/Form/Form";
 import { Locale } from "@/components/Locale/Locale";
-import { Button } from "@/components/Button/Button";
 import { Input } from "../../../components/Input/Input";
 import { RichText } from "@/components/RichText/RichText";
 import { useSchematicForm } from "@/hooks/useSchematicForm";
@@ -18,19 +17,16 @@ export type LoginFormProps = {
     mutationProps: MutationProps;
     SubmitData: (data: LoginDTO) => void;
     error?: "invalid-credentials" | "failed";
-    ClearError?: () => void;
 };
 
 export const LoginForm: FC<LoginFormProps> = ({
     SubmitData,
     mutationProps,
     error,
-    ClearError,
 }) => {
     const { GetLocale, GetErrorLocale, language } = useLocalization();
 
     const {
-        reset,
         register,
         handleSubmit,
         formState: { errors },
@@ -65,9 +61,6 @@ export const LoginForm: FC<LoginFormProps> = ({
             }
             buttons={
                 <>
-                    <Button type="reset" onClick={(_e) => (reset(), ClearError?.())}>
-                        <Locale>{locales.buttons.clear}</Locale>
-                    </Button>
                     <StateButton
                         type="submit"
                         variant="primary"

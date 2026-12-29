@@ -4,7 +4,9 @@ import { RefreshUserData, useMain } from "@/contexts";
 import { Button } from "@/components/Button/Button";
 import { EnrollInCourse } from "@/services/Backend";
 import { useStudyText } from "@/hooks/useStudyText";
+import { useLocation } from "react-router-dom";
 import { REGISTRATION_ROUTES } from "@/routes/registration.routes";
+import { WithReturn } from "@/functions/ReturnPath";
 
 /** Offers the step a reader still needs before studying: an account or an enrollment. */
 export const EnrollmentPrompt: FC<{
@@ -13,6 +15,7 @@ export const EnrollmentPrompt: FC<{
     className?: string;
 }> = ({ courseID, message, className }) => {
     const { myUser } = useMain();
+    const location = useLocation();
     const T = useStudyText();
     const [isEnrolling, setIsEnrolling] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -32,13 +35,13 @@ export const EnrollmentPrompt: FC<{
                         <Button
                             variant="primary"
                             thickness="thick"
-                            link={REGISTRATION_ROUTES.base.routes.signup.absolute}
+                            link={WithReturn(REGISTRATION_ROUTES.base.routes.signup.absolute, location.pathname)}
                         >
                             {T("signup")}
                         </Button>
                         <Button
                             thickness="thick"
-                            link={REGISTRATION_ROUTES.base.routes.login.absolute}
+                            link={WithReturn(REGISTRATION_ROUTES.base.routes.login.absolute, location.pathname)}
                         >
                             {T("login")}
                         </Button>
