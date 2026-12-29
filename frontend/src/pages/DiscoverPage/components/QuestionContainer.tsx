@@ -131,7 +131,7 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                         }
                         label={
                             <FormulaText
-                                variant="label"
+                                variant="span"
                             >
                                 {option}
                             </FormulaText>

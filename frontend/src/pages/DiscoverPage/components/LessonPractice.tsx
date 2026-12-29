@@ -70,7 +70,7 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                     checked={chosen.includes(i)}
                     label={
                             <FormulaText
-                                variant="label"
+                                variant="span"
                             >
                             {option}
                         </FormulaText>

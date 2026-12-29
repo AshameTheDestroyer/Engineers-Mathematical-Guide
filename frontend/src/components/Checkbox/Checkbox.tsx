@@ -29,9 +29,10 @@ export const Checkbox: FC<CheckboxProps> = ({
     ...props
 }) => {
     const [isIndeterminate, setIsIndeterminate] = useState(indeterminate);
-    const [isChecked, setIsChecked] = useState(
+    const [ownChecked, setIsChecked] = useState(
         (checked || indeterminate) ?? false
     );
+    const isChecked = isControlled ? (checked ?? false) : ownChecked;
 
     const buttonReference = useRef<HTMLButtonElement>(null);
 
@@ -84,7 +85,7 @@ export const Checkbox: FC<CheckboxProps> = ({
                     "[&_[data-error-message]]:col-start-2 [&_[data-error-message]]:w-full [&_[data-error-message]]:px-0",
                     isRadio &&
                         "[&>button>div>div]:rounded-full! [&>button>div]:rounded-full",
-                    isControlled && "[&>label]:pointer-events-none",
+                    isControlled && "[&>label]:cursor-pointer",
                     className
                 )}
                 name={name}
