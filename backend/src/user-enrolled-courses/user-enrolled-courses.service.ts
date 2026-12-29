@@ -20,6 +20,7 @@ import { lessonHasPractice, lessonHasTeachingContent } from 'src/lesson/lesson-p
 import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
 import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
+import { fitProgress } from './progress-fit';
 import { CompleteLessonDto, StartExamDto, UpdateExamDto } from './dto/progress.dto';
 
 const GRACE_MS = 15_000;
@@ -57,6 +58,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const courses : (Partial<UserEnrolledCourse>&{course:Course})[] = [];
     for(const courseInfo of coursesInfo) {
       const course = await this.courseService.findOne(courseInfo.courseId) as Course;
+      await this.fit(courseInfo, await this.plan(courseInfo.courseId));
       const { examReviews, ...info } = courseInfo;
       courses.push({...info,course});
     }
@@ -73,6 +75,22 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       const hasExam = (chapter.quizDuration ?? 0) > 0 && (chapter.quizQuestions ?? []).length > 0;
       return { id: chapter.id.toHexString(), chapter, lessons: count, hasExam, count: count + (hasExam ? 1 : 0) };
     });
+  }
+
+  /** Stores and applies the position that fits the module as it is now. */
+  private async fit(enrollment: UserEnrolledCourse, plan: ChapterPlan[]): Promise<UserEnrolledCourse> {
+    const changes = fitProgress(enrollment, plan);
+    if (!changes) return enrollment;
+    const current = plan[(enrollment.chapterNum ?? 1) - 1];
+    const inExam = changes.canDoExam && enrollment.exam?.chapterId === current.id && !enrollment.exam.result;
+    const result = await this.userEnrolledCourseRepo.updateOne(
+      { _id: enrollment.id, chapterNum: enrollment.chapterNum, lessonNum: enrollment.lessonNum },
+      { $set: { ...changes, ...(inExam ? { 'exam.lessonNum': changes.lessonNum } : {}) } },
+    );
+    if (result.modifiedCount === 0) return enrollment;
+    Object.assign(enrollment, changes);
+    if (inExam) enrollment.exam!.lessonNum = changes.lessonNum;
+    return enrollment;
   }
 
   private advance(enrollment: UserEnrolledCourse, plan: ChapterPlan[]) {
@@ -106,6 +124,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
 
   async completeLesson(enrollment: UserEnrolledCourse, dto: CompleteLessonDto) {
     const plan = await this.plan(enrollment.courseId);
+    await this.fit(enrollment, plan);
     const current = plan[(enrollment.chapterNum ?? 1) - 1];
     const lessonNum = enrollment.lessonNum ?? 1;
     if (current?.id !== dto.chapterId || lessonNum !== dto.lessonNum) {
@@ -145,6 +164,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
 
   async findExam(userId: string) {
     const enrollment = await this.findExamEnrollment(userId);
+    if (enrollment) await this.fit(enrollment, await this.plan(enrollment.courseId));
     return { exam: enrollment?.exam ? this.view(enrollment, enrollment.exam) : null };
   }
 
@@ -170,6 +190,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const enrollment = await this.userEnrolledCourseRepo.findOneBy({ userId, courseId: dto.courseId });
     if (!enrollment) throw new ForbiddenException('Enroll in this course first');
     const plan = await this.plan(enrollment.courseId);
+    await this.fit(enrollment, plan);
     const target = plan.find((c) => c.id === dto.chapterId);
     if (target && (await findOrdered(this.questionRepo, target.chapter.quizQuestions ?? [])).length === 0) {
       throw new ForbiddenException('This exam has no questions');
@@ -251,6 +272,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (!exam.finalizedAt) throw new ConflictException('Finish the exam first');
 
     const plan = await this.plan(enrollment.courseId);
+    await this.fit(enrollment, plan);
     const current = plan[(enrollment.chapterNum ?? 1) - 1];
     if (current?.id !== exam.chapterId) throw new ConflictException('Progress has already changed');
 

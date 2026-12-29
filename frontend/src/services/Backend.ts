@@ -968,7 +968,8 @@ export async function FetchEnrollment(
                 "finished-lessons":
                     i < chapterNum - 1
                         ? count
-                        : Math.min(count, Math.max(0, lessonNum - 1)),
+                        : // Only passing the exam finishes the last step of the current module.
+                          Math.max(0, Math.min(count - 1, lessonNum - 1)),
                 grade: enrollment.grades?.[chapter.id],
             };
         }),

@@ -9,6 +9,7 @@ import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import { answersMatch, lessonHasPractice, toPublicLesson } from './lesson-public';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
+import { followRemovedLesson } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange } from 'src/course/publish-gate';
 
 @Injectable()
@@ -47,8 +48,14 @@ export class LessonService extends BaseService<Lesson> {
   async remove(id: string): Promise<boolean> {
     const lesson = await this.findOne(id);
     await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), null);
-    await collectionOf(this.lessonRepo, 'chapters').updateMany({}, { $pull: { lessons: lesson.id.toHexString() } } as any);
-    return await super.remove(id);
+    const key = lesson.id.toHexString();
+    const chapters = await collectionOf(this.lessonRepo, 'chapters').find({ lessons: key }).toArray();
+    await collectionOf(this.lessonRepo, 'chapters').updateMany({}, { $pull: { lessons: key } } as any);
+    const removed = await super.remove(id);
+    for (const chapter of chapters) {
+      await followRemovedLesson(this.lessonRepo, chapter._id.toHexString(), chapter.lessons.indexOf(key) + 1);
+    }
+    return removed;
   }
 
   /** How many modules of a course the caller has reached. Without progress only the first is open. */
