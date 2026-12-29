@@ -1,4 +1,8 @@
 {
+    "open-reading": {"en": "Open reading: {name}", "ar": "افتح القراءة: {name}"},
+    "open-video": {"en": "Open video: {name}", "ar": "افتح الفيديو: {name}"},
+    "open-examination": {"en": "Open exam: {name}", "ar": "افتح الامتحان: {name}"},
+    "lesson-closed": {"en": "{name} (not available yet)", "ar": "{name} (غير متاح بعد)"},
     "other-exam-title": {"en": "Another exam is in progress", "ar": "لديك امتحان آخر قيد التقدم"},
     "other-exam": {"en": "Finish or end that exam before starting this one.", "ar": "أنهِ ذلك الامتحان قبل بدء هذا الامتحان."},
     "go-to-exam": {"en": "Go to that exam", "ar": "اذهب إلى ذلك الامتحان"},
