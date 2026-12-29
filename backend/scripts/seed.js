@@ -1,5 +1,5 @@
-/* Seeds the local MongoDB database with one published course and one admin account,
-   keeping existing accounts and their progress in that course. */
+/* Seeds the local MongoDB database with the earlier showcase catalog and one admin
+   account, keeping existing accounts and their progress in Linear Algebra. */
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
@@ -11,7 +11,7 @@ const SEED_DIR = path.resolve(__dirname, '../seed');
 const DATA_DIR = path.join(SEED_DIR, 'data');
 const courseSeed = require('../seed/linear-algebra');
 const { reseededProgress } = require('./seed-progress');
-const showcase = require('./seed-course').showcaseFields(courseSeed);
+const { showcaseFields } = require('./seed-course');
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
 const glossary = require('./arabic-glossary.json');
@@ -154,6 +154,22 @@ async function main() {
   }
   console.log(`users: admin ${adminEmail} is ready, ${await users.countDocuments()} account(s) in total`);
 
+  const catalog = read('courses.json').map((course) =>
+    course.id === courseSeed.id
+      ? {
+          ...course,
+          title: courseSeed.title,
+          description: courseSeed.description,
+          detailedDescription: courseSeed.detailedDescription,
+          showcaseNotice: courseSeed.showcaseNotice,
+          image: courseSeed.image,
+          tags: courseSeed.tags,
+        }
+      : course,
+  );
+  const courseKeys = new Set(catalog.map((course) => course.id));
+  const courseRefs = (keys) => (keys || []).filter((key) => courseKeys.has(key)).map((key) => ref('course', key));
+
   const courseId = ref('course', courseSeed.id);
   const chapters = [];
   const lessons = [];
@@ -209,15 +225,22 @@ async function main() {
     });
   });
 
-  const tags = courseSeed.tags.map((tag) => ({
+  const tagCounts = new Map();
+  const courseTags = [];
+  for (const course of catalog) {
+    for (const tag of course.tags || []) {
+      tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+      courseTags.push({
+        _id: idFor('course-tag', `${course.id}|${tag}`),
+        courseId: ref('course', course.id),
+        tagId: ref('tag', tag),
+      });
+    }
+  }
+  const tags = [...tagCounts].map(([tag, counter]) => ({
     _id: idFor('tag', tag),
     title: text(tag),
-    counter: 1,
-  }));
-  const courseTags = courseSeed.tags.map((tag) => ({
-    _id: idFor('course-tag', `${courseSeed.id}|${tag}`),
-    courseId,
-    tagId: ref('tag', tag),
+    counter,
   }));
 
   const userIds = (await users.find({}, { projection: { _id: 1 } }).toArray()).map((user) => user._id.toHexString());
@@ -230,12 +253,14 @@ async function main() {
     await db.collection(name).deleteMany({ $nor: [filter] });
     return db.collection(name).find({}).toArray();
   };
+  const seededIds = catalog.map((course) => ref('course', course.id));
+  const onSeeded = { userId: { $in: userIds }, courseId: { $in: seededIds } };
   const onCourse = { userId: { $in: userIds }, courseId };
   const progress = sameModules ? onCourse : { _id: { $in: [] } };
   const enrollments = await prune('users-enrolled-courses', progress);
   await prune('users-passed-courses', progress);
-  await prune('users-bookmarked-courses', onCourse);
-  const ratings = await prune('course-ratings', onCourse);
+  await prune('users-bookmarked-courses', onSeeded);
+  const ratings = await prune('course-ratings', onSeeded);
   await prune('last-month-activity', { userId: { $in: userIds } });
   const follows = await prune('followers', { follower: { $in: userIds }, followee: { $in: userIds } });
   for (const id of userIds) {
@@ -278,30 +303,36 @@ async function main() {
     await db.collection('users-enrolled-courses').updateOne({ _id: enrollment._id }, { $set: changes });
   }
   console.log(`users-enrolled-courses: ${enrollments.length} kept`);
-  const ratingsSum = ratings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);
 
   // Draft edits, schedules, counted retakes and statistics belong to the content being replaced.
   for (const name of ['releases', 'module-edits', 'exam-attempts', 'question-stats']) await replaceAll(db, name, []);
 
-  await replaceAll(db, 'courses', [
-    {
-      _id: idFor('course', courseSeed.id),
-      title: courseSeed.title,
-      description: courseSeed.description,
-      detailedDescription: courseSeed.detailedDescription,
-      ...showcase,
-      image: upload(courseSeed.image),
-      enrollmentCount: enrollments.length,
-      ratingsCount: ratings.length,
-      ratingsSum,
-      ratingsTotalNumber: ratings.length,
-      averageRate: ratings.length ? ratingsSum / ratings.length : 0,
-      prerequisites: [],
-      postrequisites: [],
-      chapters: chapters.map((chapter) => chapter._id.toHexString()),
-      published: true,
-    },
-  ]);
+  await replaceAll(
+    db,
+    'courses',
+    catalog.map((course) => {
+      const id = ref('course', course.id);
+      const courseRatings = ratings.filter((rating) => rating.courseId === id);
+      const ratingsSum = courseRatings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);
+      return {
+        _id: idFor('course', course.id),
+        title: course.title,
+        description: course.description,
+        detailedDescription: course.detailedDescription,
+        ...showcaseFields(course),
+        image: upload(course.image),
+        enrollmentCount: course.id === courseSeed.id ? enrollments.length : 0,
+        ratingsCount: courseRatings.length,
+        ratingsSum,
+        ratingsTotalNumber: courseRatings.length,
+        averageRate: courseRatings.length ? ratingsSum / courseRatings.length : 0,
+        prerequisites: courseRefs(course.prerequisites),
+        postrequisites: courseRefs(course.postrequisites),
+        chapters: course.id === courseSeed.id ? chapters.map((chapter) => chapter._id.toHexString()) : [],
+        published: true,
+      };
+    }),
+  );
   await replaceAll(db, 'chapters', chapters);
   await replaceAll(db, 'lessons', lessons);
   await replaceAll(db, 'questions', questions);
@@ -318,9 +349,7 @@ async function main() {
       equation: equation.equation,
       description: text(equation.description),
       discoverer: text(equation.discoverer),
-      relatedCourses: (equation['related-courses'] || [])
-        .filter((key) => key === courseSeed.id)
-        .map((key) => ref('course', key)),
+      relatedCourses: courseRefs(equation['related-courses']),
       level: equation.level,
     })),
   );
@@ -334,6 +363,10 @@ async function main() {
   const specialists = (await users.find({ specialization: { $in: trackIds } }).toArray()).map(
     (user) => user.specialization,
   );
+  const trackNotice = showcaseFields({
+    id: 'learning-track',
+    showcaseNotice: courseSeed.showcaseNotice,
+  });
   await replaceAll(
     db,
     'learning-tracks',
@@ -342,14 +375,13 @@ async function main() {
       title: text(track.title),
       description: text(track.description),
       detailedDescription: text(track['detailed-description']),
+      ...trackNotice,
       image: upload(track.image),
       averageRate: 0,
       ratingsCount: 0,
       specializedCount: specialists.filter((id) => id === ref('learning-track', track.id)).length,
       tags: (track.tags || []).map(text),
-      courses: (track.courses || [])
-        .filter((key) => key === courseSeed.id)
-        .map((key) => ref('course', key)),
+      courses: courseRefs(track.courses),
     })),
   );
 

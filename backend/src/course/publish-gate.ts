@@ -278,15 +278,21 @@ export async function isAdmin(repo: Repo, userId?: string) {
   return user?.role === UserRole.ADMIN;
 }
 
+/** A published showcase catalog entry may be listed before it has modules. */
+export async function courseIsOffered(repo: Repo, course: { published?: boolean; showcase?: boolean; chapters?: string[] } & CourseText): Promise<boolean> {
+  if (course.published !== true || courseTextProblems(course).length > 0) return false;
+  const chapters = list(course.chapters);
+  if (course.showcase === true && chapters.length === 0) return true;
+  return (await courseProblems(repo, chapters)).length === 0;
+}
+
 /** Ids of the given courses whose content non-admins may read. */
 export async function offeredCourses(repo: Repo, ids: string[]): Promise<Set<string>> {
   const offered = new Set<string>();
   if (ids.length === 0) return offered;
   const courses = await collectionOf(repo, 'courses').find({ _id: { $in: objectIds(ids) }, published: true }).toArray();
   for (const course of courses) {
-    if (courseTextProblems(course).length === 0 && (await courseProblems(repo, course.chapters ?? [])).length === 0) {
-      offered.add(course._id.toHexString());
-    }
+    if (await courseIsOffered(repo, course)) offered.add(course._id.toHexString());
   }
   return offered;
 }

@@ -1,0 +1,707 @@
+[
+  {
+    "id": "calculus-i",
+    "title": {
+      "en": "Calculus I",
+      "ar": "التفاضل والتكامل 1"
+    },
+    "description": {
+      "en": "A sample catalog entry for Calculus I. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر التفاضل والتكامل 1. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Calculus I sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع التفاضل والتكامل 1 في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/calculus_i.jpg",
+    "tags": [
+      "limits",
+      "derivatives",
+      "continuity",
+      "integration",
+      "fundamental theorem of calculus",
+      "applications of derivatives",
+      "basic functions"
+    ],
+    "prerequisites": [],
+    "postrequisites": [
+      "calculus-ii",
+      "multivariable-calculus",
+      "differential-equations",
+      "optimization-theory"
+    ]
+  },
+  {
+    "id": "calculus-ii",
+    "title": {
+      "en": "Calculus II",
+      "ar": "التفاضل والتكامل 2"
+    },
+    "description": {
+      "en": "A sample catalog entry for Calculus II. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر التفاضل والتكامل 2. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Calculus II sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع التفاضل والتكامل 2 في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/calculus_ii.jpg",
+    "tags": [
+      "integration techniques",
+      "sequences",
+      "series",
+      "parametric equations",
+      "polar coordinates",
+      "improper integrals",
+      "applications of integration"
+    ],
+    "prerequisites": [
+      "calculus-i"
+    ],
+    "postrequisites": [
+      "partial-differential-equations",
+      "fourier-analysis"
+    ]
+  },
+  {
+    "id": "linear-algebra",
+    "title": {
+      "en": "Linear Algebra",
+      "ar": "الجبر الخطي"
+    },
+    "description": {
+      "en": "A sample course with short lessons on systems, matrices, vector spaces, and eigenvalues.",
+      "ar": "مقرر تجريبي فيه دروس قصيرة عن الأنظمة والمصفوفات وفضاءات المتجهات والقيم الذاتية."
+    },
+    "detailedDescription": {
+      "en": "This sample shows how a course works on the platform. Every lesson explains an idea, shows a worked example, and asks you to try practice problems with feedback. Each module ends with a sample exam.",
+      "ar": "يوضح هذا النموذج كيف يعمل المقرر على المنصة. كل درس يشرح فكرة ويعرض مثالًا محلولًا ويطلب حل مسائل تدريب مع تغذية راجعة. وتنتهي كل وحدة بامتحان تجريبي."
+    },
+    "image": "images/linear_algebra.jpg",
+    "tags": [
+      "algebra",
+      "linear-algebra"
+    ],
+    "prerequisites": [],
+    "postrequisites": [
+      "abstract-algebra",
+      "numerical-methods",
+      "graph-theory"
+    ],
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    }
+  },
+  {
+    "id": "differential-equations",
+    "title": {
+      "en": "Differential Equations",
+      "ar": "المعادلات التفاضلية"
+    },
+    "description": {
+      "en": "A sample catalog entry for Differential Equations. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر المعادلات التفاضلية. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Differential Equations sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع المعادلات التفاضلية في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/differential_equations.jpg",
+    "tags": [
+      "ode",
+      "pde",
+      "initial value problems",
+      "separable equations",
+      "linear differential equations",
+      "laplace transforms",
+      "systems of equations",
+      "numerical solutions"
+    ],
+    "prerequisites": [
+      "calculus-i"
+    ],
+    "postrequisites": [
+      "partial-differential-equations"
+    ]
+  },
+  {
+    "id": "probability-theory",
+    "title": {
+      "en": "Probability Theory",
+      "ar": "نظرية الاحتمالات"
+    },
+    "description": {
+      "en": "A sample catalog entry for Probability Theory. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر نظرية الاحتمالات. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Probability Theory sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع نظرية الاحتمالات في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/probability_theory.jpg",
+    "tags": [
+      "random variables",
+      "probability distributions",
+      "conditional probability",
+      "independence",
+      "expectation",
+      "variance",
+      "law of large numbers",
+      "central limit theorem"
+    ],
+    "prerequisites": [
+      "calculus-i"
+    ],
+    "postrequisites": [
+      "mathematical-statistics"
+    ]
+  },
+  {
+    "id": "abstract-algebra",
+    "title": {
+      "en": "Abstract Algebra",
+      "ar": "الجبر المجرد"
+    },
+    "description": {
+      "en": "A sample catalog entry for Abstract Algebra. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر الجبر المجرد. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Abstract Algebra sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع الجبر المجرد في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/abstract_algebra.jpg",
+    "tags": [
+      "groups",
+      "rings",
+      "fields",
+      "homomorphisms",
+      "isomorphism theorems",
+      "galois theory",
+      "group actions",
+      "modules"
+    ],
+    "prerequisites": [
+      "linear-algebra"
+    ],
+    "postrequisites": [
+      "category-theory"
+    ]
+  },
+  {
+    "id": "multivariable-calculus",
+    "title": {
+      "en": "Multivariable Calculus",
+      "ar": "التفاضل متعدد المتغيرات"
+    },
+    "description": {
+      "en": "A sample catalog entry for Multivariable Calculus. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر التفاضل متعدد المتغيرات. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Multivariable Calculus sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع التفاضل متعدد المتغيرات في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/multivariable_calculus.jpg",
+    "tags": [
+      "partial derivatives",
+      "multiple integrals",
+      "vector calculus",
+      "gradient",
+      "divergence",
+      "curl",
+      "line integrals",
+      "surface integrals",
+      "greens theorem",
+      "stokes theorem"
+    ],
+    "prerequisites": [
+      "calculus-i"
+    ],
+    "postrequisites": [
+      "partial-differential-equations",
+      "fourier-analysis"
+    ]
+  },
+  {
+    "id": "real-analysis",
+    "title": {
+      "en": "Real Analysis",
+      "ar": "التحليل الحقيقي"
+    },
+    "description": {
+      "en": "A sample catalog entry for Real Analysis. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر التحليل الحقيقي. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Real Analysis sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع التحليل الحقيقي في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/real_analysis.jpg",
+    "tags": [
+      "metric spaces",
+      "sequences and series",
+      "continuity",
+      "differentiation",
+      "riemann integration",
+      "lebesgue integration",
+      "measure theory",
+      "compactness",
+      "convergence"
+    ],
+    "prerequisites": [
+      "calculus-ii",
+      "set-theory"
+    ],
+    "postrequisites": [
+      "complex-analysis"
+    ]
+  },
+  {
+    "id": "complex-analysis",
+    "title": {
+      "en": "Complex Analysis",
+      "ar": "التحليل العقدي"
+    },
+    "description": {
+      "en": "A sample catalog entry for Complex Analysis. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر التحليل العقدي. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Complex Analysis sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع التحليل العقدي في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/complex_analysis.jpg",
+    "tags": [
+      "complex functions",
+      "analytic functions",
+      "cauchy integral theorem",
+      "residue theorem",
+      "laurent series",
+      "conformal mappings",
+      "harmonic functions"
+    ],
+    "prerequisites": [
+      "real-analysis"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "numerical-methods",
+    "title": {
+      "en": "Numerical Methods",
+      "ar": "الطرق العددية"
+    },
+    "description": {
+      "en": "A sample catalog entry for Numerical Methods. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر الطرق العددية. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Numerical Methods sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع الطرق العددية في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/numerical_methods.jpg",
+    "tags": [
+      "root finding",
+      "interpolation",
+      "numerical integration",
+      "finite differences",
+      "error analysis",
+      "linear system solvers",
+      "approximation theory",
+      "monte carlo methods"
+    ],
+    "prerequisites": [
+      "linear-algebra",
+      "calculus-i"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "discrete-mathematics",
+    "title": {
+      "en": "Discrete Mathematics",
+      "ar": "الرياضيات المتقطعة"
+    },
+    "description": {
+      "en": "A sample catalog entry for Discrete Mathematics. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر الرياضيات المتقطعة. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Discrete Mathematics sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع الرياضيات المتقطعة في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/discrete_mathematics.jpg",
+    "tags": [
+      "logic",
+      "set theory",
+      "combinatorics",
+      "graph theory",
+      "boolean algebra",
+      "modular arithmetic",
+      "proof techniques",
+      "recurrence relations"
+    ],
+    "prerequisites": [],
+    "postrequisites": [
+      "graph-theory",
+      "set-theory",
+      "game-theory"
+    ]
+  },
+  {
+    "id": "mathematical-statistics",
+    "title": {
+      "en": "Mathematical Statistics",
+      "ar": "الإحصاء الرياضي"
+    },
+    "description": {
+      "en": "A sample catalog entry for Mathematical Statistics. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر الإحصاء الرياضي. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Mathematical Statistics sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع الإحصاء الرياضي في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/mathematical_statistics.jpg",
+    "tags": [
+      "estimation theory",
+      "hypothesis testing",
+      "confidence intervals",
+      "regression analysis",
+      "maximum likelihood",
+      "bayesian inference",
+      "statistical distributions"
+    ],
+    "prerequisites": [
+      "probability-theory"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "topology",
+    "title": {
+      "en": "Topology",
+      "ar": "الطبولوجيا"
+    },
+    "description": {
+      "en": "A sample catalog entry for Topology. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر الطبولوجيا. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Topology sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع الطبولوجيا في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/topology.jpg",
+    "tags": [
+      "topological spaces",
+      "open and closed sets",
+      "continuity",
+      "connectedness",
+      "compactness",
+      "homeomorphisms",
+      "metric topology",
+      "homotopy",
+      "manifolds"
+    ],
+    "prerequisites": [
+      "real-analysis"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "partial-differential-equations",
+    "title": {
+      "en": "Partial Differential Equations",
+      "ar": "المعادلات التفاضلية الجزئية"
+    },
+    "description": {
+      "en": "A sample catalog entry for Partial Differential Equations. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر المعادلات التفاضلية الجزئية. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Partial Differential Equations sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع المعادلات التفاضلية الجزئية في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/partial_differential_equations.jpg",
+    "tags": [
+      "heat equation",
+      "wave equation",
+      "laplace equation",
+      "fourier series",
+      "boundary value problems",
+      "method of characteristics",
+      "separation of variables",
+      "green functions"
+    ],
+    "prerequisites": [
+      "differential-equations",
+      "multivariable-calculus"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "optimization-theory",
+    "title": {
+      "en": "Optimization Theory",
+      "ar": "نظرية التحسين"
+    },
+    "description": {
+      "en": "A sample catalog entry for Optimization Theory. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر نظرية التحسين. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Optimization Theory sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع نظرية التحسين في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/optimization_theory.jpg",
+    "tags": [
+      "linear programming",
+      "nonlinear optimization",
+      "convex optimization",
+      "lagrange multipliers",
+      "gradient descent",
+      "duality",
+      "integer programming",
+      "constrained optimization"
+    ],
+    "prerequisites": [
+      "linear-algebra",
+      "calculus-i"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "fourier-analysis",
+    "title": {
+      "en": "Fourier Analysis",
+      "ar": "تحليل فورييه"
+    },
+    "description": {
+      "en": "A sample catalog entry for Fourier Analysis. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر تحليل فورييه. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Fourier Analysis sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع تحليل فورييه في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/fourier_analysis.jpg",
+    "tags": [
+      "fourier series",
+      "fourier transform",
+      "discrete fourier transform",
+      "fast fourier transform",
+      "signal processing",
+      "frequency domain",
+      "convolution"
+    ],
+    "prerequisites": [
+      "calculus-ii",
+      "differential-equations"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "graph-theory",
+    "title": {
+      "en": "Graph Theory",
+      "ar": "نظرية البيان"
+    },
+    "description": {
+      "en": "A sample catalog entry for Graph Theory. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر نظرية البيان. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Graph Theory sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع نظرية البيان في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/graph_theory.jpg",
+    "tags": [
+      "graphs",
+      "trees",
+      "connectivity",
+      "planarity",
+      "coloring",
+      "network flows",
+      "shortest paths",
+      "eulerian paths",
+      "hamiltonian cycles"
+    ],
+    "prerequisites": [
+      "discrete-mathematics",
+      "linear-algebra"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "game-theory",
+    "title": {
+      "en": "Game Theory",
+      "ar": "نظرية الألعاب"
+    },
+    "description": {
+      "en": "A sample catalog entry for Game Theory. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر نظرية الألعاب. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Game Theory sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع نظرية الألعاب في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/game_theory.jpg",
+    "tags": [
+      "nash equilibrium",
+      "zero sum games",
+      "strategic games",
+      "cooperative games",
+      "auction theory",
+      "evolutionary game theory",
+      "mechanism design",
+      "decision theory"
+    ],
+    "prerequisites": [
+      "discrete-mathematics"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "category-theory",
+    "title": {
+      "en": "Category Theory",
+      "ar": "نظرية الفئات"
+    },
+    "description": {
+      "en": "A sample catalog entry for Category Theory. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر نظرية الفئات. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Category Theory sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع نظرية الفئات في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/category_theory.jpg",
+    "tags": [
+      "categories",
+      "functors",
+      "natural transformations",
+      "adjoint functors",
+      "universal properties",
+      "monads",
+      "limits colimits",
+      "topos theory"
+    ],
+    "prerequisites": [
+      "abstract-algebra"
+    ],
+    "postrequisites": []
+  },
+  {
+    "id": "set-theory",
+    "title": {
+      "en": "Set Theory",
+      "ar": "نظرية المجموعات"
+    },
+    "description": {
+      "en": "A sample catalog entry for Set Theory. This is demonstration material, not a real course.",
+      "ar": "مدخل تجريبي في الفهرس لمقرر نظرية المجموعات. هذه مادة للعرض وليست مقررًا حقيقيًا."
+    },
+    "detailedDescription": {
+      "en": "This catalog entry shows where Set Theory sat in the earlier Mathware course list. It has no lessons. It is sample content for demonstration only, not real course material.",
+      "ar": "يبيّن هذا المدخل موضع نظرية المجموعات في قائمة مقررات Mathware السابقة. ليست له دروس. هذا محتوى تجريبي للعرض التوضيحي فقط، وليس مادة مقرر حقيقية."
+    },
+    "showcaseNotice": {
+      "en": "Sample content for demonstration only. This is not real course material.",
+      "ar": "محتوى تجريبي للعرض التوضيحي فقط. هذه ليست مادة مقرر حقيقية."
+    },
+    "image": "images/set_theory.jpg",
+    "tags": [
+      "naive set theory",
+      "axiomatic set theory",
+      "cardinality",
+      "ordinals",
+      "cardinals",
+      "zermelo fraenkel axioms",
+      "choice axiom",
+      "independence proofs",
+      "infinity"
+    ],
+    "prerequisites": [
+      "discrete-mathematics"
+    ],
+    "postrequisites": [
+      "real-analysis",
+      "category-theory"
+    ]
+  }
+]
