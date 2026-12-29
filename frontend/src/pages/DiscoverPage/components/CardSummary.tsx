@@ -16,6 +16,7 @@ export type CardSummaryProps = {
     registerCount: number;
     reviewsParagraph: string;
     registerParagraph: string;
+    includesRegisterCount?: boolean;
 } & ChildlessComponentProps<HTMLDivElement>;
 
 export const CardSummary: FC<CardSummaryProps> = ({
@@ -28,6 +29,7 @@ export const CardSummary: FC<CardSummaryProps> = ({
     registerCount,
     reviewsParagraph,
     registerParagraph,
+    includesRegisterCount,
 }) => {
     const { direction } = useLocalization();
 
@@ -49,7 +51,9 @@ export const CardSummary: FC<CardSummaryProps> = ({
                         className="overflow-hidden text-ellipsis whitespace-nowrap text-nowrap"
                         variant="p"
                     >
-                        {registerCount} {registerParagraph}
+                        {includesRegisterCount
+                            ? registerParagraph
+                            : `${registerCount} ${registerParagraph}`}
                     </Typography>
                 </Flexbox>
             )}

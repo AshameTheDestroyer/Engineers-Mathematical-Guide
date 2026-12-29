@@ -1,3 +1,4 @@
+import { EnrollmentCountLocale } from "./EnrollmentCount";
 import { FC } from "react";
 import { twMerge } from "tailwind-merge";
 import { CardSummary } from "./CardSummary";
@@ -36,7 +37,8 @@ export const CourseBanner: FC<CourseBannerProps> = ({
                 rating={course.rating}
                 ratingCount={course["rating-count"]}
                 registerCount={course["enrollment-count"]}
-                registerParagraph={GetLocale(locales.card.enrollment, language)}
+                includesRegisterCount
+                registerParagraph={GetLocale(EnrollmentCountLocale(course["enrollment-count"]), language)}
                 reviewsParagraph={GetLocale(locales.card.reviews, language)}
             />
             {children}

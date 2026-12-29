@@ -1,3 +1,4 @@
+import { EnrollmentCountLocale } from "./EnrollmentCount";
 import { FC } from "react";
 import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
@@ -85,8 +86,9 @@ export const CourseCard: FC<CourseCardProps> = ({
                         rating={course.rating}
                         ratingCount={course["rating-count"]}
                         registerCount={course["enrollment-count"]}
-                        registerParagraph={GetLocale(
-                            locales.card.enrollment,
+                        includesRegisterCount
+                registerParagraph={GetLocale(
+                            EnrollmentCountLocale(course["enrollment-count"]),
                             language
                         )}
                         reviewsParagraph={GetLocale(
