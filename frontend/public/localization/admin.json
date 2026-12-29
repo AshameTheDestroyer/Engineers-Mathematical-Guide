@@ -160,6 +160,27 @@
         "en": "Delete this item? This cannot be undone.",
         "ar": "هل تريد حذف هذا العنصر؟ لا يمكن التراجع عن ذلك."
     },
+    "unsaved": {
+        "en": "You have unsaved changes. Leave without saving?",
+        "ar": "لديك تغييرات غير محفوظة. هل تريد المغادرة دون حفظ؟"
+    },
+    "delete-draft": {
+        "en": "Discarding the draft edits brings this item back.",
+        "ar": "تجاهل تعديلات المسودة يعيد هذا العنصر."
+    },
+    "reset-confirm": {
+        "en": "Reset this student's attempts for the module?",
+        "ar": "هل تريد إعادة ضبط محاولات هذا الطالب في الوحدة؟"
+    },
+    "reset-link": {
+        "en": "Reset blocked students in Statistics",
+        "ar": "أعد ضبط الطلاب المحجوبين من الإحصاءات"
+    },
+    "contents": { "en": "Contents", "ar": "المحتويات" },
+    "add-module": { "en": "Add module", "ar": "إضافة وحدة" },
+    "add-lesson": { "en": "Add lesson", "ar": "إضافة درس" },
+    "add-question": { "en": "Add question", "ar": "إضافة سؤال" },
+    "choose-item": { "en": "Choose a module, lesson or exam.", "ar": "اختر وحدة أو درسًا أو امتحانًا." },
     "loading": {
         "en": "Loading...",
         "ar": "جارٍ التحميل"

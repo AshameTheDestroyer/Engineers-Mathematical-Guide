@@ -83,6 +83,15 @@ export type AdminResource = {
     fixed?: Values;
 };
 
+export let editorDirty = false;
+
+export function ConfirmLeave(message: string) {
+    if (!editorDirty) return true;
+    if (!window.confirm(message)) return false;
+    editorDirty = false;
+    return true;
+}
+
 export function useAdminLocale() {
     const { language, GetLocale } = useLocalization();
     return (key: AdminLabel) => GetLocale(locales[key], language);
@@ -168,7 +177,7 @@ export const BilingualField: FC<{
                             id={`input-${id}`}
                             className={controlClassName}
                             dir={dir}
-                            rows={rows}
+                            rows={multiline ? Math.max(rows, 10) : rows}
                             required={isRequired}
                             value={value[language]}
                             onChange={(e) => Change(e.target.value)}
@@ -398,7 +407,7 @@ export const OptionalNumber: FC<{
     <Field label={label} htmlFor={`input-${name}`}>
         <input
             id={`input-${name}`}
-            className={controlClassName}
+            className={`${controlClassName} max-w-40`}
             type="number"
             step="any"
             aria-describedby={`hint-${name}`}
@@ -439,7 +448,7 @@ export const Toggle: FC<{
 export const AdminForm: FC<{
     config: AdminResource;
     id?: string;
-    onDone: () => void;
+    onDone: (saved?: AdminRecord) => void;
 }> = ({ config, id, onDone }) => {
     const T = useAdminLocale();
     const { Alert } = useToast();
@@ -481,8 +490,37 @@ export const AdminForm: FC<{
         };
     }, [id]);
 
-    const Set = (name: string, value: unknown) =>
+    const Set = (name: string, value: unknown) => {
+        editorDirty = true;
         setValues((current) => ({ ...current, [name]: value }));
+    };
+    useEffect(() => {
+        const Warn = (event: BeforeUnloadEvent) => {
+            if (!editorDirty) return;
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        const Click = (event: MouseEvent) => {
+            if (!editorDirty) return;
+            const link = (event.target as HTMLElement | null)?.closest("a");
+            if (link == null) return;
+            if (!window.confirm(T("unsaved"))) {
+                event.preventDefault();
+                event.stopPropagation();
+            } else editorDirty = false;
+        };
+        window.addEventListener("beforeunload", Warn);
+        document.addEventListener("click", Click, true);
+        return () => {
+            window.removeEventListener("beforeunload", Warn);
+            document.removeEventListener("click", Click, true);
+            editorDirty = false;
+        };
+    }, [T]);
+    const Leave = () => {
+        if (!ConfirmLeave(T("unsaved"))) return;
+        onDone();
+    };
 
     async function Submit(e: FormEvent) {
         e.preventDefault();
@@ -512,11 +550,12 @@ export const AdminForm: FC<{
             ) {
                 throw new Error(T("password-length"));
             }
-            await (config.save?.(id, data) ??
+            const saved = await (config.save?.(id, data) ??
                 AdminSave(`${config.prefix ?? ""}${config.resource}`, id, data));
             await queryClient.invalidateQueries();
             Alert(T("saved"), { type: "success" });
-            onDone();
+            editorDirty = false;
+            onDone(saved && typeof saved == "object" && "id" in saved ? saved as AdminRecord : undefined);
         } catch (e) {
             setError(ErrorMessage(e));
         } finally {
@@ -660,6 +699,7 @@ export const AdminForm: FC<{
                                 <Input
                                     key={field.name}
                                     name={field.name}
+                                    className="max-w-40"
                                     type="number"
                                     label={label}
                                     min={field.min}
@@ -759,8 +799,8 @@ export const AdminForm: FC<{
                 />
             )}
             {errorText}
-            <div className="flex justify-end gap-3">
-                <Button type="button" onClick={onDone}>
+            <div className="bg-background sticky bottom-0 flex justify-end gap-3 py-2">
+                <Button type="button" onClick={Leave}>
                     {T("cancel")}
                 </Button>
                 <Button type="submit" variant="primary" disabled={busy}>
@@ -775,8 +815,9 @@ export const DeleteConfirmation: FC<{
     resource: string;
     id: string;
     name?: string;
+    note?: string;
     onDone: () => void;
-}> = ({ resource, id, name, onDone }) => {
+}> = ({ resource, id, name, note, onDone }) => {
     const T = useAdminLocale();
     const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
@@ -784,6 +825,7 @@ export const DeleteConfirmation: FC<{
         <div className="flex flex-col gap-4">
             {name && <p className="font-bold">{name}</p>}
             <p>{name ? `${T("confirm-delete")} ${name}` : T("confirm-delete")}</p>
+            {note && <p>{note}</p>}
             {error && (
                 <p
                     ref={ShowError}
