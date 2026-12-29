@@ -4,8 +4,7 @@ import { Button } from "@/components/Button/Button";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { Typography } from "@/components/Typography/Typography";
 import { Checkbox } from "@/components/Checkbox/Checkbox";
-import { RichText } from "@/components/RichText/RichText";
-import { MathExpression } from "@/components/MathExpression/MathExpression";
+import { FormulaText } from "@/components/MathExpression/FormulaText";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
 import locales from "@localization/modules_page.json";
@@ -25,7 +24,7 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
     multiple,
     onChecked,
 }) => {
-    const { language, direction, GetLocale } = useLocalization();
+    const { language, GetLocale } = useLocalization();
     const [chosen, setChosen] = useState<Array<number>>([]);
     const [busy, setBusy] = useState(false);
     const [result, setResult] = useState<{
@@ -55,18 +54,10 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
             <Typography className="text-lg font-bold" variant="h2">
                 {GetLocale(locales.lessons.practice.title, language)}
             </Typography>
-            <RichText
-                variant="p"
-                extractor="$"
-                dir={direction}
-                ExtractedTextRenders={(text) => (
-                    <MathExpression className="inline-block" inline variant="span" dir="ltr">
-                        {text}
-                    </MathExpression>
-                )}
-            >
+            <FormulaText
+                variant="p">
                 {question}
-            </RichText>
+            </FormulaText>
             {options.map((option, i) => (
                 <Checkbox
                     key={i}
@@ -75,23 +66,11 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                     name={`practice-${lessonID}-${i}`}
                     checked={chosen.includes(i)}
                     label={
-                            <RichText
+                            <FormulaText
                                 variant="label"
-                                extractor="$"
-                                dir={direction}
-                                ExtractedTextRenders={(text) => (
-                                    <MathExpression
-                                        className="inline-block"
-                                        inline
-                                        variant="span"
-                                        dir="ltr"
-                                    >
-                                        {text}
-                                    </MathExpression>
-                                )}
                             >
                             {option}
-                        </RichText>
+                        </FormulaText>
                     }
                     onChange={(e) =>
                         setChosen((current) =>
@@ -133,8 +112,7 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                                 ? "text-vibrant-green-normal font-bold"
                                 : "text-vibrant-red-normal font-bold"
                         }
-                        variant="p"
-                    >
+                        variant="p">
                         {GetLocale(
                             result.correct
                                 ? locales.lessons.practice.correct
@@ -142,30 +120,16 @@ export const LessonPractice: FC<LessonPracticeProps> = ({
                             language
                         )}
                     </Typography>
-                    <RichText
-                        variant="p"
-                        extractor="$"
-                        dir={direction}
-                        ExtractedTextRenders={(text) => (
-                            <MathExpression
-                                className="inline-block"
-                                inline
-                                variant="span"
-                                dir="ltr"
-                            >
-                                {text}
-                            </MathExpression>
-                        )}
-                    >
+                    <FormulaText
+                        variant="p">
                         {result.explanation}
-                    </RichText>
+                    </FormulaText>
                     {!result.correct && (
-                        <Typography variant="p">
-                            {GetLocale(locales.lessons.practice.answer, language)}{" "}
-                            {result.correctOptions
+                        <FormulaText variant="p">
+                            {`${GetLocale(locales.lessons.practice.answer, language)} ${result.correctOptions
                                 .map((index) => options[index])
-                                .join(", ")}
-                        </Typography>
+                                .join(language == "ar" ? "، " : ", ")}`}
+                        </FormulaText>
                     )}
                 </Flexbox>
             )}

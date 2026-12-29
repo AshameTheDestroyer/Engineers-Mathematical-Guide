@@ -519,6 +519,7 @@ export const AdminForm: FC<{
                                     id={`input-${field.name}`}
                                     className={controlClassName}
                                     rows={4}
+                                    dir={field.name.endsWith("Ar") ? "rtl" : "ltr"}
                                     required={field.required}
                                     value={value}
                                     onChange={(e) => Change(e.target.value)}
@@ -573,7 +574,11 @@ export const AdminForm: FC<{
                             {ParseLessonMarkdown(
                                 values.content[language] ?? ""
                             ).map((block, i) => (
-                                <Markdown key={i} {...block} />
+                                <Markdown
+                                    key={i}
+                                    {...block}
+                                    direction={language == "ar" ? "rtl" : "ltr"}
+                                />
                             ))}
                         </div>
                     ))}

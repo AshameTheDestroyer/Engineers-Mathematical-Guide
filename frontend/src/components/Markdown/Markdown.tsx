@@ -1,43 +1,27 @@
 import { twJoin, twMerge } from "tailwind-merge";
-import { FC, JSX, PropsWithChildren, ReactNode } from "react";
+import { FC, JSX, PropsWithChildren } from "react";
 import { Separator } from "../Separator/Separator";
 import { Typography } from "../Typography/Typography";
 import { MarkdownDTO } from "@/schemas/MarkdownSchema";
 import { MathExpression } from "../MathExpression/MathExpression";
+import { RenderFormulaText } from "../MathExpression/FormulaText";
 import { useLocalization } from "../LocalizationProvider/LocalizationProvider";
 
-export type MarkdownProps = MarkdownDTO;
+export type MarkdownProps = MarkdownDTO & {
+    /** Direction of the text itself, when it differs from the interface. */
+    direction?: "ltr" | "rtl";
+};
 
-function RenderLessonText(source: string): ReactNode {
-    const parts = source.split(/(\*\*[^*]+\*\*|\$[^$\n]+\$)/g).filter(Boolean);
-    return parts.map((part, i) => {
-        if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
-            return (
-                <bdi key={i} dir="ltr">
-                    <MathExpression
-                        className="inline-block"
-                        inline
-                        variant="span"
-                        dir="ltr"
-                    >
-                        {part.slice(1, -1)}
-                    </MathExpression>
-                </bdi>
-            );
-        }
-        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-            return (
-                <span key={i} className="text-primary-normal font-bold">
-                    {part.slice(2, -2)}
-                </span>
-            );
-        }
-        return <span key={i}>{part}</span>;
-    });
-}
+const BUILT_IN = new Set(["ul", "li", "a", "p", "q", "h1", "h2", "h3", "h4", "h5", "h6", "th", "td", "mathjax", "table", "hr"]);
 
-export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
-    const { direction } = useLocalization();
+export const Markdown: FC<MarkdownProps> = ({
+    props,
+    element,
+    children,
+    direction: textDirection,
+}) => {
+    const { language } = useLocalization();
+    const direction = textDirection ?? (language == "ar" ? "rtl" : "ltr");
 
     const Element = (() => {
         switch (element) {
@@ -45,10 +29,10 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
                 return ({ className, ...props }) => (
                     <ul
                         className={twMerge(
-                            "list-disc",
-                            direction == "ltr" ? "pl-8" : "pr-8",
+                            "list-disc ps-8",
                             className as string
                         )}
+                        dir={direction}
                         {...props}
                     />
                 );
@@ -95,7 +79,7 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
                         {...props}
                     >
                         {typeof children == "string"
-                            ? RenderLessonText(children)
+                            ? RenderFormulaText(children)
                             : children}
                     </Typography>
                 );
@@ -140,13 +124,16 @@ export const Markdown: FC<MarkdownProps> = ({ props, element, children }) => {
         }
     })() as (props: PropsWithChildren<MarkdownDTO["props"]>) => JSX.Element;
 
-    return (
-        <Element {...(props as any)}>
-            {children == null
+    const content =
+            children == null
                 ? undefined
                 : typeof children == "string"
                   ? children
-                  : children.map((child, i) => <Markdown key={i} {...child} />)}
-        </Element>
-    );
+                  : children.map((child, i) => <Markdown key={i} {...child} direction={direction} />);
+
+    if (!BUILT_IN.has(element)) {
+        return <Element {...(props as any)}>{content}</Element>;
+    }
+    // Calling the builder keeps formulas mounted across renders.
+    return Element({ ...(props as any), children: content });
 };

@@ -13,6 +13,15 @@ function listItem(line: string): string | undefined {
     return match?.[1];
 }
 
+function opensDisplayMath(line: string) {
+    const text = line.trim();
+    if (!text.startsWith("$$")) {
+        return false;
+    }
+    const close = text.indexOf("$$", 2);
+    return close < 0 || close == text.length - 2;
+}
+
 /** Turns ordinary lesson writing into the same blocks the student reader uses. */
 export function ParseLessonMarkdown(source: string): Array<MarkdownDTO> {
     const text = source.replace(/\r\n/g, "\n").trim();
@@ -42,7 +51,7 @@ export function ParseLessonMarkdown(source: string): Array<MarkdownDTO> {
             i += 1;
             continue;
         }
-        if (line.trim().startsWith("$$")) {
+        if (opensDisplayMath(line)) {
             const math: Array<string> = [];
             let current = line.trim();
             if (current != "$$") {
@@ -95,7 +104,7 @@ export function ParseLessonMarkdown(source: string): Array<MarkdownDTO> {
             lines[i].trim() != "" &&
             heading(lines[i].trim()) == null &&
             listItem(lines[i]) == null &&
-            !lines[i].trim().startsWith("$$") &&
+            !opensDisplayMath(lines[i]) &&
             lines[i].trim() != "---"
         ) {
             paragraph.push(lines[i].trim());

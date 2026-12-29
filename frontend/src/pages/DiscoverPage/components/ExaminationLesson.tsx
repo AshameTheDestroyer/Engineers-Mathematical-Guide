@@ -12,8 +12,7 @@ import { Typography } from "@/components/Typography/Typography";
 import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { useSchematicQueryParams } from "@/hooks/useSchematicQueryParams";
 import { QuestionContainer, QuestionContainerProps } from "./QuestionContainer";
-import { RichText } from "@/components/RichText/RichText";
-import { MathExpression } from "@/components/MathExpression/MathExpression";
+import { FormulaText } from "@/components/MathExpression/FormulaText";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useExamination } from "@/components/ExaminationProvider/ExaminationProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
@@ -197,8 +196,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
             <Flexbox gap="4" placeItems="end" placeContent="space-between">
                 <Typography
                     className="text-xl font-bold max-sm:text-lg"
-                    variant="h1"
-                >
+                    variant="h1">
                     {lesson.title}
                 </Typography>
                 {isExaminationDue && timer >= 0 && (
@@ -371,23 +369,10 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                 <>
                                     {questionView}
                                     {showCorrectAnswers && explanation && (
-                                        <RichText
-                                            variant="p"
-                                            extractor="$"
-                                            dir="auto"
-                                            ExtractedTextRenders={(text) => (
-                                                <MathExpression
-                                                    className="inline-block"
-                                                    inline
-                                                    variant="span"
-                                                    dir="ltr"
-                                                >
-                                                    {text}
-                                                </MathExpression>
-                                            )}
-                                        >
+                                        <FormulaText
+                                            variant="p">
                                             {explanation}
-                                        </RichText>
+                                        </FormulaText>
                                     )}
                                 </>
                             );
@@ -421,8 +406,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Button>
                             <Typography
                                 className="bg-tertiary-normal text-tertiary-light min-w-[calc(3ch+2rem)] place-self-start text-nowrap rounded-full px-4 py-2 text-center font-bold"
-                                variant="p"
-                            >
+                                variant="p">
                                 {tab + 1}
                             </Typography>
                             <Button

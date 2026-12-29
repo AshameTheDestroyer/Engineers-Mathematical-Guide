@@ -16,12 +16,13 @@ export const MathExpression: FC<MathExpressionProps> = ({
     className,
     ...props
 }) => {
-    const Content = () => (
-        <MathJax>{`\\(${inline ? "" : "\\displaystyle"} ${children}\\)`}</MathJax>
+    const content = (
+        // MathJax does not notice changed text in production builds.
+        <MathJax key={children}>{`\\(${inline ? "" : "\\displaystyle"} ${children}\\)`}</MathJax>
     );
 
     if (variant == null) {
-        return <Content />;
+        return content;
     }
 
     return (
@@ -33,7 +34,7 @@ export const MathExpression: FC<MathExpressionProps> = ({
             dir="ltr"
             {...props}
         >
-            <Content />
+            {content}
         </Typography>
     );
 };
