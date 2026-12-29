@@ -1,10 +1,15 @@
 import { Bilingual, ToBilingual } from "@/services/Admin";
 
-export type PracticeDraft = {
-    id: string;
-    question: Bilingual;
+export type ChoicesDraft = {
     choices: Array<Bilingual>;
     answer: Array<number>;
+    /** Older exam questions may have several correct choices. */
+    multiple?: boolean;
+};
+
+export type PracticeDraft = ChoicesDraft & {
+    id: string;
+    question: Bilingual;
     explanation: Bilingual;
 };
 
@@ -24,17 +29,28 @@ export function NewPractice(): PracticeDraft {
     };
 }
 
+export function ToChoices(record: { options?: Array<string>; optionsAr?: Array<string>; [key: string]: any }) {
+    const en = record.options ?? [];
+    const ar = record.optionsAr ?? [];
+    return Array.from({ length: Math.max(en.length, ar.length) }, (_, i) => ({
+        en: en[i] ?? "",
+        ar: ar[i] ?? "",
+    }));
+}
+
+export function FromChoices(choices: Array<Bilingual>) {
+    return {
+        options: choices.map((choice) => choice.en.trim()),
+        optionsAr: choices.map((choice) => choice.ar.trim()),
+    };
+}
+
 export function ToPracticeDrafts(practice: Array<any> = []): Array<PracticeDraft> {
     return practice.map((problem) => {
-        const en: Array<string> = problem.options ?? [];
-        const ar: Array<string> = problem.optionsAr ?? [];
         return {
             id: problem.id,
             question: ToBilingual(problem.question),
-            choices: Array.from(
-                { length: Math.max(en.length, ar.length) },
-                (_, i) => ({ en: en[i] ?? "", ar: ar[i] ?? "" })
-            ),
+            choices: ToChoices(problem),
             answer: problem.answer ?? [],
             explanation: ToBilingual(problem.explanation),
         };
@@ -45,8 +61,7 @@ export function FromPracticeDrafts(drafts: Array<PracticeDraft>) {
     return drafts.map(({ id, question, choices, answer, explanation }) => ({
         id,
         question,
-        options: choices.map((choice) => choice.en.trim()),
-        optionsAr: choices.map((choice) => choice.ar.trim()),
+        ...FromChoices(choices),
         answer,
         explanation,
     }));

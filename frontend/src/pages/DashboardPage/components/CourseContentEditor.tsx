@@ -10,7 +10,15 @@ import {
     ErrorMessage,
     ToBilingual,
 } from "@/services/Admin";
-import { FromPracticeDrafts, NewPractice } from "./PracticeDrafts";
+import { HasValidPracticeChoices } from "@/schemas/LessonSchema";
+import {
+    ChoicesDraft,
+    FromChoices,
+    FromPracticeDrafts,
+    NewChoice,
+    NewPractice,
+    ToChoices,
+} from "./PracticeDrafts";
 import {
     AdminForm,
     AdminLabel,
@@ -234,7 +242,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
         const questions: AdminResource = {
             resource: "questions",
             fixed: { chapterId: view.chapterID, courseId: courseID },
-            defaults: { XP: 1 },
+            defaults: { XP: 1, key: { choices: [NewChoice(), NewChoice(), NewChoice()], answer: [] } },
             fields: [
                 {
                     name: "question",
@@ -243,23 +251,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     required: true,
                     multiline: true,
                 },
-                {
-                    name: "options",
-                    label: "options",
-                    kind: "lines",
-                    required: true,
-                },
-                {
-                    name: "optionsAr",
-                    label: "options-ar",
-                    kind: "lines",
-                },
-                {
-                    name: "answers",
-                    label: "answers",
-                    kind: "text",
-                    required: true,
-                },
+                { name: "key", label: "choices", kind: "choices" },
                 {
                     name: "explanation",
                     label: "explanation",
@@ -270,35 +262,41 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             ],
             load: async (id) => {
                 const question = await AdminGet(`/questions/${id}`);
+                const answer: Array<number> = [
+                    ...new Set<number>(
+                        (question.answer ?? []).map((text: string) =>
+                            question.options.indexOf(text)
+                        )
+                    ),
+                ].filter((i) => i >= 0);
                 return {
                     ...question,
-                    answers: (question.answer ?? [])
-                        .map(
-                            (answer: string) =>
-                                question.options.indexOf(answer) + 1
-                        )
-                        .join(","),
+                    key: {
+                        choices: ToChoices(question),
+                        answer,
+                        multiple: answer.length > 1,
+                    },
                 };
             },
-            save: async (id, { answers, ...data }) => {
-                const options: Array<string> = data.options;
-                const indexes = String(answers)
-                    .split(",")
-                    .map((value) => Number(value.trim()) - 1);
+            save: async (id, { key, ...data }) => {
+                const { choices, answer } = key as ChoicesDraft;
+                const { options, optionsAr } = FromChoices(choices);
                 if (
-                    options.length < 2 ||
-                    options.length > 4 ||
-                    indexes.some(
-                        (i) =>
-                            !Number.isInteger(i) || i < 0 || i >= options.length
-                    )
+                    !HasValidPracticeChoices(options.length) ||
+                    options.some((option) => !option) ||
+                    answer.length == 0
                 ) {
-                    throw new Error(T("invalid-options"));
+                    throw new Error(T("invalid-exam-choices"));
+                }
+                // The key is stored as the text of its choice.
+                if (new Set(options).size != options.length) {
+                    throw new Error(T("duplicate-choices"));
                 }
                 await AdminSave("questions", id, {
                     ...data,
-                    optionsAr: data.optionsAr ?? [],
-                    answer: [...new Set(indexes)].map((i) => options[i]),
+                    options,
+                    optionsAr,
+                    answer: answer.map((i) => options[i]),
                 });
             },
         };

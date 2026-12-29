@@ -1,4 +1,7 @@
 {
+    "exam-choice-range": {"en": "Each exam question needs 2 to 4 choices.", "ar": "يحتاج كل سؤال امتحان إلى ما بين 2 و4 خيارات."},
+    "invalid-exam-choices": {"en": "Enter 2 to 4 choices, fill in the English text of each, and mark the correct one.", "ar": "أدخل من 2 إلى 4 خيارات، واملأ النص الإنجليزي لكل منها، وحدّد الخيار الصحيح."},
+    "duplicate-choices": {"en": "Each choice needs different English text.", "ar": "يجب أن يكون لكل خيار نص إنجليزي مختلف."},
     "showcase-notice": {"en": "Showcase notice", "ar": "تنبيه المقرر التجريبي"},
     "choice-range": {"en": "Each problem needs 2 to 4 choices.", "ar": "تحتاج كل مسألة إلى ما بين 2 و4 خيارات."},
     "choices": {"en": "Choices", "ar": "الخيارات"},
@@ -202,14 +205,6 @@
         "en": "Question",
         "ar": "السؤال"
     },
-    "options": {
-        "en": "Options (one per line)",
-        "ar": "الخيارات (خيار في كل سطر)"
-    },
-    "answers": {
-        "en": "Correct option numbers (e.g. 1,3)",
-        "ar": "أرقام الخيارات الصحيحة (مثل 1,3)"
-    },
     "back": {
         "en": "Back",
         "ar": "رجوع"
@@ -217,10 +212,6 @@
     "empty": {
         "en": "Nothing here yet.",
         "ar": "لا يوجد شيء هنا بعد."
-    },
-    "invalid-options": {
-        "en": "Enter 2 to 4 options and at least one valid correct option number.",
-        "ar": "أدخل من 2 إلى 4 خيارات ورقم خيار صحيح واحد على الأقل."
     },
     "saved": {
         "en": "Saved.",
@@ -241,10 +232,6 @@
     "move-down": {
         "en": "Move down",
         "ar": "أسفل"
-    },
-    "options-ar": {
-        "en": "Arabic options (one per line)",
-        "ar": "الخيارات بالعربية (خيار في كل سطر)"
     },
     "explanation": {
         "en": "Answer explanation",

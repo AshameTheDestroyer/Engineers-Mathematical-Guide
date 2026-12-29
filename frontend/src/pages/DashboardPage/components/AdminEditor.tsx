@@ -33,7 +33,7 @@ import locales from "@localization/admin.json";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 import { QuestionPreview } from "./QuestionPreview";
-import { PracticeEditor } from "./PracticeEditor";
+import { ChoicesEditor, PracticeEditor } from "./PracticeEditor";
 import { FromPracticeDrafts, ToPracticeDrafts } from "./PracticeDrafts";
 
 export type AdminLabel = keyof typeof locales;
@@ -61,7 +61,7 @@ export type AdminField = FieldBase &
         | { kind: "image" }
         | { kind: "tags" }
         | { kind: "courses" }
-        | { kind: "lines" }
+        | { kind: "choices" }
         | { kind: "practice" }
     );
 
@@ -200,8 +200,8 @@ function InitialValue(field: AdminField, value: any) {
                     : "",
             };
         }
-        case "lines":
-            return (value ?? []).join("\n");
+        case "choices":
+            return value;
         case "courses":
             return value ?? [];
         case "practice":
@@ -224,11 +224,6 @@ function FinalValue(field: AdminField, value: any) {
                 .map((tag, i) => ({ en: tag, ar: ar[i] ?? "" }))
                 .filter((tag) => tag.en);
         }
-        case "lines":
-            return String(value)
-                .split("\n")
-                .map((line) => line.trim())
-                .filter(Boolean);
         case "number":
             return Number(value);
         case "practice":
@@ -540,23 +535,18 @@ export const AdminForm: FC<{
                                     onChange={(e) => Change(e.target.value)}
                                 />
                             );
-                        case "lines":
+                        case "choices":
                             return (
-                                <Field
+                                <ChoicesEditor
                                     key={field.name}
+                                    name={config.resource}
                                     label={label}
-                                    htmlFor={`input-${field.name}`}
-                                >
-                                    <textarea
-                                        id={`input-${field.name}`}
-                                        className={controlClassName}
-                                        rows={4}
-                                        dir={field.name.endsWith("Ar") ? "rtl" : "ltr"}
-                                        required={field.required}
-                                        value={value}
-                                        onChange={(e) => Change(e.target.value)}
-                                    />
-                                </Field>
+                                    range="exam-choice-range"
+                                    draft={value}
+                                    onChange={(changes) =>
+                                        Change({ ...value, ...changes })
+                                    }
+                                />
                             );
                         default:
                             return field.multiline ? (
@@ -627,22 +617,7 @@ export const AdminForm: FC<{
                     value={{
                         question: values.question,
                         explanation: values.explanation,
-                        choices: (() => {
-                            const [en, ar] = ["options", "optionsAr"].map(
-                                (name) =>
-                                    FinalValue(
-                                        { name, label: "options", kind: "lines" },
-                                        values[name]
-                                    ) as Array<string>
-                            );
-                            return Array.from(
-                                { length: Math.max(en.length, ar.length) },
-                                (_, i) => ({ en: en[i] ?? "", ar: ar[i] ?? "" })
-                            );
-                        })(),
-                        answer: String(values.answers ?? "")
-                            .split(",")
-                            .map((value) => Number(value.trim()) - 1),
+                        ...values.key,
                     }}
                 />
             )}
