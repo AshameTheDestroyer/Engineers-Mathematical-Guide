@@ -4,7 +4,8 @@ import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
 import { Lesson } from './entities/lesson.entity';
-import { collectionOf } from 'src/utils/collections';
+import { UserRole } from 'src/utils/types';
+import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import { answersMatch, lessonHasPractice, toPublicLesson } from './lesson-public';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
@@ -50,8 +51,59 @@ export class LessonService extends BaseService<Lesson> {
     return await super.remove(id);
   }
 
-  publicView(lesson: Lesson) {
-    return toPublicLesson(lesson);
+  /** How many modules of a course the caller has reached. Without progress only the first is open. */
+  private async reached(courseId: string, userId: string | undefined, total: number): Promise<number> {
+    if (!userId) return 1;
+    const enrollment = await this.enrolledRepo.findOneBy({ userId, courseId });
+    if (enrollment) return enrollment.chapterNum ?? 1;
+    const passed = await collectionOf(this.lessonRepo, 'users-passed-courses').findOne({ userId, courseId });
+    return passed ? total : 1;
+  }
+
+  private async assertUnlocked(chapterId: string, courseId: string, userId: string) {
+    const course = await collectionOf(this.lessonRepo, 'courses').findOne({ _id: { $in: objectIds([courseId]) } });
+    const chapters: string[] = course?.chapters ?? [];
+    const index = chapters.indexOf(chapterId);
+    if (index < 0 || index >= (await this.reached(courseId, userId, chapters.length))) {
+      throw new ForbiddenException('Pass the previous module exam to unlock this module');
+    }
+  }
+
+  /** Public lessons, keeping only the title of those in modules the caller has not unlocked. */
+  async viewsFor(lessons: Lesson[], userId?: string) {
+    if (userId) {
+      const user = await collectionOf(this.lessonRepo, 'users').findOne({ _id: toObjectId(userId) });
+      if (user?.role === UserRole.ADMIN) return lessons.map((lesson) => toPublicLesson(lesson));
+    }
+    const ids = lessons.map((lesson) => lesson.id.toHexString());
+    const chapters = await collectionOf(this.lessonRepo, 'chapters').find({ lessons: { $in: ids } }).toArray();
+    const courses = await collectionOf(this.lessonRepo, 'courses')
+      .find({ _id: { $in: objectIds([...new Set(chapters.map((c) => c.courseId as string))]) } })
+      .toArray();
+    const locked = new Set<string>();
+    for (const course of courses) {
+      const order: string[] = course.chapters ?? [];
+      const open = await this.reached(course._id.toHexString(), userId, order.length);
+      for (const chapter of chapters) {
+        if (order.indexOf(chapter._id.toHexString()) >= open) {
+          (chapter.lessons as string[]).forEach((id) => locked.add(id));
+        }
+      }
+    }
+    return lessons.map((lesson) =>
+      locked.has(lesson.id.toHexString())
+        ? {
+            id: lesson.id,
+            title: lesson.title,
+            type: lesson.type,
+            sortNumber: lesson.sortNumber,
+            duration: lesson.duration,
+            content: { en: '', ar: '' },
+            ready: false,
+            locked: true,
+          }
+        : toPublicLesson(lesson),
+    );
   }
 
   async checkPractice(lessonId: string, userId: string, chosen: number[]) {
@@ -68,6 +120,8 @@ export class LessonService extends BaseService<Lesson> {
       courseId: chapter.courseId,
     });
     if (!enrollment) throw new ForbiddenException('Enroll in this course first');
+
+    await this.assertUnlocked(chapter._id.toHexString(), chapter.courseId, userId);
 
     const correct = lesson.practiceAnswer ?? [];
     const isCorrect = answersMatch(chosen, correct);

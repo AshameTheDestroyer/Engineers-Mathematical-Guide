@@ -1,5 +1,5 @@
 import { AdminOnly, Authenticated, currentUserId } from 'src/auth/access';
-import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UsePipes, ValidationPipe, Query, Req, UseGuards } from '@nestjs/common';
 import { LessonService } from './lesson.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
@@ -9,6 +9,7 @@ import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.service';
 import { AuthRequest } from 'src/utils/types';
 import { IsArray, IsInt } from 'class-validator';
+import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
 
 class PracticeDto {
   @IsArray()
@@ -32,12 +33,13 @@ export class LessonController {
   }
 
   @Get()
+  @UseGuards(OptionalAuthorizedGuard)
   @ApiOperation({ summary: 'Find Lessons' })
   @ApiResponse({ status: 200,type:[Lesson] })
   @UsePipes(ValidationPipe)
-  async findAll(@Query() option: QueryOptionsDto) : Promise<PaginatedResult<ReturnType<LessonService['publicView']>>> {
+  async findAll(@Query() option: QueryOptionsDto, @Req() request: AuthRequest) : Promise<PaginatedResult<object>> {
     const page = await this.lessonService.findAll({ ...option, fields: undefined } as QueryOptions<Lesson>);
-    return { ...page, data: page.data.map((lesson) => this.lessonService.publicView(lesson)) };
+    return { ...page, data: await this.lessonService.viewsFor(page.data, request.userId?.toHexString()) };
   }
 
   @Get(':id/admin')
@@ -48,6 +50,7 @@ export class LessonController {
   }
 
   @Get(':id')
+  @UseGuards(OptionalAuthorizedGuard)
   @ApiOperation({ summary: 'Find Lesson' })
   @ApiParam({
     name: 'id',
@@ -57,8 +60,9 @@ export class LessonController {
   @ApiResponse({ status: 200,type:Lesson })
   @ApiResponse({ status: 404,description:"NOT FOUND" })
   @UsePipes(ValidationPipe)
-  async findOne(@Param('id') id: string) {
-    return this.lessonService.publicView(await this.lessonService.findOne(id));
+  async findOne(@Param('id') id: string, @Req() request: AuthRequest) {
+    const [view] = await this.lessonService.viewsFor([await this.lessonService.findOne(id)], request.userId?.toHexString());
+    return view;
   }
 
   @Post(':id/practice')

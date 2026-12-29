@@ -1,0 +1,6 @@
+{
+    "locked-by": {"en": "Pass **Examination: {name}** to unlock this module.", "ar": "انجح في **الامتحان: {name}** لفتح هذه الوحدة."},
+    "locked": {"en": "Locked", "ar": "مقفلة"},
+    "back-to-modules": {"en": "Back to modules", "ar": "العودة إلى الوحدات"},
+    "locked-title": {"en": "This module is locked", "ar": "هذه الوحدة مقفلة"}
+}

@@ -1,5 +1,7 @@
 import { FC } from "react";
 import { twJoin, twMerge } from "tailwind-merge";
+import { RichText } from "@/components/RichText/RichText";
+import { useStudyText } from "@/hooks/useStudyText";
 import { ModuleDTO } from "@/schemas/ModuleSchema";
 import { Locale } from "@/components/Locale/Locale";
 import { Button } from "@/components/Button/Button";
@@ -13,6 +15,7 @@ import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useScreenSize } from "@/components/ScreenSizeProvider/ScreenSizeProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
+import locked_icon from "@icons/locked.svg";
 import flag_icon from "@icons/flag.svg";
 import check_icon from "@icons/variant_success.svg";
 
@@ -22,6 +25,8 @@ export type ModuleCardProps = ChildlessComponentProps<HTMLDivElement> & {
     courseID: string;
     module: ModuleDTO;
     enrollment: EnrollmentDTO | undefined;
+    /** Title of the module whose exam unlocks this one. */
+    unlockedBy?: string;
 };
 
 export const ModuleCard: FC<ModuleCardProps> = ({
@@ -31,7 +36,9 @@ export const ModuleCard: FC<ModuleCardProps> = ({
     courseID,
     className,
     enrollment,
+    unlockedBy,
 }) => {
+    const T = useStudyText();
     const { direction } = useLocalization();
     const { orientation } = useScreenSize();
     const { isDarkThemed } = useThemeMode();
@@ -145,8 +152,23 @@ export const ModuleCard: FC<ModuleCardProps> = ({
                     />
                 </Flexbox>
             )}
+            {unlockedBy != null && (
+                <RichText
+                    variant="p"
+                    className="text-center"
+                    ExtractedTextRenders={(text) => <strong>{text}</strong>}
+                >
+                    {T("locked-by", unlockedBy)}
+                </RichText>
+            )}
             <Button
                 className={twJoin(haveIEnrolled && "font-bold")}
+                disabled={unlockedBy != null}
+                icon={
+                    unlockedBy != null
+                        ? { source: locked_icon, placement: "left" }
+                        : undefined
+                }
                 variant={
                     haveIFinished
                         ? "success"
@@ -154,11 +176,18 @@ export const ModuleCard: FC<ModuleCardProps> = ({
                           ? "secondary"
                           : "default"
                 }
-                link={DISCOVER_ROUTES.base.routes.moduleID.MapVariables({
-                    courseID,
-                    moduleID: module.id,
-                })}
+                link={
+                    unlockedBy != null
+                        ? undefined
+                        : DISCOVER_ROUTES.base.routes.moduleID.MapVariables({
+                              courseID,
+                              moduleID: module.id,
+                          })
+                }
             >
+                {unlockedBy != null ? (
+                    T("locked")
+                ) : (
                 <Locale>
                     {
                         locales.card.buttons[
@@ -170,6 +199,7 @@ export const ModuleCard: FC<ModuleCardProps> = ({
                         ]
                     }
                 </Locale>
+                )}
             </Button>
         </figure>
     );

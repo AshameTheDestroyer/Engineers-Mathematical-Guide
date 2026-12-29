@@ -10,6 +10,7 @@ import { LessonTypeEnum } from "@/schemas/LessonSchema";
 import { VideoLesson } from "../components/VideoLesson";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { ReadingLesson } from "../components/ReadingLesson";
+import { LockedModule, useModuleLock } from "../components/LockedModule";
 import { LessonDropView } from "../components/LessonDropView";
 import { LessonButtonProps } from "../components/LessonButton";
 import { ExaminationLesson } from "../components/ExaminationLesson";
@@ -43,8 +44,15 @@ export const LessonPage: FC = () => {
         usesSuspense: true,
     });
 
+    const unlockedBy = useModuleLock(courseID, moduleID);
+
     const { data: lesson } = useGetLessonByID(courseID, moduleID, lessonID, {
         usesSuspense: true,
+        enabled:
+            courseID != null &&
+            moduleID != null &&
+            lessonID != null &&
+            unlockedBy == null,
     });
 
     const { data: enrollment } = useGetEnrollmentByID(
@@ -69,6 +77,10 @@ export const LessonPage: FC = () => {
                 ).replace(/\*\*([^\*]+)\*\*/, `**"${courseID}"**`)}
             />
         );
+    }
+
+    if (unlockedBy != null && module != null) {
+        return <LockedModule courseID={courseID} unlockedBy={unlockedBy} />;
     }
 
     if (lessonID == null || lesson == null) {
