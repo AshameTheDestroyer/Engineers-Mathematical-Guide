@@ -19,6 +19,11 @@ export class Chapter {
   @ApiProperty()
   quizDuration: number
   
+  /** How many questions each attempt draws. Empty asks them all. */
+  @Column({ nullable: true })
+  @ApiProperty({ required: false, nullable: true, type: Number })
+  quizLength?: number | null
+
   @Column()
   @ApiProperty()
   quizXP: number

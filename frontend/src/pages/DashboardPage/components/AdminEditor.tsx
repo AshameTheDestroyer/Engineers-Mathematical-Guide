@@ -58,6 +58,7 @@ export type AdminField = FieldBase &
               multiline?: boolean;
           }
         | { kind: "number"; min?: number; max?: number }
+        | { kind: "optional-number"; hint: AdminLabel }
         | { kind: "select"; options: Array<string> }
         | { kind: "image" }
         | { kind: "tags" }
@@ -208,6 +209,8 @@ function InitialValue(field: AdminField, value: any) {
             return value ?? [];
         case "practice":
             return ToPracticeDrafts(value);
+        case "optional-number":
+            return value ?? "";
         case "number":
             return value ?? field.min ?? 0;
         case "select":
@@ -226,6 +229,8 @@ function FinalValue(field: AdminField, value: any) {
                 .map((tag, i) => ({ en: tag, ar: ar[i] ?? "" }))
                 .filter((tag) => tag.en);
         }
+        case "optional-number":
+            return value === "" || value == null ? null : Number(value);
         case "number":
             return Number(value);
         case "practice":
@@ -372,6 +377,30 @@ const ModuleLessonField: FC<{
         </Field>
     );
 };
+
+/** A whole number that may be left empty. The server checks its range. */
+export const OptionalNumber: FC<{
+    name: string;
+    label: string;
+    hint: string;
+    value: string | number;
+    onChange: (value: string) => void;
+}> = ({ name, label, hint, value, onChange }) => (
+    <Field label={label} htmlFor={`input-${name}`}>
+        <input
+            id={`input-${name}`}
+            className={controlClassName}
+            type="number"
+            step="any"
+            aria-describedby={`hint-${name}`}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+        />
+        <p id={`hint-${name}`} className="text-sm">
+            {hint}
+        </p>
+    </Field>
+);
 
 export const AdminForm: FC<{
     config: AdminResource;
@@ -571,6 +600,14 @@ export const AdminForm: FC<{
                                             ? id
                                             : undefined
                                     }
+                                    onChange={Change}
+                                />
+                            );
+                        case "optional-number":
+                            return (
+                                <OptionalNumber
+                                    key={field.name}
+                                    {...{ name: field.name, label, value, hint: T(field.hint) }}
                                     onChange={Change}
                                 />
                             );

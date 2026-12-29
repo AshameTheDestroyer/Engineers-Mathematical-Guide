@@ -1,4 +1,5 @@
 import { FC, ReactNode, useEffect, useState } from "react";
+import { useToast } from "@/components/ToastProvider/ToastProvider";
 import { Button } from "@/components/Button/Button";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { HTTPManager } from "@/managers/HTTPManager";
@@ -24,6 +25,7 @@ import {
     AdminLabel,
     AdminResource,
     DeleteConfirmation,
+    OptionalNumber,
     useAdminLocale,
 } from "./AdminEditor";
 
@@ -34,7 +36,8 @@ const ListEditor: FC<{
     titleKey?: string;
     extra?: (item: AdminRecord) => ReactNode;
     reorder?: (ids: Array<string>) => Promise<void>;
-}> = ({ heading, config, load, titleKey = "title", extra, reorder }) => {
+    tools?: (count: number) => ReactNode;
+}> = ({ heading, config, load, titleKey = "title", extra, reorder, tools }) => {
     const T = useAdminLocale();
     const { language } = useLocalization();
     const [items, setItems] = useState<Array<AdminRecord>>();
@@ -88,6 +91,7 @@ const ListEditor: FC<{
                 </p>
             )}
             {items == null && !error && <p>{T("loading")}</p>}
+            {items != null && tools?.(items.length)}
             {items?.length == 0 && <p>{T("empty")}</p>}
             {items?.map((item, index) => {
                 const title = ToBilingual(item[titleKey]);
@@ -160,6 +164,89 @@ const ListEditor: FC<{
                 );
             })}
         </section>
+    );
+};
+
+/** How many questions of a module's bank each attempt asks. */
+const ExamLength: FC<{ chapterID: string; bank: number }> = ({
+    chapterID,
+    bank,
+}) => {
+    const T = useAdminLocale();
+    const { Alert } = useToast();
+    const [value, setValue] = useState<string | number>();
+    const [error, setError] = useState<string>();
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        AdminGet(`/chapters/${chapterID}`)
+            .then((chapter) => setValue(chapter.quizLength ?? ""))
+            .catch((e) => setError(ErrorMessage(e)));
+    }, [chapterID]);
+
+    async function Save(next: string | number) {
+        setBusy(true);
+        setError(undefined);
+        try {
+            const saved = await AdminSave("chapters", chapterID, {
+                quizLength: next === "" ? null : Number(next),
+            });
+            setValue(saved.quizLength ?? "");
+            Alert(T("saved"), { type: "success" });
+        } catch (e) {
+            setError(ErrorMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <form
+            id="exam-length"
+            className="border-tertiary-light-active flex flex-col gap-2 rounded-xl border-2 p-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (value != null && !busy) Save(value);
+            }}
+        >
+            {value != null && (
+                <>
+                    <OptionalNumber
+                        name="quizLength"
+                        label={T("quiz-length")}
+                        hint={`${T("quiz-bank")} ${bank}. ${T("quiz-length-hint")}`}
+                        value={value}
+                        onChange={setValue}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="submit"
+                            thickness="thin"
+                            variant="primary"
+                            disabled={busy}
+                        >
+                            {T("save")}
+                        </Button>
+                        <Button
+                            type="button"
+                            thickness="thin"
+                            disabled={busy}
+                            onClick={() => Save("")}
+                        >
+                            {T("clear-quiz-length")}
+                        </Button>
+                    </div>
+                </>
+            )}
+            {error && (
+                <p
+                    role="alert"
+                    className="text-vibrant-red-normal whitespace-pre-line font-bold"
+                >
+                    {error}
+                </p>
+            )}
+        </form>
     );
 };
 
@@ -317,6 +404,9 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 <ListEditor
                     heading="questions"
                     titleKey="question"
+                    tools={(bank) => (
+                        <ExamLength chapterID={view.chapterID} bank={bank} />
+                    )}
                     config={questions}
                     load={async () =>
                         AdminListByIDs(
@@ -360,6 +450,13 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 kind: "number",
                 min: 0,
                 max: 90,
+            },
+            {
+                name: "quizLength",
+                label: "quiz-length",
+                hint: "quiz-length-hint",
+                kind: "optional-number",
+                only: "edit",
             },
         ],
     };

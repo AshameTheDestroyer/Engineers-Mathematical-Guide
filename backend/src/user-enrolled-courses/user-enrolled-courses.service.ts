@@ -17,6 +17,7 @@ import { Question } from 'src/question/entities/question.entity';
 import { UserPassedCourse } from 'src/user-passed-courses/entities/user-passed-course.entity';
 import { correctOptions, gradeExam, sanitizeAnswer } from 'src/question/exam-grading';
 import { copyQuestion, ExamQuestion, publicCopy } from 'src/question/exam-copy';
+import { drawQuestions, ExamHistory, noHistory, recordAttempt } from 'src/question/exam-draw';
 import { hasSolvedAll, lessonHasTeachingContent } from 'src/lesson/lesson-public';
 import { LastMonthActivitiesService } from 'src/last-month-activities/last-month-activities.service';
 import { isObjectId } from 'src/utils/object-id';
@@ -175,6 +176,12 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     };
   }
 
+  private async historyOf({ examHistory, examReviews }: UserEnrolledCourse, chapterId: string): Promise<ExamHistory> {
+    if (examHistory?.[chapterId]) return examHistory[chapterId];
+    const earlier = examReviews?.[chapterId];
+    return earlier ? recordAttempt(noHistory(), (await this.questionsOf(earlier)).map((q) => q.id)) : noHistory();
+  }
+
   /** Attempts begun before copies existed asked the whole bank in its stored order. */
   private async questionsOf(exam: ExamAttempt): Promise<ExamQuestion[]> {
     if (exam.questions) return exam.questions;
@@ -258,14 +265,20 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (current?.id !== dto.chapterId || !current.hasExam || (enrollment.lessonNum ?? 1) !== current.count) {
       throw new ForbiddenException('Finish the chapter lessons before taking this exam');
     }
-    const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
+    const bank = (await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? [])).map(copyQuestion);
+    const questions = drawQuestions(
+      bank,
+      current.chapter.lessons ?? [],
+      current.chapter.quizLength,
+      await this.historyOf(enrollment, current.id),
+    );
     const exam: ExamAttempt = {
       chapterId: current.id,
       lessonNum: current.count,
       startedAt: new Date(),
       finishesAt: new Date(Date.now() + current.chapter.quizDuration * 60_000),
       finalizedAt: null,
-      questions: questions.map(copyQuestion),
+      questions,
       answers: questions.map((q) => sanitizeAnswer(null, correctOptions(q).length > 1)),
       tab: 0,
       result: null,
@@ -335,7 +348,11 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       explanations: questions.map((question) => question.explanation ?? { en: '', ar: '' }),
     };
     const reviewKey = `examReviews.${exam.chapterId}`;
-    const changes: Record<string, unknown> = { 'exam.result': result, [reviewKey]: { ...exam, tab: 0, result } };
+    const changes: Record<string, unknown> = {
+      'exam.result': result,
+      [reviewKey]: { ...exam, tab: 0, result },
+      [`examHistory.${exam.chapterId}`]: recordAttempt(await this.historyOf(enrollment, exam.chapterId), questions.map((q) => q.id)),
+    };
     let grades = enrollment.grades ?? {};
     let finishedCourse = false;
     if (result.passed) {
@@ -372,6 +389,16 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       await this.userEnrolledCourseRepo.updateOne(
         { _id: graded.id },
         { $set: { [`examReviews.${graded.exam.chapterId}`]: { ...graded.exam, tab: 0 } } },
+      );
+    }
+    // An attempt dropped after its time ran out still counts toward the next draw.
+    const open = await this.findExamEnrollment(userId);
+    if (open?.exam && Date.now() >= new Date(open.exam.finishesAt).getTime() - GRACE_MS) {
+      const { chapterId } = open.exam;
+      const ids = (await this.questionsOf(open.exam)).map((q) => q.id);
+      await this.userEnrolledCourseRepo.updateOne(
+        { _id: open.id },
+        { $set: { [`examHistory.${chapterId}`]: recordAttempt(await this.historyOf(open, chapterId), ids) } },
       );
     }
     await this.userEnrolledCourseRepo.updateMany({ userId }, { $set: { exam: null } });

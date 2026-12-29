@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsArray, IsNotEmpty, IsNumber, IsString, ValidateNested } from "class-validator";
+import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator";
 import { LocalString } from "src/utils/local-string";
 
 export class CreateChapterDto {
@@ -18,6 +18,11 @@ export class CreateChapterDto {
     @IsNotEmpty()
     @ApiProperty()
     quizDuration: number
+
+    @IsOptional()
+    @IsNumber()
+    @ApiProperty({ required: false, nullable: true, type: Number })
+    quizLength?: number | null
 
     @IsNumber()
     @IsNotEmpty()

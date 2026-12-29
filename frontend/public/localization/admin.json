@@ -1,4 +1,8 @@
 {
+    "quiz-length": {"en": "Questions per attempt", "ar": "عدد الأسئلة في كل محاولة"},
+    "quiz-bank": {"en": "Questions in this module's bank:", "ar": "عدد الأسئلة في بنك هذه الوحدة:"},
+    "quiz-length-hint": {"en": "Leave empty to ask every question. Otherwise each attempt draws this many, spreading them across linked lessons and preferring questions the student has not just seen.", "ar": "اتركه فارغًا لطرح جميع الأسئلة. وإلا فستختار كل محاولة هذا العدد وتوزّعه على الدروس المرتبطة، مع تفضيل الأسئلة التي لم يرها الطالب في محاولته الأخيرة."},
+    "clear-quiz-length": {"en": "Clear (ask all)", "ar": "مسح (اطرح الكل)"},
     "linked-lesson": {"en": "Linked lesson (students who miss this question are sent here)", "ar": "الدرس المرتبط (يُوجَّه إليه الطلاب الذين يخطئون في هذا السؤال)"},
     "no-lesson": {"en": "No linked lesson", "ar": "بدون درس مرتبط"},
     "exam-choice-range": {"en": "Each exam question needs 2 to 4 choices.", "ar": "يحتاج كل سؤال امتحان إلى ما بين 2 و4 خيارات."},
