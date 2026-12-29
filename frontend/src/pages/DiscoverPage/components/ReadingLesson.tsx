@@ -27,6 +27,7 @@ export type ReadingLessonProps = {
     onComplete?: () => void;
     prompt?: ReactNode;
     notice?: ReactNode;
+    goesToExam?: boolean;
 };
 
 export const ReadingLesson: FC<ReadingLessonProps> = ({
@@ -35,6 +36,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
     onComplete,
     prompt,
     notice,
+    goesToExam,
 }) => {
     const { isDarkThemed } = useThemeMode();
     const { language, GetLocale } = useLocalization();
@@ -154,15 +156,13 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                                 : check_icon,
                     }}
                 >
-                    <Locale>
-                        {
-                            locales.lessons.buttons[
-                                enrollment == "passed"
-                                    ? "completed"
-                                    : "mark-completeness"
-                            ]
-                        }
-                    </Locale>
+                    {enrollment == "passed" ? (
+                        <Locale>{locales.lessons.buttons.completed}</Locale>
+                    ) : goesToExam ? (
+                        T("complete-exam")
+                    ) : (
+                        T("complete-continue")
+                    )}
                 </Button>
             </ButtonBox>
         </Flexbox>

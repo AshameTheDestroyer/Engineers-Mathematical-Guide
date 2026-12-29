@@ -6,7 +6,7 @@ import { useMain } from "@/contexts";
 import { useUserAction } from "@/hooks/useUserAction";
 import { CompleteLesson } from "@/services/Backend";
 import { twJoin } from "tailwind-merge";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Title } from "@/components/Title/Title";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { LessonTypeEnum } from "@/schemas/LessonSchema";
@@ -20,6 +20,7 @@ import { LessonButtonProps } from "../components/LessonButton";
 import { ExaminationLesson } from "../components/ExaminationLesson";
 import { useGetCourseByID } from "@/services/Courses/useGetCourseByID";
 import { useGetLessonByID } from "@/services/Lessons/useGetLessonByID";
+import { useGetLessons } from "@/services/Lessons/useGetLessons";
 import { useGetModuleByID } from "@/services/Modules/useGetModuleByID";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useGetEnrollmentByID } from "@/services/Enrollments/useGetEnrollmentByID";
@@ -59,6 +60,11 @@ export const LessonPage: FC = () => {
             lessonID != null &&
             unlockedBy == null,
     });
+    const { data: lessons } = useGetLessons(courseID, moduleID, {
+        usesSuspense: true,
+        enabled: courseID != null && moduleID != null,
+    });
+    const Navigate = useNavigate();
 
     const { data: enrollment } = useGetEnrollmentByID(
         courseID,
@@ -144,7 +150,21 @@ export const LessonPage: FC = () => {
     const notice = <ShowcaseNotice text={course["showcase-notice"]} />;
     const index = Number(lessonID ?? 0) - 1;
     const onComplete = () =>
-        Run(() => CompleteLesson(courseID, moduleID, lessonID));
+        Run(async () => {
+            await CompleteLesson(courseID, moduleID, lessonID);
+            const next = Number(lessonID) + 1;
+            if (next <= (module?.["lesson-count"] ?? next)) {
+                Navigate(
+                    DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                        courseID,
+                        moduleID,
+                        lessonID: String(next),
+                    })
+                );
+            }
+        });
+    const goesToExam =
+        lessons?.[Number(lessonID)]?.type == LessonTypeEnum.examination;
 
     const prompt =
         enrollment == null && module != null ? (
@@ -195,6 +215,7 @@ export const LessonPage: FC = () => {
                                 onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}
+                                goesToExam={goesToExam}
                             />
                         );
                     case LessonTypeEnum.reading:
@@ -206,6 +227,7 @@ export const LessonPage: FC = () => {
                                 onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}
+                                goesToExam={goesToExam}
                             />
                         );
                     case LessonTypeEnum.examination:
