@@ -1,3 +1,4 @@
+import { copyModule } from './copy-module';
 import { dropSchedules } from 'src/releases/schedules';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -73,6 +74,10 @@ export class ChapterService extends BaseService<Chapter> {
       await keepEarlierOrder(this.chapterRepo, chapterId, chapter.quizQuestions, changes.quizQuestions);
     }
     return await super.update(id, changes);
+  }
+
+  async copy(id: string, courseId?: unknown) {
+    return await this.findOne(await copyModule(this.chapterRepo, id, courseId));
   }
 
   /** Opens a complete draft to students for good. */
