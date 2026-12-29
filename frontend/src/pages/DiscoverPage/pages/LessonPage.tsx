@@ -152,11 +152,8 @@ export const LessonPage: FC = () => {
             <SearchResultDisplay
                 className="grow"
                 iconType="empty"
-                title={GetLocale(locales.lessons["empty"].title, language)}
-                paragraph={GetLocale(
-                    locales.lessons["empty"].paragraph,
-                    language
-                ).replace(/\*\*([^\*]+)\*\*/, `**"${moduleID}"**`)}
+                title={T("lesson-missing")}
+                paragraph={T("lesson-missing-text")}
             />
         );
     }
