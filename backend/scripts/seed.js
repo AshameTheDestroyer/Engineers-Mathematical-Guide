@@ -10,6 +10,7 @@ const { Client: MinioClient } = require('minio');
 const PUBLIC_DIR = path.resolve(__dirname, '../../frontend/public');
 const DATA_DIR = path.join(PUBLIC_DIR, 'data');
 const courseSeed = require('../seed/linear-algebra');
+const { reseededProgress } = require('./seed-progress');
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
 const glossary = require('./arabic-glossary.json');
@@ -232,6 +233,11 @@ async function main() {
         },
       },
     );
+  }
+  for (const enrollment of enrollments) {
+    // Hand-added lessons are gone, so nobody may stay past the reseeded exam.
+    const changes = reseededProgress(enrollment, chapters);
+    if (changes) await db.collection('users-enrolled-courses').updateOne({ _id: enrollment._id }, { $set: changes });
   }
   console.log(`users-enrolled-courses: ${enrollments.length} kept`);
   const ratingsSum = ratings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);
