@@ -7,6 +7,7 @@ import { QueryBuilderService } from 'src/query-builder/query-builder.service';
 import { Chapter } from './entities/chapter.entity';
 import { BaseService } from 'src/base/base.service';
 import { UserRole } from 'src/utils/types';
+import { changeModules } from 'src/user-enrolled-courses/progress-fit';
 import { assertNewChapter, assertStaysComplete, offeredCourses } from 'src/course/publish-gate';
 
 @Injectable()
@@ -39,9 +40,11 @@ export class ChapterService extends BaseService<Chapter> {
     const courseId = toObjectId(createDto.courseId as string);
     await assertNewChapter(this.chapterRepo, courseId, createDto);
     const chapter = await super.create(createDto);
-    await collectionOf(this.chapterRepo, 'courses').updateOne(
-      { _id: courseId },
-      { $addToSet: { chapters: chapter.id.toHexString() } },
+    await changeModules(this.chapterRepo, courseId.toHexString(), () =>
+      collectionOf(this.chapterRepo, 'courses').updateOne(
+        { _id: courseId },
+        { $addToSet: { chapters: chapter.id.toHexString() } },
+      ),
     );
     return chapter;
   }
@@ -83,7 +86,12 @@ export class ChapterService extends BaseService<Chapter> {
     await assertStaysComplete(this.chapterRepo, { chapters: chapterId }, { chapters: { [chapterId]: null } });
     await collectionOf(this.chapterRepo, 'lessons').deleteMany({ _id: { $in: objectIds(chapter.lessons) } });
     await collectionOf(this.chapterRepo, 'questions').deleteMany({ chapterId });
-    await collectionOf(this.chapterRepo, 'courses').updateMany({}, { $pull: { chapters: chapterId } } as any);
+    const courses = collectionOf(this.chapterRepo, 'courses');
+    for (const course of await courses.find({ chapters: chapterId }).toArray()) {
+      await changeModules(this.chapterRepo, course._id.toHexString(), () =>
+        courses.updateOne({ _id: course._id }, { $pull: { chapters: chapterId } } as any),
+      );
+    }
     return await super.remove(id);
   }
 }

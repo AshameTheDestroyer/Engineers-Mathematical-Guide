@@ -39,10 +39,20 @@ export class UserEnrolledCourse {
   @ApiProperty()
   courseId: string
   
+  /** Place of the current module among the live modules, or one past the last when all are done. */
   @Column()
   @ApiProperty()
   chapterNum: number
   
+  @Column({ default: [] })
+  @ApiProperty({ required: false })
+  completedChapters?: string[];
+
+  /** Empty once every module is complete. */
+  @Column({ nullable: true })
+  @ApiProperty({ required: false, nullable: true, type: String })
+  currentChapter?: string | null;
+
   @Column()
   @ApiProperty()
   lessonNum: number

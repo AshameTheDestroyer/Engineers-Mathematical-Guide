@@ -11,31 +11,44 @@ import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResu
 
 import locked_icon from "@icons/locked.svg";
 
-/** Mirrors the backend rule: visitors and unenrolled students reach only the first module. */
-export const IsModuleLocked = (
-    index: number,
+/**
+ * The module whose exam unlocks the given one, or undefined when it is open.
+ * Mirrors the backend rule: visitors and unenrolled students reach only the first module.
+ */
+export function UnlockedBy(
+    modules: Array<string>,
+    module: string | undefined,
     enrollment: EnrollmentDTO | null | undefined
-) => index >= Math.max(1, enrollment?.progress.length ?? 0);
+): string | undefined {
+    if (module == null || !modules.includes(module)) {
+        return undefined;
+    }
+    if (enrollment == null) {
+        return module == modules[0] ? undefined : modules[0];
+    }
+    return enrollment.progress.some((progress) => progress.module == module)
+        ? undefined
+        : (enrollment.current ?? modules[0]);
+}
 
-/** Returns the module whose exam unlocks this one, or undefined when it is open. */
+/** Returns the title of the module whose exam unlocks this one, or undefined when it is open. */
 export function useModuleLock(
     courseID: string | undefined,
     moduleID: string | undefined
 ) {
     const { myUser } = useMain();
     const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
-    const index = course?.modules.indexOf(moduleID ?? "") ?? -1;
     const { data: enrollment } = useGetEnrollmentByID(
         courseID,
         myUser?.username,
         { usesSuspense: true, enabled: courseID != null && myUser != null }
     );
-    const locked = IsModuleLocked(index, enrollment);
+    const unlockedBy = UnlockedBy(course?.modules ?? [], moduleID, enrollment);
     const { data: modules } = useGetModulesByIDs(
-        locked ? [course!.modules[index - 1]] : [],
+        unlockedBy != null ? [unlockedBy] : [],
         { usesSuspense: true }
     );
-    return locked ? (modules[0]?.title ?? "") : undefined;
+    return unlockedBy != null ? (modules[0]?.title ?? "") : undefined;
 }
 
 export const LockedModule: FC<{ courseID: string; unlockedBy: string }> = ({

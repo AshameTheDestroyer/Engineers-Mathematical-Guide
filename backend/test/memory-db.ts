@@ -65,6 +65,12 @@ export class MemoryDb {
         this.data[name] = this.data[name].filter((other) => other !== doc);
         return { deletedCount: doc ? 1 : 0 };
       },
+      deleteMany: async (filter: any) => {
+        const gone = all(filter);
+        this.data[name] = (this.data[name] ?? []).filter((other) => !gone.includes(other));
+        return { deletedCount: gone.length };
+      },
+      insertOne: async (doc: any) => ({ insertedId: this.add(name, doc)._id }),
       save: async (doc: any) => this.add(name, doc),
       create: (doc: any) => doc,
       manager: {

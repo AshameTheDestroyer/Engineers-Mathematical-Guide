@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
@@ -7,6 +7,7 @@ import { Course } from './entities/course.entity';
 import { ObjectId } from 'mongodb';
 import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
+import { changeModules } from 'src/user-enrolled-courses/progress-fit';
 import { TEXT_FIELDS, assertPublishable, courseProblems, courseTextProblems } from './publish-gate';
 
 @Injectable()
@@ -55,7 +56,24 @@ export class CourseService extends BaseService<Course> {
         this.deleteFile(course.image);
       }
     }
-    return await super.update(id,updateDto);
+    if (updateDto.chapters === undefined) return await super.update(id,updateDto);
+    const courseId = new ObjectId(id).toHexString();
+    const updated = await changeModules(this.courseRepo, courseId, () => super.update(courseId, updateDto));
+    await Promise.all(
+      objectIds(updated.chapters).map((_id, index) =>
+        collectionOf(this.courseRepo, 'chapters').updateOne({ _id }, { $set: { sortNumber: index + 1 } }),
+      ),
+    );
+    return updated;
+  }
+
+  async reorderChapters(id: string, chapters: string[]) {
+    const course = await this.findOne(id);
+    const current = new Set(course.chapters ?? []);
+    if (!Array.isArray(chapters) || chapters.length !== current.size || new Set(chapters).size !== current.size || chapters.some((chapterId) => !current.has(chapterId))) {
+      throw new BadRequestException('Module order must include each module of this course once');
+    }
+    return await this.update(id, { chapters });
   }
 
   async isOffered(course: Course, admin = false) {

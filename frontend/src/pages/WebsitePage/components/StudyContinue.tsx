@@ -53,10 +53,10 @@ export const StudyContinue: FC = () => {
                     ? undefined
                     : await FetchEnrollment(course.id, myUser.username);
             const progress = enrollment?.progress ?? [];
-            const unfinished = modules.find((module, i) => {
-                const finished = progress[i]?.["finished-lessons"] ?? 0;
-                return finished < module["lesson-count"];
-            });
+            const unfinished =
+                enrollment == null
+                    ? firstModule
+                    : modules.find((module) => module.id == enrollment.current);
             const courseFinished = myUser != null && unfinished == null;
             const current = unfinished ?? (courseFinished ? modules[modules.length - 1] : firstModule);
             const lessons = await FetchLessons(course.id, current.id);

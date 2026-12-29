@@ -94,6 +94,13 @@ export class CourseController {
     return course;
   }
   
+  @Patch(':id/chapters')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Set Module Order' })
+  async reorderChapters(@Param('id') id: string, @Body() body: { chapters: string[] }) {
+    return await this.courseService.reorderChapters(id, body.chapters ?? []);
+  }
+
   @Patch(':id')
   @AdminOnly()
   @ApiConsumes('multipart/form-data')

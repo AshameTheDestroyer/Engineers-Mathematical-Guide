@@ -206,10 +206,9 @@ async function main() {
   const userIds = (await users.find({}, { projection: { _id: 1 } }).toArray()).map((user) => user._id.toHexString());
   const chapterIds = chapters.map((chapter) => chapter._id.toHexString());
   const previous = await db.collection('courses').findOne({ _id: idFor('course', courseSeed.id) });
-  // Progress only fits this course when it was made on the same modules in the same order.
-  const sameModules = chapterIds.every(
-    (id, i) => (previous?.chapters ?? []).filter((other) => chapterIds.includes(other))[i] === id,
-  );
+  const previousIds = previous?.chapters ?? [];
+  // Progress belongs to these modules, in whatever order; without any of them it came from other content.
+  const sameModules = previousIds.some((id) => chapterIds.includes(id));
   const prune = async (name, filter) => {
     await db.collection(name).deleteMany({ $nor: [filter] });
     return db.collection(name).find({}).toArray();
@@ -234,9 +233,9 @@ async function main() {
     );
   }
   for (const enrollment of enrollments) {
-    // Hand-added lessons are gone, so nobody may stay past the reseeded exam.
-    const changes = reseededProgress(enrollment, chapters);
-    if (changes) await db.collection('users-enrolled-courses').updateOne({ _id: enrollment._id }, { $set: changes });
+    // Hand-added modules and lessons are gone and the seeded order is back.
+    const changes = reseededProgress(enrollment, chapters, previousIds);
+    await db.collection('users-enrolled-courses').updateOne({ _id: enrollment._id }, { $set: changes });
   }
   console.log(`users-enrolled-courses: ${enrollments.length} kept`);
   const ratingsSum = ratings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);

@@ -471,6 +471,11 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     (await AdminGet(`/courses/${courseID}`)).chapters ?? []
                 )
             }
+            reorder={async (ids) => {
+                await HTTPManager.patch(`/courses/${courseID}/chapters`, {
+                    chapters: ids,
+                });
+            }}
             extra={(chapter) => (
                 <>
                     <Button

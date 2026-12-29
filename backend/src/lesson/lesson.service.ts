@@ -13,7 +13,7 @@ import {
 } from './lesson-public';
 import { parseNumber, parseTolerance, withinTolerance } from './numeric-answer';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
-import { followRemovedLesson } from 'src/user-enrolled-courses/progress-fit';
+import { followRemovedLesson, liveModules, settle } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange, offeredCourses } from 'src/course/publish-gate';
 
 @Injectable()
@@ -69,13 +69,18 @@ export class LessonService extends BaseService<Lesson> {
     return removed;
   }
 
-  /** How many modules of a course the caller has reached. Without progress only the first is open. */
-  private async reached(courseId: string, userId: string | undefined, total: number): Promise<number> {
-    if (!userId) return 1;
+  /** The modules of a course the caller may open. Without progress only the first is open. */
+  private async openModules(courseId: string, order: string[], userId?: string): Promise<Set<string>> {
+    const modules = await liveModules(this.lessonRepo, order);
+    const first = new Set(modules.slice(0, 1).map((m) => m.id));
+    if (!userId) return first;
     const enrollment = await this.enrolledRepo.findOneBy({ userId, courseId });
-    if (enrollment) return enrollment.chapterNum ?? 1;
+    if (enrollment) {
+      const { completedChapters, currentChapter } = settle(enrollment, modules);
+      return new Set([...completedChapters, ...(currentChapter ? [currentChapter] : [])]);
+    }
     const passed = await collectionOf(this.lessonRepo, 'users-passed-courses').findOne({ userId, courseId });
-    return passed ? total : 1;
+    return passed ? new Set(modules.map((m) => m.id)) : first;
   }
 
   private async assertUnlocked(chapterId: string, courseId: string, userId: string) {
@@ -85,8 +90,8 @@ export class LessonService extends BaseService<Lesson> {
     if (index < 0 || (await offeredCourses(this.lessonRepo, [courseId])).size === 0) {
       throw new NotFoundException('There is No Document');
     }
-    if (index >= (await this.reached(courseId, userId, chapters.length))) {
-      throw new ForbiddenException('Pass the previous module exam to unlock this module');
+    if (!(await this.openModules(courseId, chapters, userId)).has(chapterId)) {
+      throw new ForbiddenException('Pass the exam of your current module to unlock this module');
     }
   }
 
@@ -106,9 +111,9 @@ export class LessonService extends BaseService<Lesson> {
     const locked = new Set<string>();
     for (const course of courses) {
       const order: string[] = course.chapters ?? [];
-      const open = await this.reached(course._id.toHexString(), userId, order.length);
+      const open = await this.openModules(course._id.toHexString(), order, userId);
       for (const chapter of chapters) {
-        if (order.indexOf(chapter._id.toHexString()) >= open) {
+        if (chapter.courseId === course._id.toHexString() && !open.has(chapter._id.toHexString())) {
           (chapter.lessons as string[]).forEach((id) => locked.add(id));
         }
       }
