@@ -96,7 +96,13 @@ export const LessonPage: FC = () => {
         });
     })();
 
-    if (lessonQuery.isError) {
+    const lessonFailed =
+        lessonQuery.isError ||
+        lessonsQuery.isError ||
+        (lessonQuery.failureCount > 0 && lessonQuery.data == null) ||
+        (lessonsQuery.failureCount > 0 && lessonsQuery.data == null);
+
+    if (lessonFailed) {
         return (
             <SearchResultDisplay
                 className="grow"
@@ -108,7 +114,7 @@ export const LessonPage: FC = () => {
         );
     }
 
-    if (lessonQuery.isLoading) {
+    if (lessonQuery.isLoading || lessonsQuery.isLoading) {
         return <p className="p-4">{language == "ar" ? "جارٍ التحميل…" : "Loading…"}</p>;
     }
 

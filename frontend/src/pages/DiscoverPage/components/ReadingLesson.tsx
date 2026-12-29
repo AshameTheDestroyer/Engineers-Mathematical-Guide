@@ -61,14 +61,18 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
 
     const markdownQuery = useGetMarkdownByID(lesson.id, { usesSuspense: false });
     const markdowns = markdownQuery.data ?? [];
+    const contentFailed = markdownQuery.isError || (markdownQuery.failureCount > 0 && markdownQuery.data == null);
     const ready = lesson.ready != false && markdowns.length > 0;
-    if (markdownQuery.isError) {
+    if (contentFailed) {
         return (
             <div role="alert" className="flex flex-col gap-2">
                 <p>{language == "ar" ? "تعذّر تحميل الدرس." : "This lesson could not be loaded."}</p>
                 <Button variant="primary" onClick={() => markdownQuery.refetch()}>{language == "ar" ? "إعادة المحاولة" : "Retry"}</Button>
             </div>
         );
+    }
+    if (markdownQuery.isPending && markdownQuery.data == null) {
+        return <p>{language == "ar" ? "جارٍ التحميل…" : "Loading…"}</p>;
     }
     const practiced = problems.every((problem) => solved.includes(problem.id));
     const needsPractice = hasProblems && enrollment == "enrolled";
