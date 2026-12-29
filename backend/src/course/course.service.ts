@@ -10,7 +10,7 @@ import { deleteUpload } from 'src/config/multer.config';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
 import { assertNoEdits } from 'src/module-edits/direct-edits';
 import { changeModules } from 'src/user-enrolled-courses/progress-fit';
-import { drafts, TEXT_FIELDS, assertPublishable, courseProblems, courseTextProblems } from './publish-gate';
+import { drafts, TEXT_FIELDS, assertPublishable, courseIsOffered } from './publish-gate';
 
 @Injectable()
 export class CourseService extends BaseService<Course> {
@@ -109,17 +109,17 @@ export class CourseService extends BaseService<Course> {
 
   async isOffered(course: Course, admin = false) {
     if (admin) return true;
-    return course.published === true && courseTextProblems(course).length === 0 && (await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0;
+    return courseIsOffered(this.courseRepo, course);
   }
 
-  /** Pages through complete published courses only, filtering before pagination. */
+  /** Pages through published courses students may open, filtering before pagination. */
   async findOffered(options: QueryOptions<Course>) {
     const filter: any = { published: true };
     if (options.ids?.length) filter._id = { $in: objectIds(options.ids) };
     const published = await collectionOf(this.courseRepo, 'courses').find(filter).toArray();
     const offered: string[] = [];
     for (const course of published) {
-      if (courseTextProblems(course).length === 0 && (await courseProblems(this.courseRepo, course.chapters ?? [])).length === 0) {
+      if (await courseIsOffered(this.courseRepo, course)) {
         offered.push(course._id.toHexString());
       }
     }

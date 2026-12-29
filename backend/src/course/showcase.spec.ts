@@ -1,6 +1,8 @@
 import { MemoryDb, sampleCourse, text } from '../../test/memory-db';
 import { CourseService } from './course.service';
 const seed = require('../../seed/linear-algebra');
+const catalog = require('../../seed/data/courses.json');
+const tracks = require('../../seed/data/learning-tracks.json');
 const { showcaseFields } = require('../../scripts/seed-course');
 
 function setup(showcase = true) {
@@ -23,6 +25,71 @@ describe('showcase notice', () => {
   it('must be present for a course to be seeded', () => {
     expect(() => showcaseFields({ id: 'x' })).toThrow('showcaseNotice');
     expect(() => showcaseFields({ id: 'x', showcaseNotice: { en: 'Sample', ar: ' ' } })).toThrow('showcaseNotice');
+  });
+
+  it('marks every earlier catalog course as showcase content', () => {
+    expect(catalog.map((course: { id: string }) => course.id)).toEqual([
+      'calculus-i',
+      'calculus-ii',
+      'linear-algebra',
+      'differential-equations',
+      'probability-theory',
+      'abstract-algebra',
+      'multivariable-calculus',
+      'real-analysis',
+      'complex-analysis',
+      'numerical-methods',
+      'discrete-mathematics',
+      'mathematical-statistics',
+      'topology',
+      'partial-differential-equations',
+      'optimization-theory',
+      'fourier-analysis',
+      'graph-theory',
+      'game-theory',
+      'category-theory',
+      'set-theory',
+    ]);
+    for (const course of catalog) {
+      const fields = showcaseFields(course.id === seed.id ? seed : course);
+      expect(fields.showcase).toBe(true);
+      expect(fields.showcaseNotice.en).toMatch(/not real course material/i);
+      expect(fields.showcaseNotice.ar).toMatch(/[؀-ۿ]/);
+    }
+  });
+
+  it('marks every earlier specialization as showcase content', () => {
+    expect(tracks.map((track: { id: string }) => track.id)).toEqual([
+      'ai-engineering',
+      'data-science',
+      'machine-learning',
+      'theoretical-computer-science',
+      'applied-mathematics',
+      'quantum-computing',
+      'robotics-and-control-systems',
+      'computer-vision',
+      'theoretical-physics',
+      'financial-engineering',
+    ]);
+    const fields = showcaseFields({ id: 'learning-track', showcaseNotice: seed.showcaseNotice });
+    expect(fields.showcase).toBe(true);
+  });
+
+  it('lists a published showcase catalog course that has no modules', async () => {
+    const db = new MemoryDb();
+    const course = db.add('courses', {
+      title: text,
+      description: text,
+      detailedDescription: text,
+      published: true,
+      chapters: [],
+      ...showcaseFields(seed),
+    });
+    const service = new CourseService(db.repo('courses'), {
+      buildQuery: async () => ({ data: [course], total: 1, page: 1, limit: 10, totalPages: 1 }),
+    } as any);
+    expect(await service.isOffered(course)).toBe(true);
+    expect((await service.findOffered({})).total).toBe(1);
   });
 
   it.each([

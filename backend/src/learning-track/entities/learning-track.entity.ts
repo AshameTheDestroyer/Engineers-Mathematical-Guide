@@ -20,6 +20,15 @@ export class LearningTrack {
   @ApiProperty()
   detailedDescription: LocalString;
 
+  /** Set only by the seeder, for demonstration content. */
+  @Column()
+  @ApiProperty({ required: false })
+  showcase?: boolean;
+
+  @Column()
+  @ApiProperty({ required: false })
+  showcaseNotice?: LocalString;
+
   @Column()
   @ApiProperty()
   image: string;

@@ -22,6 +22,8 @@ export class LearningTrackService extends BaseService<LearningTrack> {
   }
 
   async create(dto: DeepPartial<LearningTrack>): Promise<LearningTrack> {
+    delete dto.showcase;
+    delete dto.showcaseNotice;
     return await super.create({
       detailedDescription: { en: '', ar: '' },
       tags: [],
@@ -35,6 +37,9 @@ export class LearningTrackService extends BaseService<LearningTrack> {
   }
 
   async update(id: string, dto: DeepPartial<LearningTrack>): Promise<LearningTrack> {
+    // Only the seeder marks a specialization as showcase content.
+    delete dto.showcase;
+    delete dto.showcaseNotice;
     if (dto.image !== undefined) {
       dto.image = checkImageName(dto.image);
       const track = await this.findOne(id);
