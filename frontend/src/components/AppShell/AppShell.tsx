@@ -20,7 +20,7 @@ import {
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { REGISTRATION_ROUTES } from "@/routes/registration.routes";
 import { APPLICATION_ROUTES } from "@/routes/application.routes";
-import { GetKnownTitle } from "@/services/Backend";
+import { GetKnownTitle, SubscribeToTitles } from "@/services/Backend";
 
 import locales from "@localization/shell.json";
 
@@ -111,6 +111,8 @@ function Trail() {
     const T = useShellText();
     const { language } = useLocalization();
     const { isScreenSize } = useScreenSize();
+    const [, setTitleTick] = useState(0);
+    useEffect(() => SubscribeToTitles(() => setTitleTick((n) => n + 1)), []);
     const parts = location.pathname.split("/").filter(Boolean);
     const names: Record<string, string> = {
         courses: T("courses"),
@@ -121,7 +123,7 @@ function Trail() {
         profile: T("profile"),
         modules: T("courses"),
     };
-    const label = (part: string) => GetKnownTitle(part) ?? names[part] ?? part.replaceAll("-", " ");
+    const label = (part: string) => GetKnownTitle(part) ?? names[part] ?? (/^[0-9a-f]{24}$/i.test(part) || /^\d+$/.test(part) ? "" : part.replaceAll("-", " "));
     if (isScreenSize["max-lg"] || parts.length <= 1) {
         return (
             <button type="button" className="font-bold underline" onClick={() => navigate(-1)}>
@@ -133,7 +135,7 @@ function Trail() {
     return (
         <nav className="flex min-w-0 items-center gap-2 text-sm" aria-label="Breadcrumb">
             <button type="button" className="font-bold underline" onClick={() => navigate(-1)}>{T("back")}</button>
-            {ancestors.map((part, i) => (
+            {ancestors.map((part, i) => label(part) && (
                 <span key={i} className="truncate" dir="auto">{label(part)}</span>
             ))}
             <span className="sr-only">{language}</span>
