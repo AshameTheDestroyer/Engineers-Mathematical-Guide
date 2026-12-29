@@ -62,6 +62,7 @@ type BackendLesson = {
     ready?: boolean;
     practice?: Array<{
         id: string;
+        kind?: "typed";
         question?: LocalString;
         options?: Array<string>;
         optionsAr?: Array<string>;
@@ -497,6 +498,11 @@ export async function FetchLessons(
     const result: Array<LessonDTO> = lessons.map((lesson, i) => {
         const practice = (lesson.practice ?? []).flatMap((problem) => {
             const question = PublishedText(problem.question);
+            if (problem.kind == "typed") {
+                return question != ""
+                    ? [{ id: problem.id, question, options: [], multiple: false, typed: true }]
+                    : [];
+            }
             const options =
                 (language == "ar" ? problem.optionsAr : problem.options) ?? [];
             return question != "" &&
@@ -576,15 +582,16 @@ export async function FetchSolvedPractice(lessonID: string) {
 export async function CheckLessonPractice(
     lessonID: string,
     problem: string,
-    answer: Array<number>
+    answer: Array<number> | string
 ) {
     return (
         await HTTPManager.post<{
             solved: Array<string>;
             correct: boolean;
             correctOptions: Array<number>;
+            expected?: string;
             explanation: LocalString;
-        }>(`/lessons/${lessonID}/practice`, { problem, answer })
+        }>(`/lessons/${lessonID}/practice`, typeof answer == "string" ? { problem, value: answer } : { problem, answer })
     ).data;
 }
 

@@ -3,9 +3,13 @@ import { LocalString } from "src/utils/local-string";
 import { LessonType } from "src/utils/types";
 import { Column, Entity, ObjectId, ObjectIdColumn } from "typeorm";
 
-/** One multiple-choice practice problem of a lesson. */
+/** One practice problem of a lesson: multiple choice, or a typed number when `kind` is "typed". */
 export type PracticeProblem = {
   id: string;
+  kind?: 'choice' | 'typed';
+  /** Expected value and absolute tolerance of a typed problem, as the admin wrote them. */
+  expected?: string;
+  tolerance?: string;
   question?: LocalString;
   options?: string[];
   optionsAr?: string[];

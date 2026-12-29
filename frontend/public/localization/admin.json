@@ -1,4 +1,11 @@
 {
+    "problem-kind": {"en": "Answer type", "ar": "نوع الإجابة"},
+    "kind-choice": {"en": "Multiple choice", "ar": "اختيار من متعدد"},
+    "kind-typed": {"en": "Typed number", "ar": "إدخال عدد"},
+    "kind-change": {"en": "Changing the type of a saved problem makes it a new problem, so students must solve it again.", "ar": "تغيير نوع مسألة محفوظة يجعلها مسألة جديدة، فيجب على الطلاب حلها من جديد."},
+    "expected": {"en": "Expected value", "ar": "القيمة المتوقعة"},
+    "tolerance": {"en": "Tolerance", "ar": "هامش السماح"},
+    "tolerance-hint": {"en": "Use a whole number, a decimal or a fraction. Answers within the tolerance above or below the expected value are correct; 0 requires an exact match. If you expect rounding, say so in the question.", "ar": "استخدم عددًا صحيحًا أو عشريًا أو كسرًا. تُعدّ الإجابة صحيحة إذا لم تبتعد عن القيمة المتوقعة بأكثر من هامش السماح زيادةً أو نقصانًا، والقيمة 0 تتطلب تطابقًا تامًا. إذا كنت تتوقع تقريبًا فاذكره في السؤال."},
     "quiz-length": {"en": "Questions per attempt", "ar": "عدد الأسئلة في كل محاولة"},
     "quiz-bank": {"en": "Questions in this module's bank:", "ar": "عدد الأسئلة في بنك هذه الوحدة:"},
     "quiz-length-hint": {"en": "Leave empty to ask every question. Otherwise each attempt draws this many, spreading them across linked lessons and preferring questions the student has not just seen.", "ar": "اتركه فارغًا لطرح جميع الأسئلة. وإلا فستختار كل محاولة هذا العدد وتوزّعه على الدروس المرتبطة، مع تفضيل الأسئلة التي لم يرها الطالب في محاولته الأخيرة."},

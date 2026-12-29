@@ -10,6 +10,9 @@ export type PreviewedQuestion = {
     choices: Array<Bilingual>;
     answer: Array<number>;
     explanation: Bilingual;
+    typed?: boolean;
+    expected?: string;
+    tolerance?: string;
 };
 
 /** How a practice or exam question reads in each language, with its key marked. */
@@ -34,6 +37,16 @@ export const QuestionPreview: FC<{ value: PreviewedQuestion }> = ({
                     <FormulaText variant="p" dir={dir}>
                         {value.question[language] || "…"}
                     </FormulaText>
+                    {value.typed ? (
+                        <p className="border-vibrant-green-normal rounded-lg border-2 px-2 py-1">
+                            ✓ {T("expected")}:{" "}
+                            <bdi dir="ltr" className="font-bold">
+                                {value.expected?.trim() || "…"}
+                            </bdi>{" "}
+                            ({T("tolerance")}:{" "}
+                            <bdi dir="ltr">{value.tolerance?.trim() || "0"}</bdi>)
+                        </p>
+                    ) : (
                     <ol className="flex flex-col gap-1">
                         {value.choices.map((choice, i) => {
                             const correct = value.answer.includes(i);
@@ -60,6 +73,7 @@ export const QuestionPreview: FC<{ value: PreviewedQuestion }> = ({
                             );
                         })}
                     </ol>
+                    )}
                     <p className="text-sm font-bold opacity-70">
                         {T("explanation")}
                     </p>

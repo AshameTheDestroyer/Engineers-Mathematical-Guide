@@ -11,6 +11,9 @@ export type PracticeDraft = ChoicesDraft & {
     id: string;
     question: Bilingual;
     explanation: Bilingual;
+    typed?: boolean;
+    expected?: string;
+    tolerance?: string;
 };
 
 const Blank = (): Bilingual => ({ en: "", ar: "" });
@@ -22,6 +25,9 @@ export function NewPractice(): PracticeDraft {
         id: Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
             byte.toString(16).padStart(2, "0")
         ).join(""),
+        typed: false,
+        expected: "",
+        tolerance: "0",
         question: Blank(),
         choices: [Blank(), Blank(), Blank()],
         answer: [],
@@ -49,6 +55,9 @@ export function ToPracticeDrafts(practice: Array<any> = []): Array<PracticeDraft
     return practice.map((problem) => {
         return {
             id: problem.id,
+            typed: problem.kind == "typed",
+            expected: problem.expected ?? "",
+            tolerance: problem.tolerance ?? "0",
             question: ToBilingual(problem.question),
             choices: ToChoices(problem),
             answer: problem.answer ?? [],
@@ -58,11 +67,25 @@ export function ToPracticeDrafts(practice: Array<any> = []): Array<PracticeDraft
 }
 
 export function FromPracticeDrafts(drafts: Array<PracticeDraft>) {
-    return drafts.map(({ id, question, choices, answer, explanation }) => ({
+    return drafts.map(({ id, question, choices, answer, explanation, typed, expected, tolerance }) => typed ? {
+        id,
+        kind: "typed",
+        question,
+        expected: (expected ?? "").trim(),
+        tolerance: (tolerance ?? "").trim() || "0",
+        explanation,
+    } : ({
         id,
         question,
         ...FromChoices(choices),
         answer,
         explanation,
     }));
+}
+
+export function WithKind(draft: PracticeDraft, typed: boolean): PracticeDraft {
+    const choices = !typed && draft.choices.length == 0
+        ? [Blank(), Blank(), Blank()]
+        : draft.choices;
+    return { ...draft, typed, choices };
 }

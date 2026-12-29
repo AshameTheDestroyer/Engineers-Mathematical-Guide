@@ -1,4 +1,6 @@
 {
+    "typed-label": {"en": "Your answer", "ar": "إجابتك"},
+    "typed-hint": {"en": "Enter one number, such as [12], [-3], [0.5] or [3/4], without letters, units or commas.", "ar": "أدخل عددًا واحدًا مثل [12] أو [-3] أو [0.5] أو [3/4]، دون حروف أو وحدات أو فواصل."},
     "review-lesson": {"en": "Study this again in the lesson: {name}", "ar": "راجع هذا في الدرس: {name}"},
     "examination": {"en": "Examination", "ar": "الامتحان"},
     "lesson-missing": {"en": "Lesson not found", "ar": "الدرس غير موجود"},

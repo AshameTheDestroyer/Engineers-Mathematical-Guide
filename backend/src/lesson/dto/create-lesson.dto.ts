@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
-import { IsArray, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
+import { IsArray, IsEnum, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { LocalString } from "src/utils/local-string"
 import { LessonType } from "src/utils/types"
 
@@ -8,6 +8,18 @@ export class PracticeProblemDto {
     @IsOptional()
     @IsString()
     id?: string
+
+    @IsOptional()
+    @IsIn(['choice', 'typed'])
+    kind?: 'choice' | 'typed'
+
+    @IsOptional()
+    @IsString()
+    expected?: string
+
+    @IsOptional()
+    @IsString()
+    tolerance?: string
 
     @IsOptional()
     @ValidateNested()

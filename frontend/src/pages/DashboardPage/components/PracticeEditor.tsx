@@ -8,7 +8,7 @@ import {
     useAdminLocale,
 } from "./AdminEditor";
 import { QuestionPreview } from "./QuestionPreview";
-import { ChoicesDraft, NewChoice, NewPractice, PracticeDraft } from "./PracticeDrafts";
+import { ChoicesDraft, NewChoice, NewPractice, PracticeDraft, WithKind } from "./PracticeDrafts";
 
 const LANGUAGES = ["en", "ar"] as const;
 
@@ -153,7 +153,45 @@ const PracticeFields: FC<{
                 rows={2}
                 onChange={(question) => Change({ question })}
             />
-            <ChoicesEditor name={name} draft={draft} onChange={Change} />
+            <Field label={T("problem-kind")} htmlFor={`input-${name}-kind`}>
+                <select
+                    id={`input-${name}-kind`}
+                    className={`${controlClassName} bg-background-light`}
+                    value={draft.typed ? "typed" : "choice"}
+                    onChange={(e) =>
+                        onChange(WithKind(draft, e.target.value == "typed"))
+                    }
+                >
+                    <option value="choice">{T("kind-choice")}</option>
+                    <option value="typed">{T("kind-typed")}</option>
+                </select>
+                <p className="text-sm">{T("kind-change")}</p>
+            </Field>
+            {draft.typed ? (
+                <>
+                    <div className="grid gap-3 md:grid-cols-2">
+                        {(["expected", "tolerance"] as const).map((key) => (
+                            <Field
+                                key={key}
+                                label={T(key)}
+                                htmlFor={`input-${name}-${key}`}
+                            >
+                                <input
+                                    id={`input-${name}-${key}`}
+                                    className={`${controlClassName} min-w-0`}
+                                    dir="ltr"
+                                    autoComplete="off"
+                                    value={draft[key] ?? ""}
+                                    onChange={(e) => Change({ [key]: e.target.value })}
+                                />
+                            </Field>
+                        ))}
+                    </div>
+                    <p className="text-sm">{T("tolerance-hint")}</p>
+                </>
+            ) : (
+                <ChoicesEditor name={name} draft={draft} onChange={Change} />
+            )}
             <BilingualField
                 name={`${name}-explanation`}
                 label={T("practice-explanation")}

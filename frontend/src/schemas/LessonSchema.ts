@@ -26,6 +26,7 @@ const BaseLessonSchema = z.object({
                 question: z.string(),
                 options: z.array(z.string()),
                 multiple: z.boolean(),
+                typed: z.boolean().optional(),
             })
         )
         .optional(),
