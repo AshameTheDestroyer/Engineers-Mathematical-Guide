@@ -5,6 +5,8 @@ import {
     BeginExamination,
     EndExamination,
     FetchExamReview,
+    FetchExamAccess,
+    ExamAccess,
     Examination,
     FetchExamination,
     GetSessionUserID,
@@ -34,6 +36,7 @@ export type ExaminationStateProps = {
     ReviewExamination: (review: Examination) => void;
     LeaveReview: () => void;
     StoreTab: (tab: number) => void;
+    CheckExamAccess: (moduleID: string) => Promise<ExamAccess>;
     FinalizeExamination: () => void;
     TerminateExamination: () => void;
     StartExamination: (courseID: string, moduleID: string) => Promise<void>;
@@ -137,6 +140,8 @@ export const ExaminationProvider: FC<ExaminationProviderProps> = ({
 
         return {
             Set,
+            // Behind any request that is ending an attempt.
+            CheckExamAccess: (moduleID: string) => Enqueue(() => FetchExamAccess(moduleID)),
             ReviewExamination: (review: Examination) => {
                 if (current.current != null && current.current.result == null) {
                     return;

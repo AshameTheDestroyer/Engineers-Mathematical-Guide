@@ -226,6 +226,7 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
     const { Alert } = useToast();
     const [value, setValue] = useState<string | number>();
     const [shuffle, setShuffle] = useState(false);
+    const [rules, setRules] = useState<{ attemptLimit: string | number; retakeWait: string | number }>({ attemptLimit: "", retakeWait: "" });
     const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
 
@@ -234,6 +235,7 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
             .then((chapter) => {
                 setValue(chapter.quizLength ?? "");
                 setShuffle(chapter.shuffleChoices === true);
+                setRules({ attemptLimit: chapter.attemptLimit ?? "", retakeWait: chapter.retakeWait ?? "" });
             })
             .catch((e) => setError(ErrorMessage(e)));
     }, [chapterID]);
@@ -245,6 +247,7 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
             const saved = await AdminSave("chapters", chapterID, {
                 quizLength: next === "" ? null : Number(next),
                 shuffleChoices: shuffle,
+                ...Object.fromEntries(Object.entries(rules).map(([key, rule]) => [key, rule === "" ? null : Number(rule)])),
             });
             setValue(saved.quizLength ?? "");
             Alert(T("saved"), { type: "success" });
@@ -274,6 +277,8 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
                         onChange={setValue}
                     />
                     <Toggle name="shuffleChoices" label={T("shuffle")} value={shuffle} onChange={setShuffle} />
+                    <OptionalNumber name="attemptLimit" label={T("attempt-limit")} hint={T("attempt-limit-hint")} value={rules.attemptLimit} onChange={(attemptLimit) => setRules({ ...rules, attemptLimit })} />
+                    <OptionalNumber name="retakeWait" label={T("retake-wait")} hint={T("retake-wait-hint")} value={rules.retakeWait} onChange={(retakeWait) => setRules({ ...rules, retakeWait })} />
                     <div className="flex flex-wrap gap-2">
                         <Button
                             type="submit"
@@ -548,6 +553,8 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 only: "edit",
             },
             { name: "shuffleChoices", label: "shuffle", kind: "toggle" },
+            { name: "attemptLimit", label: "attempt-limit", hint: "attempt-limit-hint", kind: "optional-number" },
+            { name: "retakeWait", label: "retake-wait", hint: "retake-wait-hint", kind: "optional-number" },
         ],
     };
 

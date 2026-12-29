@@ -1,4 +1,8 @@
 {
+    "attempts-left": {"en": "Attempts left: {left} of {limit}", "ar": "المحاولات المتبقية: {left} من {limit}"},
+    "attempts-used": {"en": "You have used all attempts for this exam. Ask your course administrator if you need another.", "ar": "لقد استنفدت جميع محاولات هذا الامتحان. تواصل مع مشرف المقرر إذا احتجت إلى محاولة أخرى."},
+    "retake-wait": {"en": "Waiting period after an unsuccessful attempt (minutes): {minutes}. You can try again at", "ar": "مدة الانتظار بعد المحاولة غير الناجحة (بالدقائق): {minutes}. يمكنك المحاولة مجددًا في"},
+    "review-failed-blocked": {"en": "You did not pass this time. You can still review your answers.", "ar": "لم تنجح هذه المرة. لا يزال بإمكانك مراجعة إجاباتك."},
     "new-numbers": {"en": "New numbers", "ar": "أرقام جديدة"},
     "numbers-loading": {"en": "Preparing the numbers for this problem…", "ar": "جارٍ تجهيز أرقام هذه المسألة…"},
     "numbers-changed": {"en": "The numbers of this problem changed. Answer using the numbers shown now.", "ar": "تغيّرت أرقام هذه المسألة. أجب باستخدام الأرقام المعروضة الآن."},

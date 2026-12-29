@@ -21,6 +21,7 @@ import Fireworks from "react-canvas-confetti/dist/presets/fireworks";
 import { useGetLessonByID } from "@/services/Lessons/useGetLessonByID";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
+import { RetakeNotice, useRetakeRules } from "./RetakeRules";
 import { useExamination } from "@/components/ExaminationProvider/ExaminationProvider";
 
 import face_sad_icon from "@icons/face_sad.svg";
@@ -51,6 +52,11 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         StartExamination,
     } = useExamination();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const rules = useRetakeRules(
+        examinationInformation?.moduleID,
+        examinationInformation?.["finishes-at"] ?? "",
+        examinationInformation?.result?.passed == false && !examinationInformation["check-my-answers"]
+    );
     const T = useStudyText();
     const Navigate = useNavigate();
 
@@ -348,22 +354,27 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                         ))}
                     </div>
                     {examinationInformation?.result?.passed == false && (
+                      <>
+                        <RetakeNotice access={rules.access} />
                         <Button
                             className="w-full"
                             variant="secondary"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || rules.blocked}
                             onClick={() => {
                                 setIsSubmitting(true);
                                 StartExamination(
                                     examinationInformation.courseID,
                                     examinationInformation.moduleID
                                 )
-                                    .catch(console.error)
+                                    .catch((error) => {
+                                        if (!rules.Refused(error)) console.error(error);
+                                    })
                                     .finally(() => setIsSubmitting(false));
                             }}
                         >
                             {T("retake")}
                         </Button>
+                      </>
                     )}
                     <ButtonBox className="w-full">
                         <Button

@@ -1195,6 +1195,19 @@ export async function FetchExamReview(moduleID: string) {
     return data.exam == null ? undefined : ToExamination(data.exam);
 }
 
+export type ExamAccess = {
+    limit: number | null;
+    left: number | null;
+    waitMinutes: number | null;
+    blocked: "limit" | "wait" | null;
+    retryAt: string | null;
+    now: string;
+};
+
+export async function FetchExamAccess(moduleID: string) {
+    return (await HTTPManager.get<ExamAccess>(`${EXAM_PATH}/access/${moduleID}`)).data;
+}
+
 export async function BeginExamination(courseID: string, moduleID: string) {
     const { data } = await HTTPManager.post<BackendExam>(EXAM_PATH, {
         courseId: courseID,

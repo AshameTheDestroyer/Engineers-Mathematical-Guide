@@ -1,4 +1,8 @@
 {
+    "attempt-limit": {"en": "Maximum attempts", "ar": "الحد الأقصى للمحاولات"},
+    "attempt-limit-hint": {"en": "Leave empty for unlimited attempts. Only attempts started while a limit or waiting period is set are counted, including timed-out ones. A blocked student can be reset in Statistics.", "ar": "اتركه فارغًا لمحاولات غير محدودة. تُحتسب فقط المحاولات التي بدأت أثناء وجود حدّ أو مدة انتظار، بما فيها التي انتهى وقتها. يمكن إعادة ضبط محاولات الطالب المحجوب من صفحة الإحصاءات."},
+    "retake-wait": {"en": "Waiting period before a retake (minutes)", "ar": "مدة الانتظار قبل إعادة الامتحان (بالدقائق)"},
+    "retake-wait-hint": {"en": "Leave empty for no wait. Applies after any counted attempt that did not pass.", "ar": "اتركه فارغًا لإلغاء الانتظار. ينطبق بعد أي محاولة محتسبة لم تنجح."},
     "shuffle": {"en": "Shuffle choices in each attempt", "ar": "خلط ترتيب الخيارات في كل محاولة"},
     "keep-order": {"en": "Keep choice order", "ar": "الحفاظ على ترتيب الخيارات"},
     "keep-order-hint": {"en": "Use this when a choice refers to the others, such as “All of the above”. It matters only when the module shuffles choices.", "ar": "استخدمه عندما يشير أحد الخيارات إلى غيره مثل «كل ما سبق». لا أثر له إلا إذا كانت الوحدة تخلط ترتيب الخيارات."},
