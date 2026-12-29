@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { useMain } from "@/contexts";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
@@ -6,6 +5,7 @@ import { FC, ReactNode, useEffect, useState } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
 import { Examination, FetchExamReview } from "@/services/Backend";
 import { ExaminationResultModal } from "./ExaminationResultModal";
+import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -13,7 +13,6 @@ import { QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
 import { Typography } from "@/components/Typography/Typography";
 import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
-import { useSchematicQueryParams } from "@/hooks/useSchematicQueryParams";
 import { QuestionContainer, QuestionContainerProps } from "./QuestionContainer";
 import { FormulaText } from "@/components/MathExpression/FormulaText";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
@@ -29,13 +28,6 @@ import check_filled_icon from "@icons/check_filled.svg";
 import locales from "@localization/modules_page.json";
 
 import "./examination_lesson.css";
-
-export const ExaminationLessonQueryParamsSchema = z.object({
-    tab: z
-        .string({ required_error: "required" })
-        .regex(/\d*/, "pattern")
-        .default("0"),
-});
 
 export type ExaminationLessonProps = {
     courseID: string;
@@ -58,10 +50,6 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     const { isDarkThemed } = useThemeMode();
     const { direction, language, GetGenderedLocale } = useLocalization();
 
-    const { queryParams, setQueryParams } = useSchematicQueryParams(
-        ExaminationLessonQueryParamsSchema
-    );
-
     const {
         StoreTab,
         ReviewExamination,
@@ -69,14 +57,20 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         StartExamination,
         FinalizeExamination,
         TerminateExamination,
-        examinationInformation,
+        examinationInformation: activeExam,
         SetExaminationChosenAnswers,
     } = useExamination();
+    const examinationInformation =
+        activeExam?.courseID == courseID && activeExam.moduleID == moduleID
+            ? activeExam
+            : undefined;
+    const otherExam =
+        examinationInformation == null && activeExam?.result == null
+            ? activeExam
+            : undefined;
 
     const [timer, setTimer] = useState(CalculateTimeLeft());
-    const [tab, setTab] = useState(
-        examinationInformation?.["last-tab"] ?? +queryParams.tab
-    );
+    const [tab, setTab] = useState(examinationInformation?.["last-tab"] ?? 0);
 
     const [isStarting, setIsStarting] = useState(false);
     const T = useStudyText();
@@ -112,10 +106,6 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         if (examKey != null) {
             StoreTab(tab);
         }
-        setQueryParams((queryParams) => ({
-            ...queryParams,
-            tab: `${tab + 1}`,
-        }));
     }, [tab]);
 
     useEffect(() => {
@@ -257,7 +247,29 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         : "sm:bg-background-dark/50"
                 )}
             >
-                {examinationInformation == null ? (
+                {otherExam != null && enrollment == "enrolled" ? (
+                    <SearchResultDisplay
+                        className="sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"
+                        iconType="custom"
+                        iconProps={{ source: warning_icon }}
+                        title={T("other-exam-title")}
+                        paragraph={T("other-exam")}
+                        buttons={
+                            <Button
+                                thickness="thick"
+                                link={DISCOVER_ROUTES.base.routes.lessonID.MapVariables(
+                                    {
+                                        courseID: otherExam.courseID,
+                                        moduleID: otherExam.moduleID,
+                                        lessonID: otherExam.lessonID,
+                                    }
+                                )}
+                            >
+                                {T("go-to-exam")}
+                            </Button>
+                        }
+                    />
+                ) : examinationInformation == null ? (
                     <SearchResultDisplay
                         className="sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"
                         iconType="custom"
