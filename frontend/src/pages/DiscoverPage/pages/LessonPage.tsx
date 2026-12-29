@@ -1,3 +1,4 @@
+import { Button } from "@/components/Button/Button";
 import { ShowcaseNotice } from "../components/ShowcaseNotice";
 import { FC } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
@@ -69,6 +70,27 @@ export const LessonPage: FC = () => {
         (progress) => progress.module == module?.id
     );
 
+    // Past the end of an open module, for example after a lesson was deleted.
+    const recoverTo = (() => {
+        if (
+            courseID == null || module == null || moduleEnrollment == null ||
+            !Number.isInteger(Number(lessonID)) ||
+            Number(lessonID) <= module["lesson-count"]
+        ) {
+            return undefined;
+        }
+        const current = enrollment?.progress.find(
+            (progress) => progress.module == enrollment.current
+        );
+        return DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+            courseID,
+            moduleID: current?.module ?? module.id,
+            lessonID: String(
+                current ? current["finished-lessons"] + 1 : module["lesson-count"]
+            ),
+        });
+    })();
+
     if (course == null || (lessonID != null && (module == null || (lesson == null && unlockedBy == null)))) {
         return (
             <SearchResultDisplay
@@ -76,6 +98,13 @@ export const LessonPage: FC = () => {
                 iconType="empty"
                 title={T("lesson-missing")}
                 paragraph={T("lesson-missing-text")}
+                buttons={
+                    recoverTo != null && (
+                        <Button variant="primary" link={recoverTo}>
+                            {T("go-to-current")}
+                        </Button>
+                    )
+                }
             />
         );
     }
