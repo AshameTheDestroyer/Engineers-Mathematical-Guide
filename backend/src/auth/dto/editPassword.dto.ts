@@ -1,9 +1,9 @@
+import { IsPassword } from 'src/utils/password-policy';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, MinLength } from 'class-validator';
+import { IsString } from 'class-validator';
 
 export class EditPasswordDTO {
-  @IsString()
-  @MinLength(8)
+  @IsPassword()
   @ApiProperty()
   newPassword: string;
 }

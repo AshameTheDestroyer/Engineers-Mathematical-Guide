@@ -51,7 +51,7 @@ cp .env.example .env
 npm run dev
 ```
 
-`npm run seed` creates one local admin from `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in `backend/.env`. The default email is `admin@mathware.local`. Set `ADMIN_PASSWORD` yourself before seeding. Students create their own accounts. While `MAIL_HOST` is empty, password-reset links are printed in the backend log.
+`npm run seed` creates one local admin from `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in `backend/.env`. The default email is `admin@mathware.local`. Set `ADMIN_PASSWORD` yourself before seeding. Like every password in the app, it must be 8 to 72 characters long. Students create their own accounts. While `MAIL_HOST` is empty, password-reset links are printed in the backend log.
 
 <hr />
 

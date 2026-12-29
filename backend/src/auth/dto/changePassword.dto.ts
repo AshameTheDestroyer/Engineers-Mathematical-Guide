@@ -1,5 +1,6 @@
+import { IsPassword } from 'src/utils/password-policy';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
 
 export class ChangePasswordDTO {
   @IsString()
@@ -7,8 +8,7 @@ export class ChangePasswordDTO {
   @ApiProperty()
   currentPassword: string;
 
-  @IsString()
-  @MinLength(8)
+  @IsPassword()
   @ApiProperty()
   newPassword: string;
 }

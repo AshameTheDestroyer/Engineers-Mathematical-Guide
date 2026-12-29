@@ -2,6 +2,7 @@ import axios from "axios";
 import { FC, useState } from "react";
 import { ErrorMessage } from "@/services/Admin";
 import { ChangePassword } from "@/services/Backend";
+import { IsValidPassword } from "@/schemas/PasswordSchema";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
 import { PasswordInput } from "@/components/PasswordInput/PasswordInput";
@@ -42,7 +43,7 @@ export const ChangePasswordForm: FC<{ onBack: () => void }> = ({ onBack }) => {
             className="flex flex-col gap-5"
             onSubmit={async (e) => {
                 e.preventDefault();
-                if (values.next.length < 8 || values.next.length > 20) {
+                if (!IsValidPassword(values.next)) {
                     setStatus({ error: true, text: T("length") });
                     return;
                 }

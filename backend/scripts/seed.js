@@ -69,8 +69,9 @@ async function main() {
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@mathware.local').trim();
   const adminPassword = process.env.ADMIN_PASSWORD;
   const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim();
-  if (!adminPassword || adminPassword.length < 8) {
-    throw new Error('Set ADMIN_PASSWORD in backend/.env to at least 8 characters before seeding.');
+  // Same rule as src/utils/password-policy.ts.
+  if (!adminPassword || adminPassword.length < 8 || adminPassword.length > 72) {
+    throw new Error('Set ADMIN_PASSWORD in backend/.env to 8-72 characters before seeding.');
   }
 
   const host = process.env.DATABASE_HOST || '127.0.0.1';

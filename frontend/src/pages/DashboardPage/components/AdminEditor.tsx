@@ -1,5 +1,6 @@
 import { queryClient } from "@/contexts";
 import { AppImage } from "@/services/AppImage";
+import { IsValidPassword } from "@/schemas/PasswordSchema";
 import { Modal } from "@/components/Modal/Modal";
 import { Input } from "@/components/Input/Input";
 import { Button } from "@/components/Button/Button";
@@ -379,6 +380,17 @@ export const AdminForm: FC<{
                     ])
                 ),
             };
+            if (
+                fields.some(
+                    (field) =>
+                        field.kind == "text" &&
+                        field.type == "password" &&
+                        (field.required || data[field.name] != "") &&
+                        !IsValidPassword(data[field.name])
+                )
+            ) {
+                throw new Error(T("password-length"));
+            }
             await (config.save?.(id, data) ??
                 AdminSave(config.resource, id, data));
             await queryClient.invalidateQueries();

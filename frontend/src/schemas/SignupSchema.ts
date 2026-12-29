@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PasswordSchema } from "./PasswordSchema";
 import { ZodInferNested } from "@/types/Zod.InferNested";
 
 export enum GenderEnum {
@@ -10,10 +11,7 @@ export type Gender = ExtractEnumValue<GenderEnum>;
 
 export const SignupCredentialsSchema = z.object({
     email: z.string({ required_error: "required" }).email("pattern"),
-    password: z
-        .string({ required_error: "required" })
-        .min(8, "minimum")
-        .max(20, "maximum"),
+    password: PasswordSchema,
     "confirm-password": z.string({ required_error: "required" }),
     "terms-and-conditions": z.boolean({ required_error: "required" }),
 });

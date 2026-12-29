@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PasswordSchema } from "./PasswordSchema";
 import { ZodInferNested } from "@/types/Zod.InferNested";
 import { ZodIntersectMany } from "@/functions/Zod.IntersectMany";
 
@@ -11,10 +12,7 @@ export const ForgotPasswordStepSchemas = {
     }),
     "reset-password": z
         .object({
-            password: z
-                .string({ required_error: "required" })
-                .min(8, "minimum")
-                .max(20, "maximum"),
+            password: PasswordSchema,
             "confirm-password": z.string({ required_error: "required" }),
         })
         .refine((data) => data.password == data["confirm-password"], {

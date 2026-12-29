@@ -1,7 +1,8 @@
+import { IsPassword } from 'src/utils/password-policy';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength, ValidateNested } from 'class-validator';
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { LocalString } from 'src/utils/local-string';
 import { UserGender } from "src/utils/types";
 
@@ -16,8 +17,7 @@ export class SignUpDTO {
   @ApiProperty()
   email: string;
 
-  @IsString()
-  @MinLength(8)
+  @IsPassword()
   @ApiProperty()
   password: string;
 

@@ -1,4 +1,5 @@
 {
+    "password-length": {"en": "Password must be 8 to 72 characters long.", "ar": "يجب أن تتكون كلمة المرور من 8 إلى 72 حرفًا."},
     "create": {
         "en": "Create",
         "ar": "إنشاء"
