@@ -59,7 +59,8 @@ export const LessonPage: FC = () => {
             unlockedBy == null,
     });
     const lesson = lessonQuery.data;
-    const { data: lessons } = useGetLessons(courseID, moduleID, { usesSuspense: false, enabled: courseID != null && moduleID != null });
+    const lessonsQuery = useGetLessons(courseID, moduleID, { usesSuspense: false, enabled: courseID != null && moduleID != null });
+    const lessons = lessonsQuery.data;
     const Navigate = useNavigate();
     const [outlineOpen, setOutlineOpen] = useState(false);
     useEffect(() => { window.scrollTo(0, 0); }, [lessonID, moduleID]);
@@ -102,7 +103,7 @@ export const LessonPage: FC = () => {
                 iconType="error"
                 title={language == "ar" ? "تعذّر تحميل الدرس" : "This lesson could not be loaded"}
                 paragraph={language == "ar" ? "حاول مرة أخرى." : "Try again."}
-                buttons={<Button variant="primary" onClick={() => lessonQuery.refetch()}>{language == "ar" ? "إعادة المحاولة" : "Retry"}</Button>}
+                buttons={<Button variant="primary" onClick={() => { lessonQuery.refetch(); lessonsQuery.refetch(); }}>{language == "ar" ? "إعادة المحاولة" : "Retry"}</Button>}
             />
         );
     }

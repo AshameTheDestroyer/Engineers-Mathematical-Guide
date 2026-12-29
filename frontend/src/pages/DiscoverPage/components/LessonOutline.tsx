@@ -13,11 +13,12 @@ export const LessonOutline: FC<{ className?: string }> = ({ className }) => {
     const { myUser } = useMain();
     const { language } = useLocalization();
     const { courseID, moduleID, lessonID } = useParams();
-    const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
-    const { data: modules } = useGetModulesByIDs(course?.modules ?? [], { usesSuspense: true });
-    const { data: lessons } = useGetLessons(courseID, moduleID, { usesSuspense: true });
+    const { data: course } = useGetCourseByID(courseID, { usesSuspense: false });
+    const { data: modules } = useGetModulesByIDs(course?.modules ?? [], { usesSuspense: false });
+    const lessonsQuery = useGetLessons(courseID, moduleID, { usesSuspense: false });
+    const lessons = lessonsQuery.data;
     const { data: enrollment } = useGetEnrollmentByID(courseID, myUser?.username, {
-        usesSuspense: true,
+        usesSuspense: false,
         enabled: courseID != null && myUser != null,
     });
     const progress = enrollment?.progress.find((item) => item.module == moduleID);
@@ -26,6 +27,9 @@ export const LessonOutline: FC<{ className?: string }> = ({ className }) => {
     return (
         <aside className={className} data-outline>
             <h2 className="mb-2 text-base font-bold">{language == "ar" ? "المحتوى" : "Outline"}</h2>
+            {lessonsQuery.isError && (
+                <button type="button" className="font-bold underline" onClick={() => lessonsQuery.refetch()}>{language == "ar" ? "إعادة المحاولة" : "Retry"}</button>
+            )}
             <ol className="flex flex-col gap-1">
                 {(lessons ?? []).map((lesson, i) => {
                     const number = i + 1;
@@ -47,7 +51,7 @@ export const LessonOutline: FC<{ className?: string }> = ({ className }) => {
             </ol>
             <h3 className="mt-4 mb-1 text-sm font-bold">{language == "ar" ? "الوحدات" : "Modules"}</h3>
             <ul className="flex flex-col gap-1">
-                {modules.map((module) => (
+                {(modules ?? []).map((module) => (
                     <li key={module.id}>
                         <Link
                             className="text-sm underline"
