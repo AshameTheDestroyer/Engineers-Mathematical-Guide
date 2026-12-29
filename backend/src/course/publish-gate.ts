@@ -1,0 +1,178 @@
+import { BadRequestException } from '@nestjs/common';
+import { ObjectId } from 'mongodb';
+import { MongoRepository, ObjectLiteral } from 'typeorm';
+import { collectionOf, defined, objectIds } from 'src/utils/collections';
+import { correctOptions } from 'src/question/exam-grading';
+import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { Lesson } from 'src/lesson/entities/lesson.entity';
+import { Question } from 'src/question/entities/question.entity';
+
+type Repo = MongoRepository<ObjectLiteral>;
+type Text = { en?: string; ar?: string } | string | null | undefined;
+type Kind = 'chapters' | 'lessons' | 'questions';
+
+/** A change that has not been written yet. A null value removes the document. */
+export type Change = Partial<Record<Kind, Record<string, object | null>>>;
+
+const NEW_ID = '000000000000000000000000';
+
+const filled = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+const both = (value: Text) =>
+  value != null && typeof value === 'object' && filled(value.en) && filled(value.ar);
+const nameOf = (value: Text, fallback: string) =>
+  (typeof value === 'string' ? value : value?.en || value?.ar)?.trim() || fallback;
+const list = <T>(value: T[] | undefined | null): T[] => (Array.isArray(value) ? value : []);
+
+function plain<T extends object>(value: T): T {
+  const { id, _id, ...rest } = value as any;
+  return defined(rest) as T;
+}
+
+function hasOptions(en: string[], ar: string[]) {
+  return en.length >= 2 && ar.length === en.length && en.every(filled) && ar.every(filled);
+}
+
+export function lessonProblems(lesson: Partial<Lesson>): string[] {
+  const problems: string[] = [];
+  if (!both(lesson.title)) problems.push('a title in English and Arabic');
+  if (!both(lesson.content)) problems.push('teaching text in English and Arabic');
+  if (!both(lesson.practiceQuestion)) problems.push('a practice question in English and Arabic');
+  const options = list(lesson.practiceOptions);
+  if (!hasOptions(options, list(lesson.practiceOptionsAr))) {
+    problems.push('at least two practice choices, each in English and Arabic');
+  }
+  const answer = list(lesson.practiceAnswer);
+  if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
+    problems.push('a correct practice choice');
+  }
+  if (!both(lesson.practiceExplanation)) problems.push('a practice explanation in English and Arabic');
+  return problems;
+}
+
+export function questionProblems(question: Partial<Question>): string[] {
+  const problems: string[] = [];
+  if (!both(question.question)) problems.push('question text in English and Arabic');
+  const options = list(question.options);
+  if (!hasOptions(options, list(question.optionsAr)) || options.length > 4) {
+    problems.push('two to four choices, each in English and Arabic');
+  }
+  const answer = list(question.answer);
+  if (answer.length === 0 || correctOptions({ options, answer }).length !== new Set(answer).size) {
+    problems.push('a correct choice');
+  }
+  if (!both(question.explanation)) problems.push('an explanation in English and Arabic');
+  if (!((question.XP ?? 0) >= 1)) problems.push('at least 1 point');
+  return problems;
+}
+
+async function load<T>(repo: Repo, kind: Kind, ids: string[], change: Change): Promise<Map<string, T>> {
+  const overrides = change[kind] ?? {};
+  const docs = await collectionOf(repo, kind).find({ _id: { $in: objectIds(ids) } }).toArray();
+  const byId = new Map<string, T>(docs.map(({ _id, ...doc }) => [(_id as ObjectId).toHexString(), doc as T]));
+  for (const [id, override] of Object.entries(overrides)) {
+    if (override === null) byId.delete(id);
+    else if (byId.has(id) || id === NEW_ID) byId.set(id, { ...byId.get(id), ...plain(override) } as T);
+  }
+  return byId;
+}
+
+/** Lists everything a course still needs before students can take it. */
+export async function courseProblems(repo: Repo, chapterIds: string[] = [], change: Change = {}): Promise<string[]> {
+  const removed = change.chapters ?? {};
+  const ids = list(chapterIds).filter((id) => removed[id] !== null);
+  if (ids.length === 0) return ['Add at least one module.'];
+
+  const chapters = await load<Chapter>(repo, 'chapters', ids, change);
+  const all = [...chapters.values()];
+  const [lessons, questions] = await Promise.all([
+    load<Lesson>(repo, 'lessons', all.flatMap((c) => list(c.lessons)), change),
+    load<Question>(repo, 'questions', all.flatMap((c) => list(c.quizQuestions)), change),
+  ]);
+  const kept = (kind: Kind, values: string[] | undefined) =>
+    list(values).filter((id) => change[kind]?.[id] !== null);
+
+  const problems: string[] = [];
+  ids.forEach((id, index) => {
+    const chapter = chapters.get(id);
+    if (!chapter) {
+      problems.push(`Module ${index + 1} does not exist.`);
+      return;
+    }
+    const where = `Module "${nameOf(chapter.title, String(index + 1))}"`;
+    if (!both(chapter.title) || !both(chapter.description)) {
+      problems.push(`${where} needs a title and description in English and Arabic.`);
+    }
+    const lessonIds = kept('lessons', chapter.lessons);
+    if (lessonIds.length === 0) problems.push(`${where} needs at least one lesson.`);
+    lessonIds.forEach((lessonId, i) => {
+      const lesson = lessons.get(lessonId);
+      if (!lesson) {
+        problems.push(`${where}: lesson ${i + 1} does not exist.`);
+        return;
+      }
+      const missing = lessonProblems(lesson);
+      if (missing.length) problems.push(`${where}, lesson "${nameOf(lesson.title, String(i + 1))}" needs ${missing.join('; ')}.`);
+    });
+    if (!((chapter.quizDuration ?? 0) > 0)) problems.push(`${where} needs an exam duration above 0 minutes.`);
+    const questionIds = kept('questions', chapter.quizQuestions);
+    if (questionIds.length === 0) problems.push(`${where} needs at least one exam question.`);
+    questionIds.forEach((questionId, i) => {
+      const question = questions.get(questionId);
+      if (!question) problems.push(`${where}: exam question ${i + 1} does not exist.`);
+      const missing = question ? questionProblems(question) : [];
+      if (missing.length) problems.push(`${where}, exam question ${i + 1} needs ${missing.join('; ')}.`);
+    });
+  });
+  return problems;
+}
+
+export async function assertPublishable(repo: Repo, chapterIds: string[] | undefined, creating = false) {
+  const problems = await courseProblems(repo, chapterIds ?? []);
+  if (problems.length === 0) return;
+  if (creating) problems.push('Create the course as unpublished, add its content, then publish it.');
+  throw new BadRequestException(['This course cannot be published yet.', ...problems]);
+}
+
+/** Refuses a change that would leave a published course incomplete. */
+export async function assertStaysComplete(repo: Repo, filter: object, change: Change, addChapter?: string) {
+  const courses = await collectionOf(repo, 'courses').find({ ...filter, published: true }).toArray();
+  for (const course of courses) {
+    const ids: string[] = [...list<string>(course.chapters), ...(addChapter ? [addChapter] : [])];
+    const problems = await courseProblems(repo, ids, change);
+    if (problems.length > 0) {
+      throw new BadRequestException([
+        'This change was not saved because the course is published.',
+        ...problems,
+        'To make this change, unpublish the course first.',
+      ]);
+    }
+  }
+}
+
+export async function assertChapterChange(
+  repo: Repo,
+  field: 'lessons' | 'quizQuestions',
+  id: string,
+  value: object | null,
+) {
+  const chapters = await collectionOf(repo, 'chapters').find({ [field]: id }).toArray();
+  if (chapters.length === 0) return;
+  await assertStaysComplete(
+    repo,
+    { chapters: { $in: chapters.map((c) => c._id.toHexString()) } },
+    { [field === 'lessons' ? 'lessons' : 'questions']: { [id]: value } },
+  );
+}
+
+export async function assertAddition(repo: Repo, chapterId: string, field: 'lessons' | 'quizQuestions', value: object) {
+  const chapter = await collectionOf(repo, 'chapters').findOne({ _id: new ObjectId(chapterId) });
+  if (!chapter) return;
+  await assertStaysComplete(repo, { chapters: chapterId }, {
+    chapters: { [chapterId]: { [field]: [...list<string>(chapter[field]), NEW_ID] } },
+    [field === 'lessons' ? 'lessons' : 'questions']: { [NEW_ID]: value },
+  });
+}
+
+export async function assertNewChapter(repo: Repo, courseId: ObjectId, value: object) {
+  await assertStaysComplete(repo, { _id: courseId }, { chapters: { [NEW_ID]: value } }, NEW_ID);
+}

@@ -380,7 +380,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             quizQuestions: [],
             sortNumber: 1,
         },
-        defaults: { quizDuration: 0, quizXP: 0 },
+        defaults: { quizDuration: 25, quizXP: 0 },
         fields: [
             {
                 name: "title",

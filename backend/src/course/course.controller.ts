@@ -69,10 +69,10 @@ export class CourseController {
   @ApiResponse({ status: 200,type:[Course] })
   @UsePipes(ValidationPipe)
   async findAll(@Query() option: QueryOptionsDto, @Req() request: AuthRequest) : Promise<PaginatedResult<Course>> {
-    const page = await this.courseService.findAll(option as QueryOptions<Course>);
-    if (await this.isAdmin(request)) return page;
-    const data = page.data.filter((course) => this.courseService.isOffered(course));
-    return { ...page, data, total: data.length, totalPages: 1 };
+    const options = option as QueryOptions<Course>;
+    return (await this.isAdmin(request))
+      ? await this.courseService.findAll(options)
+      : await this.courseService.findOffered(options);
   }
   
   @Get(':id')
@@ -88,7 +88,7 @@ export class CourseController {
   @UsePipes(ValidationPipe)
   async findOne(@Param('id') id: string, @Req() request: AuthRequest) : Promise<Course | null> {
     const course = await this.courseService.findOne(id);
-    if (!this.courseService.isOffered(course, await this.isAdmin(request))) {
+    if (!(await this.courseService.isOffered(course, await this.isAdmin(request)))) {
       throw new NotFoundException('There is No Document');
     }
     return course;

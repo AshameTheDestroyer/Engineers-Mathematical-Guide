@@ -2,13 +2,13 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService } from 'src/query-builder/query-builder.service';
-import { MongoRepository } from 'typeorm';
+import { DeepPartial, MongoRepository } from 'typeorm';
 import { Lesson } from './entities/lesson.entity';
 import { collectionOf } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import { answersMatch, lessonHasPractice, toPublicLesson } from './lesson-public';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
-import { ObjectId } from 'mongodb';
+import { assertAddition, assertChapterChange } from 'src/course/publish-gate';
 
 @Injectable()
 export class LessonService extends BaseService<Lesson> {
@@ -25,6 +25,7 @@ export class LessonService extends BaseService<Lesson> {
     if (chapter) {
       const current = await collectionOf(this.lessonRepo, 'chapters').findOne({ _id: chapter });
       createDto.sortNumber = (current?.lessons ?? []).length + 1;
+      await assertAddition(this.lessonRepo, chapter.toHexString(), 'lessons', createDto);
     }
     const lesson = await super.create(createDto);
     if (chapter) {
@@ -36,8 +37,15 @@ export class LessonService extends BaseService<Lesson> {
     return lesson;
   }
 
+  async update(id: string, updateDto: DeepPartial<Lesson>): Promise<Lesson> {
+    const lesson = await this.findOne(id);
+    await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), updateDto);
+    return await super.update(id, updateDto);
+  }
+
   async remove(id: string): Promise<boolean> {
     const lesson = await this.findOne(id);
+    await assertChapterChange(this.lessonRepo, 'lessons', lesson.id.toHexString(), null);
     await collectionOf(this.lessonRepo, 'chapters').updateMany({}, { $pull: { lessons: lesson.id.toHexString() } } as any);
     return await super.remove(id);
   }

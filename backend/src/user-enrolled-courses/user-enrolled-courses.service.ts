@@ -147,22 +147,23 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   async startExam(userId: string, dto: StartExamDto) {
+    const enrollment = await this.userEnrolledCourseRepo.findOneBy({ userId, courseId: dto.courseId });
+    if (!enrollment) throw new ForbiddenException('Enroll in this course first');
+    const plan = await this.plan(enrollment.courseId);
+    const target = plan.find((c) => c.id === dto.chapterId);
+    if (target && (await findOrdered(this.questionRepo, target.chapter.quizQuestions ?? [])).length === 0) {
+      throw new ForbiddenException('This exam has no questions');
+    }
     const existing = await this.findExamEnrollment(userId);
     if (existing?.exam) {
       if (existing.exam.chapterId === dto.chapterId) return this.view(existing, existing.exam);
       throw new ConflictException('Another exam is in progress');
     }
-    const enrollment = await this.userEnrolledCourseRepo.findOneBy({ userId, courseId: dto.courseId });
-    if (!enrollment) throw new ForbiddenException('Enroll in this course first');
-    const plan = await this.plan(enrollment.courseId);
     const current = plan[(enrollment.chapterNum ?? 1) - 1];
     if (current?.id !== dto.chapterId || !current.hasExam || (enrollment.lessonNum ?? 1) !== current.count) {
       throw new ForbiddenException('Finish the chapter lessons before taking this exam');
     }
     const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
-    if (questions.length === 0) {
-      throw new ForbiddenException('This exam has no questions yet');
-    }
     const exam: ExamAttempt = {
       chapterId: current.id,
       lessonNum: current.count,
@@ -188,6 +189,11 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     return await findOrdered(this.questionRepo, chapter.quizQuestions ?? []);
   }
 
+  private async refuseEmptyExam(enrollment: UserEnrolledCourse): Promise<never> {
+    await this.userEnrolledCourseRepo.updateOne({ _id: enrollment.id }, { $set: { exam: null } });
+    throw new ForbiddenException('This exam has no questions');
+  }
+
   async updateExam(userId: string, dto: UpdateExamDto) {
     const { enrollment, exam } = await this.requireExam(userId);
     const changes: Record<string, unknown> = {};
@@ -199,6 +205,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       }
       if (dto.answers !== undefined) {
         const questions = await this.questionsFor(exam.chapterId);
+        if (questions.length === 0) await this.refuseEmptyExam(enrollment);
         changes['exam.answers'] = questions.map((q, i) =>
           sanitizeAnswer(dto.answers![i], correctOptions(q).length > 1),
         );
@@ -224,6 +231,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     if (current?.id !== exam.chapterId) throw new ConflictException('Progress has already changed');
 
     const questions = await findOrdered(this.questionRepo, current.chapter.quizQuestions ?? []);
+    if (questions.length === 0 || (exam.answers ?? []).length === 0) await this.refuseEmptyExam(enrollment);
     const graded = gradeExam(questions, exam.answers);
     const result = {
       ...graded,
