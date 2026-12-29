@@ -106,6 +106,25 @@ describe('scheduled releases', () => {
     expect((await f.releases.schedule(f.draft, at, now)).state).toBe('pending');
   });
 
+  it('retry a temporary error at most once a minute and then say why', async () => {
+    const f = await setup();
+    await f.releases.schedule(f.draft, at, now);
+    const release = jest.spyOn(f.chapters, 'release').mockRejectedValue(new Error('connection lost'));
+    const start = new Date(at).getTime();
+    await f.releases.releaseDue(new Date(start));
+    expect(release).toHaveBeenCalledTimes(1);
+    expect((await f.listed())[0]).toMatchObject({ state: 'pending', retryAt: new Date(start + 60_000) });
+    await f.releases.releaseDue(new Date(start + 30_000));
+    expect(release).toHaveBeenCalledTimes(1);
+    for (let minute = 1; minute < 5; minute++) await f.releases.releaseDue(new Date(start + minute * 60_000));
+    expect(release).toHaveBeenCalledTimes(5);
+    const [failed] = await f.listed();
+    expect(failed.state).toBe('failed');
+    expect(failed.reasons.join(' ')).toContain('connection lost');
+    expect(f.chapter(f.draft).draft).toBe(true);
+    release.mockRestore();
+  });
+
   it('apply draft edits once', async () => {
     const f = await setup();
     const user = f.student({ lessonNum: 3 });

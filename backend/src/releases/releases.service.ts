@@ -16,6 +16,9 @@ import { RELEASES } from './schedules';
 
 /** How often due releases are looked for. */
 const EVERY = 5000;
+/** A release that hit a temporary error waits this long, and gives up after these tries. */
+const RETRY = 60_000;
+const TRIES = 5;
 
 type Schedule = {
   _id: string;
@@ -28,6 +31,9 @@ type Schedule = {
   state: 'pending' | 'failed';
   reasons?: string[];
   reasonsAr?: string[];
+  /** Temporary errors so far, and the earliest time of the next try. */
+  tries?: number;
+  retryAt?: Date;
   /** Names this version of the schedule. */
   version: string;
 };
@@ -72,9 +78,9 @@ export class ReleasesService implements OnApplicationBootstrap, OnModuleDestroy 
     }
   }
 
-  private show({ chapterId, target, at, state, reasons, reasonsAr }: Schedule, arabic = false) {
+  private show({ chapterId, target, at, state, reasons, reasonsAr, retryAt }: Schedule, arabic = false) {
     const why = reasons ?? [];
-    return { chapterId, target, at, state, reasons: arabic && why.length ? (reasonsAr ?? refusalsInArabic(why, 400)) : why };
+    return { chapterId, target, at, state, ...(retryAt ? { retryAt } : {}), reasons: arabic && why.length ? (reasonsAr ?? refusalsInArabic(why, 400)) : why };
   }
 
   /** What about this module can still be released. */
@@ -146,15 +152,16 @@ export class ReleasesService implements OnApplicationBootstrap, OnModuleDestroy 
     const pending: Schedule[] = await this.in(RELEASES).find({ state: 'pending' }).toArray();
     for (const schedule of pending) {
       if (new Date(schedule.at).getTime() > now.getTime()) continue;
+      if (schedule.retryAt && new Date(schedule.retryAt).getTime() > now.getTime()) continue;
       try {
-        await alone(() => this.release(schedule));
+        await alone(() => this.release(schedule, now));
       } catch (error) {
         Logger.error(`A scheduled release will be retried: ${(error as Error).message}`);
       }
     }
   }
 
-  private async release({ _id, version }: Schedule) {
+  private async release({ _id, version }: Schedule, now: Date) {
     // Cancelled, moved or already handled since it was found.
     const schedule: Schedule | null = await this.in(RELEASES).findOne({ _id, version, state: 'pending' });
     if (!schedule || !(await this.current(schedule))) return;
@@ -171,10 +178,19 @@ export class ReleasesService implements OnApplicationBootstrap, OnModuleDestroy 
         else await this.chapters.release(_id);
       });
     } catch (error) {
-      if (!(error instanceof HttpException) || error.getStatus() !== 400) throw error;
-      const body: any = error.getResponse();
-      const reasons: string[] = [body.message ?? body].flat().map(String);
-      await this.in(RELEASES).updateOne({ _id, version }, { $set: { state: 'failed', reasons, reasonsAr: refusalsInArabic(reasons, 400, titles), version: newVersion() } });
+      const refused = error instanceof HttpException && error.getStatus() === 400;
+      const tries = (schedule.tries ?? 0) + 1;
+      if (!refused && tries < TRIES) {
+        // Something temporary, such as the database. Try again in a minute.
+        Logger.error(`A scheduled release will be retried: ${(error as Error).message}`);
+        await this.in(RELEASES).updateOne({ _id, version }, { $set: { tries, retryAt: new Date(now.getTime() + RETRY) } });
+        return;
+      }
+      const body: any = refused ? (error as HttpException).getResponse() : null;
+      const reasons: string[] = refused
+        ? [body.message ?? body].flat().map(String)
+        : [`The release failed ${tries} times. The last error: ${(error as Error).message}`];
+      await this.in(RELEASES).updateOne({ _id, version }, { $set: { state: 'failed', reasons, reasonsAr: refusalsInArabic(reasons, 400, titles), version: newVersion() }, $unset: { retryAt: '' } });
     }
   }
 }
