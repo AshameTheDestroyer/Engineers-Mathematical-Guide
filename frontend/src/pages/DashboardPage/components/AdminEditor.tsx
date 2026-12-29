@@ -34,6 +34,7 @@ import locales from "@localization/admin.json";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 import { QuestionPreview } from "./QuestionPreview";
+import { KeyEditor } from "./KeyEditor";
 import { ChoicesEditor, PracticeEditor } from "./PracticeEditor";
 import { FromPracticeDrafts, ToPracticeDrafts } from "./PracticeDrafts";
 
@@ -629,9 +630,9 @@ export const AdminForm: FC<{
                             );
                         case "choices":
                             return (
+                                <KeyEditor key={field.name} name={config.resource.split("/").pop()!} draft={value} forExam onChange={Change} choices={
                                 <ChoicesEditor
-                                    key={field.name}
-                                    name={config.resource}
+                                    name={config.resource.split("/").pop()!}
                                     label={label}
                                     range="exam-choice-range"
                                     draft={value}
@@ -639,6 +640,7 @@ export const AdminForm: FC<{
                                         Change({ ...value, ...changes })
                                     }
                                 />
+                                } />
                             );
                         default:
                             return field.multiline ? (

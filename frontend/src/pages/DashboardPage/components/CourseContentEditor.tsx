@@ -13,8 +13,11 @@ import {
 } from "@/services/Admin";
 import { HasValidPracticeChoices } from "@/schemas/LessonSchema";
 import {
-    ChoicesDraft,
     FromChoices,
+    FromKeyDraft,
+    IsTyped,
+    KeyDraft,
+    ToKeyDraft,
     FromPracticeDrafts,
     NewChoice,
     NewPractice,
@@ -413,6 +416,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 return {
                     ...question,
                     key: {
+                        ...ToKeyDraft(question),
                         choices: ToChoices(question),
                         answer,
                         multiple: answer.length > 1,
@@ -420,7 +424,12 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 };
             },
             save: async (id, { key, ...data }) => {
-                const { choices, answer } = key as ChoicesDraft;
+                const draft = key as KeyDraft;
+                if (IsTyped(draft)) {
+                    await AdminSave("questions", id, { ...data, ...FromKeyDraft(draft), options: [], optionsAr: [], answer: [] });
+                    return;
+                }
+                const { choices, answer } = draft;
                 const { options, optionsAr } = FromChoices(choices);
                 if (
                     !HasValidPracticeChoices(options.length) ||
@@ -435,6 +444,7 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 }
                 await AdminSave("questions", id, {
                     ...data,
+                    kind: "choice",
                     options,
                     optionsAr,
                     answer: answer.map((i) => options[i]),
