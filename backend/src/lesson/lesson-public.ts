@@ -10,6 +10,11 @@ export function lessonHasTeachingContent(lesson: Pick<Lesson, 'content' | 'type'
 /** The id of the one problem a lesson had before lessons held a list. */
 export const FIRST_PROBLEM = '1';
 
+/** The range of choices allowed in a practice problem, shared with exam questions. */
+export const MIN_CHOICES = 2;
+export const MAX_CHOICES = 4;
+export const validChoiceCount = (count: number) => count >= MIN_CHOICES && count <= MAX_CHOICES;
+
 const textOf = (value: any): string => (typeof value === 'string' ? value : value?.en || value?.ar) ?? '';
 const listOf = <T>(value: T[] | null | undefined): T[] => (Array.isArray(value) ? value : []);
 
@@ -52,7 +57,7 @@ export function solvableProblems(lesson: Partial<Lesson>): PracticeProblem[] {
   return practiceProblems(lesson).filter((problem) => {
     const options = listOf(problem.options);
     const answer = listOf(problem.answer);
-    return textOf(problem.question).trim() !== '' && options.length >= 2 &&
+    return textOf(problem.question).trim() !== '' && validChoiceCount(options.length) &&
       answer.length > 0 && answer.every((i) => Number.isInteger(i) && i >= 0 && i < options.length);
   });
 }

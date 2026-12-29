@@ -1,4 +1,5 @@
 import { FC, useState } from "react";
+import { HasValidPracticeChoices } from "@/schemas/LessonSchema";
 import { Button } from "@/components/Button/Button";
 import {
     BilingualField,
@@ -120,6 +121,15 @@ const PracticeFields: FC<{
                 >
                     {T("add-choice")}
                 </Button>
+                <p
+                    className={
+                        HasValidPracticeChoices(draft.choices.length)
+                            ? ""
+                            : "text-vibrant-red-normal font-bold"
+                    }
+                >
+                    {T("choice-range")}
+                </p>
             </fieldset>
             <BilingualField
                 name={`${name}-explanation`}

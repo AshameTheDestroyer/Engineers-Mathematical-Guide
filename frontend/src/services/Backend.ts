@@ -4,7 +4,7 @@ import { LocalStorageManager } from "@/managers/LocalStorageManager";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { CourseDTO, DetailedCourseDTO } from "@/schemas/CourseSchema";
 import { ModuleDTO } from "@/schemas/ModuleSchema";
-import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
+import { HasValidPracticeChoices, LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { EnrollmentDTO } from "@/schemas/EnrollmentSchema";
 import { DetailedUserDTO, RoleEnum, UserDTO } from "@/schemas/UserSchema";
@@ -486,7 +486,7 @@ export async function FetchLessons(
             const options =
                 (language == "ar" ? problem.optionsAr : problem.options) ?? [];
             return question != "" &&
-                options.length >= 2 &&
+                HasValidPracticeChoices(options.length) &&
                 options.every((option) => option.trim() != "")
                 ? [{
                       id: problem.id,

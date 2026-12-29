@@ -9,6 +9,11 @@ export enum LessonTypeEnum {
 
 export type LessonType = ExtractEnumValue<LessonTypeEnum>;
 
+/** The server refuses other numbers of practice choices on a published course. */
+export const PRACTICE_CHOICES = { min: 2, max: 4 };
+export const HasValidPracticeChoices = (count: number) =>
+    count >= PRACTICE_CHOICES.min && count <= PRACTICE_CHOICES.max;
+
 const BaseLessonSchema = z.object({
     id: z.string({ required_error: "required" }),
     title: z.string({ required_error: "required" }),
@@ -19,7 +24,7 @@ const BaseLessonSchema = z.object({
             z.object({
                 id: z.string(),
                 question: z.string(),
-                options: z.array(z.string()).min(2).max(4),
+                options: z.array(z.string()),
                 multiple: z.boolean(),
             })
         )

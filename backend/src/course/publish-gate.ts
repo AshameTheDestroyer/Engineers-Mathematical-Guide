@@ -4,7 +4,7 @@ import { MongoRepository, ObjectLiteral } from 'typeorm';
 import { collectionOf, defined, objectIds } from 'src/utils/collections';
 import { correctOptions } from 'src/question/exam-grading';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { practiceProblems } from 'src/lesson/lesson-public';
+import { MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 
@@ -30,7 +30,7 @@ function plain<T extends object>(value: T): T {
 }
 
 function hasOptions(en: string[], ar: string[]) {
-  return en.length >= 2 && ar.length === en.length && en.every(filled) && ar.every(filled);
+  return validChoiceCount(en.length) && ar.length === en.length && en.every(filled) && ar.every(filled);
 }
 
 export function lessonProblems(lesson: Partial<Lesson>): string[] {
@@ -43,8 +43,10 @@ export function lessonProblems(lesson: Partial<Lesson>): string[] {
     const missing: string[] = [];
     if (!both(problem.question)) missing.push('a question in English and Arabic');
     const options = list(problem.options);
-    if (!hasOptions(options, list(problem.optionsAr))) {
-      missing.push('at least two choices, each in English and Arabic');
+    if (!validChoiceCount(options.length)) {
+      missing.push(`${MIN_CHOICES} to ${MAX_CHOICES} choices (it has ${options.length})`);
+    } else if (!hasOptions(options, list(problem.optionsAr))) {
+      missing.push('every choice in English and Arabic');
     }
     const answer = list(problem.answer);
     if (answer.length === 0 || answer.some((i) => !Number.isInteger(i) || i < 0 || i >= options.length)) {
