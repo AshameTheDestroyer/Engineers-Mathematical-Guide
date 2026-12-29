@@ -22,6 +22,8 @@ import locales from "@localization/signup_page.json";
 import profile_locales from "@localization/profile_page.json";
 
 const EditProfileSchema = SignupStepSchemas["personal-information"].extend({
+    // Seeded accounts can have no country, so editing a profile keeps it.
+    country: z.string({ required_error: "required" }),
     city: z.string().max(100).optional(),
     biography: z.string().max(500).optional(),
 });

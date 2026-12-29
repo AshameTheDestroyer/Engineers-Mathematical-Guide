@@ -68,6 +68,7 @@ export const Select = <T extends EnumValues>({
     const dropDownReference = useRef<HTMLDivElement>(null);
     const [labelParent, setLabelParent] = useState<HTMLButtonElement>();
 
+    const selectReference = useRef<HTMLSelectElement>(null);
     const [value, setValue] = useState(_value ?? "");
 
     const options = value != "" && !required ? ["", ..._options] : _options;
@@ -132,7 +133,11 @@ export const Select = <T extends EnumValues>({
             return;
         }
 
-        onChange?.({ target: { value: MapOptions?.(value) ?? value } } as any);
+        const selected = value == "" ? "" : (MapOptions?.(value) ?? value);
+        if (selectReference.current != null) {
+            selectReference.current.value = String(selected);
+        }
+        onChange?.({ target: { value: selected } } as any);
     }, [value, dropDownReference.current]);
 
     const RenderOption: FC<{ option: typeof value }> = ({ option }) => {
@@ -148,7 +153,10 @@ export const Select = <T extends EnumValues>({
             className={twMerge("relative flex flex-col gap-3", className)}
         >
             <select
+                ref={selectReference}
                 id={inputID}
+                tabIndex={-1}
+                aria-hidden
                 className="pointer-events-none absolute opacity-0"
                 name={name}
                 required={functionallyRequired}
@@ -158,6 +166,7 @@ export const Select = <T extends EnumValues>({
                 )}
                 {...props}
             >
+                {value == "" && <option value="" />}
                 {options.map((option, i) => (
                     <option key={i} value={MapOptions?.(option) ?? `${option}`}>
                         {MapOptions?.(option) ?? `${option}`}
@@ -215,7 +224,6 @@ export const Select = <T extends EnumValues>({
                             "bg-background-light pointer-events-none absolute h-7 max-w-[calc(100%-var(--spacing)*10)] -translate-y-1/2 overflow-clip text-ellipsis text-nowrap px-2 text-start transition-[top,color,background-color] duration-200"
                         )}
                         variant="label"
-                        htmlFor={inputID}
                     >
                         {label ?? name.toTitleCase()}
                         {required && (

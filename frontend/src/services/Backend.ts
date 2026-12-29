@@ -781,7 +781,7 @@ export async function UpdateProfile(changes: ProfileChanges) {
         surname: LocalizedText(changes.surname ?? ""),
         bio: LocalizedText(changes.biography ?? ""),
         phoneNumber: changes["phone-number"] ?? "",
-        country: changes.country,
+        country: changes.country || undefined,
         city: changes.city ?? "",
         type: changes.gender,
     });

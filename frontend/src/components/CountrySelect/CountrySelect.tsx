@@ -73,7 +73,11 @@ export const CountrySelect: FC<CountrySelectProps> = ({
                 renderOptions as unknown as SelectProps<EnumValues>["RendersOptions"]
             }
             onChange={(e) => (
-                onChange?.(e),
+                onChange?.(
+                    e.target.value == "" && initialCountry
+                        ? ({ target: { value: initialCountry } } as any)
+                        : e
+                ),
                 onCountryChange?.(
                     countries.find(
                         (country) => country.name == e.target.value
