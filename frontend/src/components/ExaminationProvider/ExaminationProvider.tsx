@@ -93,7 +93,11 @@ export const ExaminationProvider: FC<ExaminationProviderProps> = ({
             },
             CheckMyAnswers: () => {
                 if (current.current != null) {
-                    Set({ ...current.current, "check-my-answers": true });
+                    Set({
+                        ...current.current,
+                        "last-tab": 0,
+                        "check-my-answers": true,
+                    });
                 }
             },
             StoreTab: (tab: number) => {

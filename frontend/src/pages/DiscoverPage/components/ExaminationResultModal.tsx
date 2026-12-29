@@ -1,6 +1,9 @@
 import { RefreshUserData, useMain } from "@/contexts";
 import { Examination } from "@/services/Backend";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { useStudyText } from "@/hooks/useStudyText";
+import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { createPortal } from "react-dom";
 import { FC, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon/Icon";
@@ -45,8 +48,11 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         TerminateExamination,
         CheckMyAnswers,
         SubmitExamination,
+        StartExamination,
     } = useExamination();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const T = useStudyText();
+    const Navigate = useNavigate();
 
     const { data: examination } = useGetLessonByID(
         examinationInformation?.courseID,
@@ -341,6 +347,24 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                             </Flexbox>
                         ))}
                     </div>
+                    {examinationInformation?.result?.passed == false && (
+                        <Button
+                            className="w-full"
+                            variant="secondary"
+                            disabled={isSubmitting}
+                            onClick={() => {
+                                setIsSubmitting(true);
+                                StartExamination(
+                                    examinationInformation.courseID,
+                                    examinationInformation.moduleID
+                                )
+                                    .catch(console.error)
+                                    .finally(() => setIsSubmitting(false));
+                            }}
+                        >
+                            {T("retake")}
+                        </Button>
+                    )}
                     <ButtonBox className="w-full">
                         <Button
                             className="flex-[0.4]"
@@ -358,7 +382,17 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                             <Button
                                 className="flex-1"
                                 variant="primary"
-                                onClick={(_e) => CheckMyAnswers()}
+                                onClick={(_e) => {
+                                    const { courseID, moduleID, lessonID } =
+                                        examinationInformation;
+                                    CheckMyAnswers();
+                                    Navigate(
+                                        DISCOVER_ROUTES.base.routes.lessonID.MapVariables(
+                                            { courseID, moduleID, lessonID }
+                                        ),
+                                        { replace: true }
+                                    );
+                                }}
                             >
                                 <Locale>
                                     {

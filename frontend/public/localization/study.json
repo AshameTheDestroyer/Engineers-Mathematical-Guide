@@ -1,4 +1,7 @@
 {
+    "retake": {"en": "Retake exam", "ar": "أعد الامتحان"},
+    "close-review": {"en": "Close review", "ar": "أغلق المراجعة"},
+    "reviewing": {"en": "Reviewing your answers. Score: {name}", "ar": "تراجع إجاباتك. النتيجة: {name}"},
     "review-title": {"en": "Your last exam result: {name}", "ar": "نتيجة امتحانك الأخير: {name}"},
     "review-passed": {"en": "You passed this exam. You can reopen your answers and their explanations.", "ar": "لقد نجحت في هذا الامتحان. يمكنك مراجعة إجاباتك وشروحها."},
     "review-failed": {"en": "You did not pass this time. Review your answers, then try again.", "ar": "لم تنجح هذه المرة. راجع إجاباتك ثم حاول من جديد."},

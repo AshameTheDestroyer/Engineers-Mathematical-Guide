@@ -21,7 +21,6 @@ import { useExamination } from "@/components/ExaminationProvider/ExaminationProv
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
 
-import check_icon from "@icons/check.svg";
 import arrow_icon from "@icons/arrow.svg";
 import warning_icon from "@icons/warning.svg";
 import hourglass_icon from "@icons/hourglass.svg";
@@ -66,6 +65,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     const {
         StoreTab,
         ReviewExamination,
+        LeaveReview,
         StartExamination,
         FinalizeExamination,
         TerminateExamination,
@@ -197,8 +197,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
     const isExaminationFinished =
         isExaminationDue &&
-        (examinationInformation["check-my-answers"] ||
-            (!examinationInformation.finalized &&
+        ((!examinationInformation.finalized &&
                 examinationInformation["chosen-answers"]
                     .map((answer) =>
                         Array.isArray(answer)
@@ -212,6 +211,13 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         examinationInformation.finalized &&
         examinationInformation.result != null &&
         examinationInformation["check-my-answers"];
+
+    function Start() {
+        setIsStarting(true);
+        StartExamination(courseID, moduleID)
+            .catch(console.error)
+            .finally(() => setIsStarting(false));
+    }
 
     return (
         <Flexbox className="grow" gap="8" direction="column">
@@ -307,19 +313,18 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                                 enrollment != "enrolled" ||
                                                 lesson.questions.length == 0
                                             }
-                                            onClick={(_e) => {
-                                                setIsStarting(true);
-                                                StartExamination(courseID, moduleID)
-                                                    .catch(console.error)
-                                                    .finally(() => setIsStarting(false));
-                                            }}
+                                            onClick={Start}
                                         >
-                                            <Locale gender={myUser?.gender ?? "male"}>
+                                            {review != null ? (
+                        T("retake")
+                    ) : (
+                    <Locale gender={myUser?.gender ?? "male"}>
                                                 {
                                                     locales.lessons.examination.disclaimer
                                                         .buttons.proceed
                                                 }
                                             </Locale>
+                    )}
                                         </Button>
                                 )}
                             </ButtonBox>
@@ -364,6 +369,17 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         gap="8"
                         direction="column"
                     >
+                        {showCorrectAnswers && (
+                            <Typography
+                                variant="p"
+                                className="text-primary-normal font-bold"
+                            >
+                                {T(
+                                    "reviewing",
+                                    `${examinationInformation.result!.grade}%`
+                                )}
+                            </Typography>
+                        )}
                         {(() => {
                             const question = lesson.questions[tab];
                             const solution =
@@ -490,60 +506,40 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                 )}
             </Flexbox>
             {prompt}
-            <ButtonBox direction="reverse-row">
-                <Button
-                    className={twJoin(
-                        enrollment == "passed" && "font-bold",
-                        enrollment == "unenrolled" &&
-                            "pointer-events-none opacity-0"
-                    )}
-                    thickness="thick"
-                    variant={enrollment == "passed" ? "success" : "default"}
-                    disabled={
-                        !showCorrectAnswers &&
-                        ((timer == 0 && examinationInformation != null) ||
-                            enrollment != "enrolled" ||
-                            !isExaminationFinished)
-                    }
-                    tabIndex={
-                        (timer == 0 && examinationInformation != null) ||
-                        enrollment != "enrolled" ||
-                        !isExaminationFinished
-                            ? 0
-                            : -1
-                    }
-                    icon={
-                        isExaminationDue && enrollment != "passed"
-                            ? undefined
-                            : {
-                                  placement: "right",
-                                  source:
-                                      enrollment == "passed"
-                                          ? check_filled_icon
-                                          : check_icon,
-                              }
-                    }
-                    onClick={(_e) =>
-                        examinationInformation?.["check-my-answers"]
-                            ? TerminateExamination()
-                            : isExaminationDue
-                              ? FinalizeExamination()
-                              : undefined
-                    }
-                >
-                    <Locale>
-                        {
-                            locales.lessons.buttons[
-                                enrollment == "passed"
-                                    ? "completed"
-                                    : isExaminationDue
-                                      ? "finish-exam"
-                                      : "mark-completeness"
-                            ]
-                        }
-                    </Locale>
-                </Button>
-            </ButtonBox>
+            {showCorrectAnswers ? (
+                <ButtonBox direction="reverse-row">
+                    {!examinationInformation.result!.passed &&
+                        enrollment == "enrolled" && (
+                            <Button
+                                thickness="thick"
+                                variant="primary"
+                                disabled={isStarting}
+                                onClick={Start}
+                            >
+                                {T("retake")}
+                            </Button>
+                        )}
+                    <Button thickness="thick" onClick={() => LeaveReview()}>
+                        {T("close-review")}
+                    </Button>
+                </ButtonBox>
+            ) : (
+                isExaminationDue &&
+                !examinationInformation.finalized &&
+                timer != -1 && (
+                    <ButtonBox direction="reverse-row">
+                        <Button
+                            thickness="thick"
+                            disabled={!isExaminationFinished}
+                            onClick={() => FinalizeExamination()}
+                        >
+                            <Locale>
+                                {locales.lessons.buttons["finish-exam"]}
+                            </Locale>
+                        </Button>
+                    </ButtonBox>
+                )
+            )}
         </Flexbox>
     );
 };
