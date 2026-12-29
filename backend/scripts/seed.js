@@ -279,6 +279,9 @@ async function main() {
   console.log(`users-enrolled-courses: ${enrollments.length} kept`);
   const ratingsSum = ratings.reduce((sum, rating) => sum + (rating.rating ?? 0), 0);
 
+  // Draft edits, schedules, counted retakes and statistics belong to the content being replaced.
+  for (const name of ['releases', 'module-edits', 'exam-attempts', 'question-stats']) await replaceAll(db, name, []);
+
   await replaceAll(db, 'courses', [
     {
       _id: idFor('course', courseSeed.id),
