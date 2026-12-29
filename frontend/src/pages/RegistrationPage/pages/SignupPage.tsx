@@ -1,93 +1,143 @@
-import { z } from "zod";
-import { useNavigate } from "react-router-dom";
-import { FC, useEffect, useState } from "react";
-import { WEBSITE_ROUTES } from "@/routes/website.routes";
-import { CredentialsForm } from "../components/CredentialsForm";
+import { FC, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { StartSession } from "@/contexts";
-import { SignupSchema, SignupStepsDTO } from "@/schemas/SignupSchema";
-import { useSchematicQueryParams } from "@/hooks/useSchematicQueryParams";
+import { Form } from "@/components/Form/Form";
+import { Input } from "@/components/Input/Input";
+import { Locale } from "@/components/Locale/Locale";
+import { Button } from "@/components/Button/Button";
+import { Checkbox } from "@/components/Checkbox/Checkbox";
+import { RichText } from "@/components/RichText/RichText";
+import { useSchematicForm } from "@/hooks/useSchematicForm";
+import { PasswordInput } from "@/components/PasswordInput/PasswordInput";
+import { REGISTRATION_ROUTES } from "@/routes/registration.routes";
 import { useSignupMutation } from "@/services/Registration/useSignupMutation";
-import { PersonalInformationForm } from "../components/PersonalInformationForm";
+import { AfterSignIn } from "@/functions/ReturnPath";
+import { FetchMyUser } from "@/services/Backend";
+import { z } from "zod";
+import { PasswordSchema } from "@/schemas/PasswordSchema";
+import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 
-export enum SignupStepEnum {
-    credentials = "credentials",
-    personalInformation = "personal-information",
-}
+import locales from "@localization/signup_page.json";
+import shell from "@localization/shell.json";
 
-export type SignupStep = ExtractEnumValue<SignupStepEnum>;
+const SignupFormSchema = z
+    .object({
+        name: z.string({ required_error: "required" }).min(2, "minimum").max(40, "maximum"),
+        username: z
+            .string({ required_error: "required" })
+            .regex(/^[a-zA-Z0-9\_]+$/, "pattern")
+            .min(2, "minimum")
+            .max(20, "maximum"),
+        email: z.string({ required_error: "required" }).email("pattern"),
+        password: PasswordSchema,
+        "confirm-password": z.string({ required_error: "required" }),
+        "terms-and-conditions": z.boolean({ required_error: "required" }),
+    })
+    .refine((data) => data.password == data["confirm-password"], {
+        message: "match",
+        path: ["confirm-password"],
+    })
+    .refine((data) => data["terms-and-conditions"], {
+        message: "agreement",
+        path: ["terms-and-conditions"],
+    });
 
-export const SignupQueryParamsSchema = z.object({
-    step: z.nativeEnum(SignupStepEnum).default(SignupStepEnum.credentials),
-});
+type SignupForm = z.infer<typeof SignupFormSchema>;
+
+const SHORT = {
+    required: { en: "This field is required.", ar: "هذا الحقل مطلوب." },
+    pattern: { en: "Check this value.", ar: "راجع هذه القيمة." },
+    minimum: { en: "This value is too short.", ar: "هذه القيمة قصيرة جدًا." },
+    maximum: { en: "This value is too long.", ar: "هذه القيمة طويلة جدًا." },
+    match: { en: "The passwords do not match.", ar: "كلمتا المرور غير متطابقتين." },
+    agreement: { en: "Accept the terms to continue.", ar: "وافق على الشروط للمتابعة." },
+    failed: { en: "Could not create the account. Check the details and try again.", ar: "تعذّر إنشاء الحساب. راجع البيانات وحاول مجددًا." },
+};
 
 export const SignupPage: FC = () => {
-    const { queryParams, setQueryParams } = useSchematicQueryParams(
-        SignupQueryParamsSchema
-    );
-
-    const [data, setData] = useState<
-        WithPartial<SignupStepsDTO, keyof SignupStepsDTO>
-    >({});
-
     const Navigate = useNavigate();
+    const location = useLocation();
+    const { language, GetLocale } = useLocalization();
+    const [failed, setFailed] = useState(false);
+    const { mutateAsync, isPending } = useSignupMutation();
+    const {
+        register,
+        handleSubmit,
+        formState: { errors },
+    } = useSchematicForm(SignupFormSchema);
 
-    const { reset, isPending, isError, isSuccess, mutateAsync } =
-        useSignupMutation();
+    const message = (key?: string) =>
+        key == null ? undefined : GetLocale(SHORT[key as keyof typeof SHORT] ?? SHORT.pattern, language);
 
-    useEffect(() => {
-        const hasSkippedCredentialsStep =
-            data.credentials == null &&
-            queryParams?.step != SignupStepEnum.credentials;
-
-        if (queryParams == null || hasSkippedCredentialsStep) {
-            setQueryParams((_queryParams) => ({
-                step: SignupStepEnum.credentials,
-            }));
+    async function Submit(data: SignupForm) {
+        setFailed(false);
+        try {
+            const response = await mutateAsync(data as never);
+            await StartSession(response.data.accessToken);
+            const user = await FetchMyUser();
+            Navigate(AfterSignIn(user?.role, location.search));
+        } catch (error) {
+            console.error(error);
+            setFailed(true);
         }
-    }, [queryParams]);
-
-    useEffect(() => {
-        const { data: validatedData, success } = SignupSchema.safeParse({
-            ...data.credentials,
-            ...data["personal-information"],
-        });
-
-        if (!success) {
-            return;
-        }
-
-        mutateAsync(validatedData)
-            .then((response) => response.data.accessToken)
-            .then(StartSession)
-            .then(() => Navigate(WEBSITE_ROUTES.base.routes.home.absolute))
-            .catch(console.error);
-    }, [data]);
-
-    function SubmitCredentials(credentials: SignupStepsDTO["credentials"]) {
-        setData((data) => ({ ...data, credentials }));
-        setQueryParams((_queryParams) => ({
-            step: SignupStepEnum.personalInformation,
-        }));
     }
 
-    function SubmitPersonalInformation(
-        personalInformation: SignupStepsDTO["personal-information"]
-    ) {
-        setData((data) => ({
-            ...data,
-            "personal-information": personalInformation,
-        }));
-    }
-
-    switch (queryParams?.step) {
-        case "credentials":
-            return <CredentialsForm SubmitData={SubmitCredentials} />;
-        case "personal-information":
-            return (
-                <PersonalInformationForm
-                    SubmitData={SubmitPersonalInformation}
-                    mutationProps={{ reset, isPending, isError, isSuccess }}
-                />
-            );
-    }
+    return (
+        <Form
+            onSubmit={handleSubmit(Submit)}
+            title={
+                <Locale variant="h1" className="text-xl font-bold">
+                    {locales.title.credentials}
+                </Locale>
+            }
+            buttons={
+                <Button variant="primary" type="submit" disabled={isPending}>
+                    <Locale>{locales.buttons.signup}</Locale>
+                </Button>
+            }
+            lastOptions={
+                <RichText
+                    variant="p"
+                    ExtractedTextRenders={(text) => (
+                        <Link
+                            className="text-primary-dark underline"
+                            to={REGISTRATION_ROUTES.base.routes.login.absolute + location.search}
+                        >
+                            {text}
+                        </Link>
+                    )}
+                >
+                    {GetLocale(locales["last-option"].credentials, language)}
+                </RichText>
+            }
+        >
+            <Input required autoFocus {...register("name")} label={<Locale>{locales.inputs.name.label}</Locale>} errorMessage={message(errors.name?.message)} />
+            <Input required {...register("username")} label={<Locale>{locales.inputs.username.label}</Locale>} errorMessage={message(errors.username?.message)} />
+            <Input required type="email" {...register("email")} label={<Locale>{locales.inputs.email.label}</Locale>} errorMessage={message(errors.email?.message)} />
+            <PasswordInput required {...register("password")} label={<Locale>{locales.inputs.password.label}</Locale>} errorMessage={message(errors.password?.message)} />
+            <PasswordInput required {...register("confirm-password")} label={<Locale>{locales.inputs["confirm-password"].label}</Locale>} errorMessage={message(errors["confirm-password"]?.message)} />
+            <Checkbox
+                required
+                {...register("terms-and-conditions")}
+                errorMessage={message(errors["terms-and-conditions"]?.message)}
+                label={
+                    <RichText
+                        ExtractedTextRenders={(text) => (
+                            <Link className="underline" to={REGISTRATION_ROUTES.base.routes["terms-and-conditions"].absolute}>
+                                {text}
+                            </Link>
+                        )}
+                    >
+                        {GetLocale(locales.inputs["terms-and-conditions"].label, language)}
+                    </RichText>
+                }
+            />
+            {failed && (
+                <p role="alert" className="font-bold">
+                    {GetLocale(SHORT.failed, language)}
+                </p>
+            )}
+            <span className="sr-only">{GetLocale(shell.signup, language)}</span>
+        </Form>
+    );
 };

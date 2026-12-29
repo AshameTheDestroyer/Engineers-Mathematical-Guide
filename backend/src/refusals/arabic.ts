@@ -122,6 +122,7 @@ export const MESSAGES: [string, string][] = [
   ['The numbers of this problem changed.', 'تغيّرت أرقام هذه المسألة.'],
   ['Enter a valid mathematical expression.', 'أدخل عبارة رياضية صحيحة.'],
   ['Enter a whole number, a decimal or a fraction.', 'أدخل عددًا صحيحًا أو عشريًا أو كسرًا.'],
+  ['The release failed {#} times. The last error: {L}', 'فشلت الإتاحة {#} مرات. آخر خطأ: {L}'],
   ['Fill every box with a whole number, a decimal or a fraction.', 'املأ كل خانة بعدد صحيح أو عشري أو كسر.'],
 ];
 

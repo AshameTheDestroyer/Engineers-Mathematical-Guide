@@ -27,7 +27,7 @@ export type LocalizationStateProps = {
     GetGenderedLocale: (
         locales: Record<string, string | Record<Gender, string>>,
         language: string,
-        gender: Gender
+        gender?: Gender
     ) => string;
     GetRouteLocales: (
         routes: Record<string, Omit<Anchor, "routes">>,
@@ -60,7 +60,7 @@ export const LocalizationProvider: FC<LocalizationProviderProps> = ({
         language: LocalStorageManager.Instance.items.language,
         "direction-mode": LocalStorageManager.Instance.items["direction-mode"],
         direction: GetDirection(
-            LocalStorageManager.Instance.items["direction-mode"],
+            WritingDirectionModeEnum.auto,
             LocalStorageManager.Instance.items.language
         ),
     });
@@ -68,7 +68,7 @@ export const LocalizationProvider: FC<LocalizationProviderProps> = ({
     useEffect(() => {
         setState((state) => ({
             ...state,
-            direction: GetDirection(state["direction-mode"], state.language),
+            direction: GetDirection(WritingDirectionModeEnum.auto, state.language),
         }));
     }, [state["direction-mode"], state.language]);
 
@@ -97,10 +97,10 @@ export const LocalizationProvider: FC<LocalizationProviderProps> = ({
     function GetGenderedLocale(
         locales: Record<string, string | Record<Gender, string>>,
         language: string,
-        gender: Gender
+        gender?: Gender
     ) {
         const locale_ = locales[language];
-        const locale = typeof locale_ == "string" ? locale_ : locale_[gender];
+        const locale = typeof locale_ == "string" ? locale_ : locale_[gender ?? "male"];
         if (locale == null) {
             // Fetch translation API and return result.
         }

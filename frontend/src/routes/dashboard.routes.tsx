@@ -24,6 +24,11 @@ const CourseDashboardPage = lazy(() =>
         (module) => ({ default: module.CourseDashboardPage })
     )
 );
+const CourseWorkspacePage = lazy(() =>
+    import("../pages/DashboardPage/pages/CourseWorkspacePage").then(
+        (module) => ({ default: module.CourseWorkspacePage })
+    )
+);
 const LearningTrackDashboardPage = lazy(() =>
     import("../pages/DashboardPage/pages/LearningTrackDashboardPage").then(
         (module) => ({ default: module.LearningTrackDashboardPage })
@@ -49,6 +54,11 @@ export const DASHBOARD_ROUTES = BuildRouter({
             home: { href: "/website" },
             "user-dashboard": { href: "users" },
             "course-dashboard": { href: "courses" },
+            courseWorkspace: {
+                isVariable: true,
+                href: "courses/:courseID",
+                variables: ["courseID"] as const,
+            },
             "learning-track-dashboard": { href: "learning-tracks" },
             "math-equation-dashboard": { href: "math-equations" },
             "pages-dashboard": { href: "pages" },
@@ -87,6 +97,14 @@ export const DashboardRoute: FC = () => {
                         <Title>
                             {GetLocale(locales["course-dashboard"], language)}
                         </Title>
+                    </LazyComponent>
+                }
+            />
+            <Route
+                path="courses/:courseID"
+                element={
+                    <LazyComponent>
+                        <CourseWorkspacePage />
                     </LazyComponent>
                 }
             />

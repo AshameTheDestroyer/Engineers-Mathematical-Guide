@@ -186,7 +186,7 @@ const PracticeItem: FC<{
                 />
             ))}
             <Button
-                variant="primary"
+                variant={solved ? "default" : "primary"}
                 disabled={busy || (generated && !drawn) || (!shape && chosen.length == 0)}
                 onClick={() => Check()}
             >

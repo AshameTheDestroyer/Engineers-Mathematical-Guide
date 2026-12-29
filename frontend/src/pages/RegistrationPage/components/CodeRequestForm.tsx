@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { Form } from "@/components/Form/Form";
 import { Input } from "@/components/Input/Input";
 import { Locale } from "@/components/Locale/Locale";
-import { Button } from "@/components/Button/Button";
 import { RichText } from "@/components/RichText/RichText";
 import { useSchematicForm } from "@/hooks/useSchematicForm";
 import { REGISTRATION_ROUTES } from "@/routes/registration.routes";
@@ -28,7 +27,6 @@ export const CodeRequestForm: FC<CodeRequestFormProps> = ({
     const { GetLocale, GetErrorLocale, language } = useLocalization();
 
     const {
-        reset,
         register,
         handleSubmit,
         formState: { errors },
@@ -43,18 +41,13 @@ export const CodeRequestForm: FC<CodeRequestFormProps> = ({
                 </Locale>
             }
             buttons={
-                <>
-                    <Button type="reset" onClick={(_e) => reset()}>
-                        <Locale>{locales.buttons.clear}</Locale>
-                    </Button>
-                    <StateButton
-                        type="submit"
-                        variant="primary"
-                        {...mutationProps}
-                    >
-                        <Locale>{locales.buttons["send-code"]}</Locale>
-                    </StateButton>
-                </>
+                <StateButton
+                    type="submit"
+                    variant="primary"
+                    {...mutationProps}
+                >
+                    <Locale>{locales.buttons["send-code"]}</Locale>
+                </StateButton>
             }
             lastOptions={
                 <RichText

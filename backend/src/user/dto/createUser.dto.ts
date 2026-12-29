@@ -32,9 +32,9 @@ export class CreateUserDTO {
   @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
   surname: LocalString;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  country: string;
+  country?: string;
 
   @IsString()
   @IsOptional()
@@ -53,9 +53,9 @@ export class CreateUserDTO {
       enum: UserGender, 
       example: UserGender.MALE
   })
+  @IsOptional()
   @IsEnum(UserGender, { message: 'Invalid UserGender male OR female' })
-  @IsNotEmpty({ message: 'UserGender is required' })
-  type: UserGender
+  type?: UserGender
 
   @IsOptional()
   salt?: string;

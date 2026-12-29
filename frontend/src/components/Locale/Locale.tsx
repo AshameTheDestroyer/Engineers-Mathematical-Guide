@@ -8,7 +8,7 @@ export type LocaleProps = Either<
         children: Record<string, string>;
     },
     {
-        gender: Gender;
+        gender?: Gender;
         children: Record<string, string | Record<Gender, string>>;
     }
 > &

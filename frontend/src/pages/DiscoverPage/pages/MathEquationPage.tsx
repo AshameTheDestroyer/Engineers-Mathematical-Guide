@@ -14,8 +14,10 @@ import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useGetMathEquationByID } from "@/services/MathEquations/useGetMathEquationByID";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
+import { EnglishOnly } from "@/functions/EnglishOnly";
 
 import locales from "@localization/math_equations_page.json";
+import shell from "@localization/shell.json";
 
 export const MathEquationPage: FC = () => {
     const { mathEquationID } =
@@ -34,6 +36,13 @@ export const MathEquationPage: FC = () => {
     );
 
     const skeletonArray = new Array(3).fill(null);
+    const englishOnly =
+        mathEquation != null &&
+        (EnglishOnly(language, mathEquation.title) ||
+            EnglishOnly(language, mathEquation.description) ||
+            EnglishOnly(language, mathEquation.discoverer));
+    const textDirection = (text: string) =>
+        EnglishOnly(language, text) ? "ltr" : undefined;
 
     if (mathEquation == null) {
         return (
@@ -63,8 +72,17 @@ export const MathEquationPage: FC = () => {
                 variant="section"
                 direction="column"
             >
+                {englishOnly && (
+                    <p className="font-bold">
+                        {GetLocale(shell["english-only"], language)}
+                    </p>
+                )}
                 <Flexbox placeItems="center" gap="4" wrap="wrap">
-                    <Typography className="text-2xl font-bold" variant="h1">
+                    <Typography
+                        className="text-2xl font-bold"
+                        variant="h1"
+                        dir={textDirection(mathEquation.title)}
+                    >
                         {mathEquation.title}
                     </Typography>
                     <LevelTag level={mathEquation.level} />
@@ -75,8 +93,13 @@ export const MathEquationPage: FC = () => {
                             {locales.profile.description}
                         </Locale>
                         <Typography
-                            className={direction == "rtl" ? "text-end" : ""}
-                            dir="ltr"
+                            className={
+                                direction == "rtl" &&
+                                textDirection(mathEquation.description) == null
+                                    ? "text-end"
+                                    : ""
+                            }
+                            dir={textDirection(mathEquation.description)}
                             variant="p"
                         >
                             {mathEquation.description}
@@ -86,7 +109,10 @@ export const MathEquationPage: FC = () => {
                         <Locale className="text-lg font-bold" variant="h2">
                             {locales.profile["discovered-by"]}
                         </Locale>
-                        <Typography variant="p">
+                        <Typography
+                            variant="p"
+                            dir={textDirection(mathEquation.discoverer)}
+                        >
                             {mathEquation.discoverer}
                         </Typography>
                     </Flexbox>

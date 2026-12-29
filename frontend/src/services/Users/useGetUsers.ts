@@ -29,7 +29,7 @@ export const useGetUsers = <
                 (await FetchUsers()).filter(
                     CreateFilterFunction<UserDTO>(searchQuery, {
                         gender: (user, term) =>
-                            user.gender.toLowerCase() == term,
+                            user.gender?.toLowerCase() == term,
                         username: (user, term) =>
                             user.username.toLowerCase() == term,
                         country: (user, term) =>
