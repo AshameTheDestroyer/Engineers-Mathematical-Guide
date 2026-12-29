@@ -303,7 +303,9 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                   )
                         }
                         paragraph={
-                            review?.result != null
+                            review != null && otherExam != null
+                                ? T("review-blocked")
+                                : review?.result != null
                                 ? T(
                                       review.result.passed
                                           ? "review-passed"
@@ -321,7 +323,19 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         }
                         buttons={
                             <ButtonBox className="justify-center">
-                                {review != null && (
+                                {review != null && otherExam != null ? (
+                                    <Button
+                                        thickness="thick"
+                                        variant="primary"
+                                        link={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                                            courseID: otherExam.courseID,
+                                            moduleID: otherExam.moduleID,
+                                            lessonID: otherExam.lessonID,
+                                        })}
+                                    >
+                                        {T("go-to-exam")}
+                                    </Button>
+                                ) : review != null && (
                                     <Button
                                         thickness="thick"
                                         variant="primary"
