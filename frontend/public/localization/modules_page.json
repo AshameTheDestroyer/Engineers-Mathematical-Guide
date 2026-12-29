@@ -146,7 +146,7 @@
                 },
                 "buttons": {
                     "proceed": {
-                        "en": "Proceed",
+                        "en": "Start",
                         "ar": {
                             "male": "ابدأ",
                             "female": "ابدأي"
