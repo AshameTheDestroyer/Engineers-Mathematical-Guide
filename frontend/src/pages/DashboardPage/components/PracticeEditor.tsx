@@ -7,6 +7,7 @@ import {
     controlClassName,
     useAdminLocale,
 } from "./AdminEditor";
+import { QuestionPreview } from "./QuestionPreview";
 import { NewChoice, NewPractice, PracticeDraft } from "./PracticeDrafts";
 
 const LANGUAGES = ["en", "ar"] as const;
@@ -150,7 +151,9 @@ export const PracticeEditor: FC<{
 }> = ({ label, value, onChange }) => {
     const T = useAdminLocale();
     const [open, setOpen] = useState<Array<string>>(() =>
-        value.map((draft) => draft.id)
+        value
+            .filter((d) => d.question.en == "" && d.question.ar == "")
+            .map((draft) => draft.id)
     );
 
     const Move = (from: number, to: number) => {
@@ -216,7 +219,7 @@ export const PracticeEditor: FC<{
                                 {T("remove-practice")}
                             </Button>
                         </div>
-                        {isOpen ? (
+                        {isOpen && (
                             <PracticeFields
                                 draft={draft}
                                 onChange={(next) =>
@@ -225,11 +228,8 @@ export const PracticeEditor: FC<{
                                     )
                                 }
                             />
-                        ) : (
-                            <p dir="auto">
-                                {draft.question.en || draft.question.ar}
-                            </p>
                         )}
+                        <QuestionPreview value={draft} />
                     </section>
                 );
             })}

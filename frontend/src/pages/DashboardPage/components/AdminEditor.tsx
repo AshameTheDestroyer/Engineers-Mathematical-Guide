@@ -32,6 +32,7 @@ import {
 import locales from "@localization/admin.json";
 import { Markdown } from "@/components/Markdown/Markdown";
 import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
+import { QuestionPreview } from "./QuestionPreview";
 import { PracticeEditor } from "./PracticeEditor";
 import { FromPracticeDrafts, ToPracticeDrafts } from "./PracticeDrafts";
 
@@ -613,6 +614,30 @@ export const AdminForm: FC<{
                     content()
                 );
             })}
+            {config.resource == "questions" && values.question != null && (
+                <QuestionPreview
+                    value={{
+                        question: values.question,
+                        explanation: values.explanation,
+                        choices: (() => {
+                            const [en, ar] = ["options", "optionsAr"].map(
+                                (name) =>
+                                    FinalValue(
+                                        { name, label: "options", kind: "lines" },
+                                        values[name]
+                                    ) as Array<string>
+                            );
+                            return Array.from(
+                                { length: Math.max(en.length, ar.length) },
+                                (_, i) => ({ en: en[i] ?? "", ar: ar[i] ?? "" })
+                            );
+                        })(),
+                        answer: String(values.answers ?? "")
+                            .split(",")
+                            .map((value) => Number(value.trim()) - 1),
+                    }}
+                />
+            )}
             {errorText}
             <div className="flex justify-end gap-3">
                 <Button type="button" onClick={onDone}>
