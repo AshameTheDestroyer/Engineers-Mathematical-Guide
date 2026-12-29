@@ -1,4 +1,13 @@
 {
+    "generated": {"en": "Generate random numbers", "ar": "توليد أرقام عشوائية"},
+    "generated-hint": {"en": "Define up to three parameters with whole-number ranges of at most 20 values each. Write each one in the question and explanation, in both languages, as [{{a}}]. Negative values appear in parentheses.", "ar": "عرّف حتى ثلاثة متغيرات بنطاقات من أعداد صحيحة لا يتجاوز كل منها 20 قيمة. اكتب كل متغير في السؤال والشرح باللغتين بصيغة [{{a}}]. تظهر القيم السالبة بين قوسين."},
+    "formula": {"en": "Formula for the expected value", "ar": "صيغة القيمة المتوقعة"},
+    "parameter-name": {"en": "Parameter name", "ar": "اسم المتغير"},
+    "parameter-min": {"en": "Minimum", "ar": "الحد الأدنى"},
+    "parameter-max": {"en": "Maximum", "ar": "الحد الأعلى"},
+    "add-parameter": {"en": "Add parameter", "ar": "أضف متغيرًا"},
+    "remove-parameter": {"en": "Remove parameter", "ar": "احذف المتغير"},
+    "preview-numbers": {"en": "Preview sample numbers", "ar": "عاين أرقامًا تجريبية"},
     "kind-vector": {"en": "Vector", "ar": "متجه"},
     "kind-matrix": {"en": "Matrix", "ar": "مصفوفة"},
     "kind-expression": {"en": "Mathematical expression", "ar": "عبارة رياضية"},

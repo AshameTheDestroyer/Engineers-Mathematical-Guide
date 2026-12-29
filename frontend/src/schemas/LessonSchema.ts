@@ -28,6 +28,7 @@ const BaseLessonSchema = z.object({
                 options: z.array(z.string()),
                 multiple: z.boolean(),
                 shape: EntryShapeSchema.optional(),
+                generated: z.boolean().optional(),
             })
         )
         .optional(),

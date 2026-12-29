@@ -9,6 +9,7 @@ import {
 } from "./AdminEditor";
 import { QuestionPreview } from "./QuestionPreview";
 import { ChoicesDraft, NewChoice, NewPractice, PracticeDraft } from "./PracticeDrafts";
+import { ParametersEditor, Sample } from "./NumbersEditor";
 import { KeyEditor } from "./KeyEditor";
 
 const LANGUAGES = ["en", "ar"] as const;
@@ -162,7 +163,8 @@ export const ChoicesEditor: FC<{
 const PracticeFields: FC<{
     draft: PracticeDraft;
     onChange: (draft: PracticeDraft) => void;
-}> = ({ draft, onChange }) => {
+    onSamples: (samples: Array<Sample>) => void;
+}> = ({ draft, onChange, onSamples }) => {
     const T = useAdminLocale();
     const name = `practice-${draft.id}`;
     const Change = (changes: Partial<PracticeDraft>) =>
@@ -183,6 +185,7 @@ const PracticeFields: FC<{
                 draft={draft}
                 onChange={(next) => onChange({ ...draft, ...next })}
                 choices={<ChoicesEditor name={name} draft={draft} onChange={Change} />}
+                numbers={<ParametersEditor name={name} draft={draft} text={draft} onChange={Change} onSamples={onSamples} />}
             />
             <BilingualField
                 name={`${name}-explanation`}
@@ -207,6 +210,8 @@ export const PracticeEditor: FC<{
             .filter((d) => d.question.en == "" && d.question.ar == "")
             .map((draft) => draft.id)
     );
+
+    const [samples, setSamples] = useState<Record<string, Array<Sample>>>({});
 
     const Move = (from: number, to: number) => {
         const next = [...value];
@@ -274,6 +279,7 @@ export const PracticeEditor: FC<{
                         {isOpen && (
                             <PracticeFields
                                 draft={draft}
+                                onSamples={(list) => setSamples((all) => ({ ...all, [draft.id]: list }))}
                                 onChange={(next) =>
                                     onChange(
                                         value.map((d, j) => (j == i ? next : d))
@@ -281,7 +287,15 @@ export const PracticeEditor: FC<{
                                 }
                             />
                         )}
-                        <QuestionPreview value={draft} />
+                        {isOpen && draft.kind == "typed" && draft.parameters && samples[draft.id]?.length ? (
+                            samples[draft.id].map((sample) => (
+                                <div key={sample.values.join()} data-sample>
+                                    <QuestionPreview value={{ ...draft, ...sample }} />
+                                </div>
+                            ))
+                        ) : (
+                            <QuestionPreview value={draft} />
+                        )}
                     </section>
                 );
             })}

@@ -11,8 +11,12 @@ export type ChoicesDraft = {
     multiple?: boolean;
 };
 
+export type ParameterDraft = { name: string; min: string; max: string };
+
 export type KeyDraft = ChoicesDraft & {
     kind?: AnswerKind;
+    /** Present while generated numbers are on. */
+    parameters?: Array<ParameterDraft>;
     expected?: string;
     tolerance?: string;
     rows?: number;
@@ -75,16 +79,26 @@ export function ToKeyDraft(record: Record<string, any>): Partial<KeyDraft> {
         columns: record.columns ?? undefined,
         entries: record.entries ?? [],
         rejected: (record.rejected ?? []).join("\n"),
+        parameters: record.parameters?.length
+            ? record.parameters.map((p: any) => ({ name: p.name, min: String(p.min), max: String(p.max) }))
+            : undefined,
     };
 }
 
-export function FromKeyDraft({ kind = "choice", expected, tolerance, rows, columns, entries, rejected }: KeyDraft) {
+export function FromKeyDraft({ kind = "choice", expected, tolerance, rows, columns, entries, rejected, parameters }: KeyDraft) {
     const within = (tolerance ?? "").trim() || "0";
     switch (kind) {
         case "choice":
             return {};
         case "typed":
-            return { kind, expected: (expected ?? "").trim(), tolerance: within };
+            return {
+                kind,
+                expected: (expected ?? "").trim(),
+                tolerance: within,
+                ...(parameters?.length
+                    ? { parameters: parameters.map((p) => ({ name: p.name.trim(), min: Number(p.min), max: Number(p.max) })) }
+                    : {}),
+            };
         case "vector":
         case "matrix":
             return { kind, rows, columns, entries: (entries ?? []).map((cell) => cell.trim()), tolerance: within };

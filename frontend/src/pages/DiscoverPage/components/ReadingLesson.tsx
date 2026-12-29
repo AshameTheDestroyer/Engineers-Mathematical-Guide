@@ -1,5 +1,5 @@
 import { FC, ReactNode, useEffect, useState } from "react";
-import { FetchSolvedPractice } from "@/services/Backend";
+import { FetchPracticeStatus, PracticeDraw } from "@/services/Backend";
 import { useStudyText } from "@/hooks/useStudyText";
 import { twJoin } from "tailwind-merge";
 import { Button } from "@/components/Button/Button";
@@ -42,6 +42,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
     const [solved, setSolved] = useState<Array<string>>([]);
     const Solve = (ids: Array<string>) =>
         setSolved((current) => [...new Set([...current, ...ids])]);
+    const [draws, setDraws] = useState<{ lessonID: string; list: Array<PracticeDraw> }>();
     const backendID = lesson["backend-id"];
     const problems = lesson.practice ?? [];
     const hasProblems = problems.length > 0 && backendID != null;
@@ -49,7 +50,15 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
 
     useEffect(() => {
         if (lessonID != null) {
-            FetchSolvedPractice(lessonID).then(Solve).catch(console.error);
+            FetchPracticeStatus(lessonID)
+                .then((status) => {
+                    Solve(status.solved);
+                    setDraws({ lessonID, list: status.draws ?? [] });
+                })
+                .catch((e) => {
+                    console.error(e);
+                    setDraws({ lessonID, list: [] });
+                });
         }
     }, [lessonID]);
 
@@ -119,6 +128,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
                     problems={problems}
                     solved={solved}
                     onSolved={Solve}
+                    draws={draws?.lessonID == lessonID ? draws.list : undefined}
                 />
             )}
             {ready && needsPractice && !practiced && (

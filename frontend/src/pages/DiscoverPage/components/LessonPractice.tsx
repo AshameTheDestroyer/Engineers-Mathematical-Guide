@@ -1,7 +1,7 @@
 import { EntryInput, EntryView } from "@/components/EntryInput/EntryInput";
 import { Entry, EntryShape, FitEntry } from "@/schemas/EntrySchema";
 import axios from "axios";
-import { CheckLessonPractice } from "@/services/Backend";
+import { CheckLessonPractice, DrawPracticeNumbers, PracticeDraw } from "@/services/Backend";
 import { FC, useState } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
 import { Button } from "@/components/Button/Button";
@@ -19,6 +19,7 @@ export type PracticeProblem = {
     options: Array<string>;
     multiple: boolean;
     shape?: EntryShape;
+    generated?: boolean;
 };
 
 type Result = Awaited<ReturnType<typeof CheckLessonPractice>>;
@@ -29,8 +30,13 @@ const PracticeItem: FC<{
     problem: PracticeProblem;
     solved: boolean;
     onSolved: (solved: Array<string>) => void;
-}> = ({ lessonID, number, problem, solved, onSolved }) => {
-    const { id, question, options, multiple, shape } = problem;
+    draw?: PracticeDraw;
+    loading: boolean;
+}> = ({ lessonID, number, problem, solved, onSolved, draw, loading }) => {
+    const { id, options, multiple, shape, generated } = problem;
+    const [redrawn, setRedrawn] = useState<PracticeDraw>();
+    const [changed, setChanged] = useState(false);
+    const drawn = redrawn ?? draw;
     const inputID = `practice-${lessonID}-${id}-value`;
     const [typedValue, setTypedValue] = useState<Entry>("");
     const [invalid, setInvalid] = useState(false);
@@ -55,10 +61,12 @@ const PracticeItem: FC<{
         setFailed(false);
         setInvalid(false);
         try {
+            setChanged(false);
             const checked = await CheckLessonPractice(
                 lessonID,
                 id,
-                shape ? FitEntry(shape, typedValue) : chosen
+                shape ? FitEntry(shape, typedValue) : chosen,
+                drawn?.values
             );
             setResult(checked);
             onSolved(checked.solved);
@@ -68,6 +76,10 @@ const PracticeItem: FC<{
             }
             if (axios.isAxiosError(error) && String(error.response?.data?.code).startsWith("invalid-")) {
                 setInvalid(true);
+            } else if (axios.isAxiosError(error) && error.response?.data?.code == "stale-numbers") {
+                setRedrawn(error.response.data.draw);
+                setTypedValue("");
+                setChanged(true);
             } else {
                 console.error(error);
                 setFailed(true);
@@ -76,6 +88,29 @@ const PracticeItem: FC<{
             setBusy(false);
         }
     }
+
+    async function Redraw() {
+        if (busy) {
+            return;
+        }
+        setBusy(true);
+        setFailed(false);
+        setInvalid(false);
+        setChanged(false);
+        try {
+            const next = await DrawPracticeNumbers(lessonID, id);
+            setRedrawn(next);
+            setTypedValue("");
+            setResult(undefined);
+        } catch (error) {
+            console.error(error);
+            setFailed(true);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const question = drawn ? (drawn.question[language == "ar" ? "ar" : "en"] ?? "") : problem.question;
 
     return (
         <section
@@ -92,8 +127,19 @@ const PracticeItem: FC<{
                     </span>
                 )}
             </div>
-            <FormulaText variant="p">{question}</FormulaText>
-            {shape && (
+            {generated && !drawn ? (
+                <p className={loading ? "" : "text-vibrant-red-normal"} role={loading ? "status" : "alert"}>
+                    {T(loading ? "numbers-loading" : "practice-failed")}
+                </p>
+            ) : (
+                <FormulaText variant="p">{question}</FormulaText>
+            )}
+            {changed && (
+                <p role="alert" className="font-bold">
+                    {T("numbers-changed")}
+                </p>
+            )}
+            {shape && (!generated || drawn) && (
                 <EntryInput
                     id={inputID}
                     shape={shape}
@@ -127,11 +173,16 @@ const PracticeItem: FC<{
             ))}
             <Button
                 variant="primary"
-                disabled={busy || (!shape && chosen.length == 0)}
+                disabled={busy || (generated && !drawn) || (!shape && chosen.length == 0)}
                 onClick={() => Check()}
             >
                 {GetLocale(locales.lessons.practice.check, language)}
             </Button>
+            {generated && (
+                <Button disabled={busy || (loading && !drawn)} onClick={() => Redraw()}>
+                    {T("new-numbers")}
+                </Button>
+            )}
             {failed && (
                 <p role="alert" className="text-vibrant-red-normal">
                     {T("practice-failed")}
@@ -179,7 +230,9 @@ export const LessonPractice: FC<{
     problems: Array<PracticeProblem>;
     solved: Array<string>;
     onSolved: (solved: Array<string>) => void;
-}> = ({ lessonID, problems, solved, onSolved }) => {
+    /** Missing while they load. */
+    draws?: Array<PracticeDraw>;
+}> = ({ lessonID, problems, solved, onSolved, draws }) => {
     const { language, GetLocale } = useLocalization();
     const T = useStudyText();
     const done = problems.filter((p) => solved.includes(p.id)).length;
@@ -209,6 +262,8 @@ export const LessonPractice: FC<{
                     problem={problem}
                     solved={solved.includes(problem.id)}
                     onSolved={onSolved}
+                    draw={draws?.find((entry) => entry.problem == problem.id)}
+                    loading={draws == null}
                 />
             ))}
         </Flexbox>

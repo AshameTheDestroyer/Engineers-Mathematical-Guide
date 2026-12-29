@@ -12,8 +12,9 @@ export const KeyEditor: FC<{
     draft: KeyDraft;
     forExam?: boolean;
     choices: ReactNode;
+    numbers?: ReactNode;
     onChange: (draft: KeyDraft) => void;
-}> = ({ name, draft, forExam, choices, onChange }) => {
+}> = ({ name, draft, forExam, choices, numbers, onChange }) => {
     const T = useAdminLocale();
     const kind = draft.kind ?? "choice";
     const Change = (changes: Partial<KeyDraft>) => onChange({ ...draft, ...changes });
@@ -25,7 +26,7 @@ export const KeyEditor: FC<{
                 {...INPUT_PROPS}
                 id={id(key)}
                 className={`${controlClassName} min-w-0`}
-                maxLength={key == "expected" && kind == "expression" ? 400 : 100}
+                maxLength={key == "expected" && kind != "vector" ? 400 : 100}
                 value={draft[key] ?? ""}
                 onChange={(e) => Change({ [key]: e.target.value })}
             />
@@ -63,10 +64,11 @@ export const KeyEditor: FC<{
             {kind == "typed" && (
                 <>
                     <div className="grid gap-3 md:grid-cols-2">
-                        {Text("expected")}
+                        {Text("expected", numbers != null && draft.parameters ? T("formula") : undefined)}
                         {Text("tolerance")}
                     </div>
                     <p className="text-sm">{T("tolerance-hint")}</p>
+                    {numbers}
                 </>
             )}
             {IsGrid({ kind }) && (

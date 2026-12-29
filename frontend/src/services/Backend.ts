@@ -66,6 +66,7 @@ type BackendLesson = {
     ready?: boolean;
     practice?: Array<Partial<EntryShape> & {
         id: string;
+        generated?: boolean;
         question?: LocalString;
         options?: Array<string>;
         optionsAr?: Array<string>;
@@ -512,7 +513,7 @@ export async function FetchLessons(
             const shape = ToEntryShape(problem);
             if (shape != null) {
                 return question != ""
-                    ? [{ id: problem.id, question, options: [], multiple: false, shape }]
+                    ? [{ id: problem.id, question, options: [], multiple: false, shape, generated: problem.generated == true }]
                     : [];
             }
             const options =
@@ -582,19 +583,26 @@ export async function FetchLessonContent(id: string | undefined) {
     return ParseLessonMarkdown(content);
 }
 
-/** Ids of the practice problems the signed-in student has solved in a lesson. */
-export async function FetchSolvedPractice(lessonID: string) {
-    const { solved } = await Get<{ solved: Array<string> }>(
+/** The values drawn for one generated problem, already written into its question. */
+export type PracticeDraw = { problem: string; values: Array<number>; question: { en?: string; ar?: string } };
+
+/** Solved practice of the signed-in student in a lesson, and the numbers drawn for it. */
+export async function FetchPracticeStatus(lessonID: string) {
+    return await Get<{ solved: Array<string>; draws?: Array<PracticeDraw> }>(
         `/lessons/${lessonID}/practice`,
         false
     );
-    return solved;
+}
+
+export async function DrawPracticeNumbers(lessonID: string, problem: string) {
+    return (await HTTPManager.post<PracticeDraw>(`/lessons/${lessonID}/practice/numbers`, { problem })).data;
 }
 
 export async function CheckLessonPractice(
     lessonID: string,
     problem: string,
     answer: Array<number> | Entry,
+    drawn?: Array<number>
 ) {
     return (
         await HTTPManager.post<{
@@ -604,7 +612,7 @@ export async function CheckLessonPractice(
             expected?: Entry;
             explanation: LocalString;
         }>(`/lessons/${lessonID}/practice`, typeof answer == "string"
-                ? { problem, value: answer }
+                ? { problem, value: answer, drawn }
                 : typeof answer[0] == "string"
                   ? { problem, values: answer }
                   : { problem, answer })
