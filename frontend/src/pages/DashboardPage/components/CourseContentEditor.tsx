@@ -164,11 +164,14 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
     if (view?.kind == "lessons") {
         const lessons: AdminResource = {
             resource: "lessons",
-            fixed: { chapterId: view.chapterID, sortNumber: 1 },
+            fixed: {
+                chapterId: view.chapterID,
+                sortNumber: 1,
+                video: "",
+                XP: 0,
+            },
             defaults: {
                 duration: 300,
-                XP: 0,
-                type: "reading",
                 content: { en: "", ar: "" },
                 practiceQuestion: { en: "", ar: "" },
                 practiceOptions: [],
@@ -183,13 +186,6 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     kind: "localized",
                     required: true,
                 },
-                {
-                    name: "type",
-                    label: "type",
-                    kind: "select",
-                    options: ["reading", "video"],
-                },
-                { name: "video", label: "video", kind: "text" },
                 {
                     name: "content",
                     label: "content",
@@ -225,7 +221,6 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 },
                 { name: "duration", label: "duration", kind: "number", min: 0 },
 
-                { name: "XP", label: "xp", kind: "number", min: 0 },
             ],
             load: async (id) => {
                 const lesson = await AdminGet(`/lessons/${id}/admin`);
@@ -237,9 +232,6 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 };
             },
             save: (id, data) => {
-                if (data.type == "video" && data.video && !URL.canParse(data.video)) {
-                    return Promise.reject(new Error(T("invalid-video")));
-                }
                 const options: Array<string> = data.practiceOptions ?? [];
                 const indexes = String(data.practiceAnswers ?? "")
                     .split(",")
@@ -248,7 +240,6 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 return AdminSave("lessons", id, {
                     ...data,
                     type: "reading",
-                    video: data.video ?? "",
                     practiceAnswer: indexes,
                     practiceOptions: options,
                     practiceOptionsAr: data.practiceOptionsAr ?? [],
@@ -387,8 +378,9 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
             lessons: [],
             quizQuestions: [],
             sortNumber: 1,
+            quizXP: 0,
         },
-        defaults: { quizDuration: 25, quizXP: 0 },
+        defaults: { quizDuration: 25 },
         fields: [
             {
                 name: "title",
@@ -410,7 +402,6 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                 min: 0,
                 max: 90,
             },
-            { name: "quizXP", label: "quiz-xp", kind: "number", min: 0 },
         ],
     };
 

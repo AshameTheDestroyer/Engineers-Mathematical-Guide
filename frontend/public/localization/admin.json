@@ -9,8 +9,6 @@
     "option-female": {"en": "Female", "ar": "أُنثى"},
     "option-user": {"en": "User", "ar": "مستخدم"},
     "option-admin": {"en": "Admin", "ar": "مشرف"},
-    "option-reading": {"en": "Reading", "ar": "قراءة"},
-    "option-video": {"en": "Video", "ar": "فيديو"},
     "password-length": {"en": "Password must be 8 to 72 characters long.", "ar": "يجب أن تتكون كلمة المرور من 8 إلى 72 حرفًا."},
     "create": {
         "en": "Create",
@@ -177,20 +175,8 @@
         "ar": "الأسئلة"
     },
     "quiz-duration": {
-        "en": "Exam duration (minutes, 0 for none)",
-        "ar": "مدة الامتحان (بالدقائق، 0 لعدم وجوده)"
-    },
-    "quiz-xp": {
-        "en": "Exam XP",
-        "ar": "نقاط خبرة الامتحان"
-    },
-    "type": {
-        "en": "Type",
-        "ar": "النوع"
-    },
-    "video": {
-        "en": "Video URL",
-        "ar": "رابط الفيديو"
+        "en": "Exam duration (minutes)",
+        "ar": "مدة الامتحان (بالدقائق)"
     },
     "duration": {
         "en": "Duration (seconds)",
@@ -223,10 +209,6 @@
     "invalid-options": {
         "en": "Enter 2 to 4 options and at least one valid correct option number.",
         "ar": "أدخل من 2 إلى 4 خيارات ورقم خيار صحيح واحد على الأقل."
-    },
-    "invalid-video": {
-        "en": "Video lessons need a valid URL.",
-        "ar": "تحتاج دروس الفيديو إلى رابط صالح."
     },
     "saved": {
         "en": "Saved.",
