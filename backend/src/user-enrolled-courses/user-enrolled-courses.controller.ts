@@ -56,6 +56,12 @@ export class UserEnrolledCoursesController {
     return this.userEnrolledCoursesService.findExam(currentUserId(request));
   }
 
+  @Get('exam/access/:chapterId')
+  @ApiOperation({ summary: 'Find How My Retake Rules Stand For An Exam' })
+  findAccess(@Param('chapterId') chapterId: string, @Req() request: AuthRequest) {
+    return this.userEnrolledCoursesService.findAccess(currentUserId(request), chapterId);
+  }
+
   @Get('exam/review/:chapterId')
   @ApiOperation({ summary: 'Find My Latest Graded Attempt At An Exam' })
   findReview(@Param('chapterId') chapterId: string, @Req() request: AuthRequest) {

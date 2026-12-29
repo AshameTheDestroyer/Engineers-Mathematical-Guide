@@ -297,6 +297,7 @@ export class UserService {
     }
     for (const name of [
       'users-enrolled-courses',
+      'exam-attempts',
       'users-bookmarked-courses',
       'users-passed-courses',
       'course-ratings',

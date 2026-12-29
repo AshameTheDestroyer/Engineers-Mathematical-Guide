@@ -7,8 +7,9 @@ import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-build
 import { Chapter } from './entities/chapter.entity';
 import { BaseService } from 'src/base/base.service';
 import { keepEarlierOrder } from 'src/question/keep-earlier-order';
+import { ATTEMPTS } from 'src/user-enrolled-courses/retakes';
 import { changeModules } from 'src/user-enrolled-courses/progress-fit';
-import { assertReleasable, assertStaysComplete, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
+import { assertRetakeRules, assertReleasable, assertStaysComplete, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
 
 @Injectable()
 export class ChapterService extends BaseService<Chapter> {
@@ -43,6 +44,7 @@ export class ChapterService extends BaseService<Chapter> {
     const course = await collectionOf(this.chapterRepo, 'courses').findOne({ _id: courseId });
     const data: any = { ...createDto };
     delete data.draft;
+    assertRetakeRules(data);
     const chapter = await super.create(course?.published === true ? { ...data, draft: true } : data);
     await changeModules(this.chapterRepo, courseId.toHexString(), () =>
       collectionOf(this.chapterRepo, 'courses').updateOne(
@@ -60,6 +62,7 @@ export class ChapterService extends BaseService<Chapter> {
     if (courseId !== undefined && courseId !== chapter.courseId) {
       throw new BadRequestException('A module cannot move to another course');
     }
+    assertRetakeRules({ ...chapter, ...changes });
     if (chapter.draft !== true) {
       await assertStaysComplete(this.chapterRepo, { chapters: chapterId }, { chapters: { [chapterId]: changes } });
     }
@@ -119,6 +122,7 @@ export class ChapterService extends BaseService<Chapter> {
     }
     await collectionOf(this.chapterRepo, 'lessons').deleteMany({ _id: { $in: objectIds(chapter.lessons) } });
     await collectionOf(this.chapterRepo, 'questions').deleteMany({ chapterId });
+    await collectionOf(this.chapterRepo, ATTEMPTS).deleteMany({ chapterId });
     const courses = collectionOf(this.chapterRepo, 'courses');
     for (const course of await courses.find({ chapters: chapterId }).toArray()) {
       await changeModules(this.chapterRepo, course._id.toHexString(), () =>

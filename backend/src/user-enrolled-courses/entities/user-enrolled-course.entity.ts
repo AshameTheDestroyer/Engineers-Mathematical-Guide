@@ -30,6 +30,8 @@ export type ExamAttempt = {
   /** The questions as drawn. Attempts from earlier versions have none. */
   questions?: ExamQuestion[];
   tab: number;
+  /** Token of an attempt that began under retake rules. */
+  counted?: string;
   result?: ExamResult | null;
 };
 

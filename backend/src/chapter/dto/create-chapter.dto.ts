@@ -29,6 +29,16 @@ export class CreateChapterDto {
     @ApiProperty({ required: false })
     shuffleChoices?: boolean
 
+    @IsOptional()
+    @IsNumber()
+    @ApiProperty({ required: false, nullable: true, type: Number })
+    attemptLimit?: number | null
+
+    @IsOptional()
+    @IsNumber()
+    @ApiProperty({ required: false, nullable: true, type: Number })
+    retakeWait?: number | null
+
     @IsNumber()
     @IsNotEmpty()
     @ApiProperty()

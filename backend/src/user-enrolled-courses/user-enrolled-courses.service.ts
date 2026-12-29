@@ -24,6 +24,7 @@ import { LastMonthActivitiesService } from 'src/last-month-activities/last-month
 import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
 import { advance, averageGrade, isSettled, settle, storedStanding, unchanged } from './progress-fit';
+import { attemptToken, countEnd, countStart, findCounted, hasRetakeRules, standingUnder, uncountStart } from './retakes';
 import { CompleteLessonDto, StartExamDto, UpdateExamDto } from './dto/progress.dto';
 
 const GRACE_MS = 15_000;
@@ -225,6 +226,29 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     return { exam: legacy?.exam ? await this.reviewView(legacy, legacy.exam) : null };
   }
 
+  async findAccess(userId: string, chapterId: string) {
+    const now = new Date();
+    const free = { ...standingUnder({}, null), now };
+    if (!isObjectId(chapterId)) return free;
+    const chapter = await this.chapterRepo.findOneBy({ _id: new ObjectId(chapterId) });
+    if (!chapter || chapter.draft === true || !hasRetakeRules(chapter)) return free;
+    const enrollment = await this.userEnrolledCourseRepo.findOneBy({ userId, courseId: chapter.courseId });
+    if (!enrollment) return free;
+    await this.fit(enrollment, await this.plan(enrollment.courseId));
+    if (enrollment.currentChapter !== chapterId) return free;
+    const standing = standingUnder(chapter, await findCounted(this.userEnrolledCourseRepo, { userId, chapterId }), now);
+    // A running attempt can always be resumed, until its time is up.
+    const exam = enrollment.exam;
+    const running = exam?.chapterId === chapterId && !exam.result && new Date(exam.finishesAt).getTime() > now.getTime();
+    return { ...standing, ...(running ? { blocked: null, retryAt: null } : {}), now };
+  }
+
+  async remove(id: string): Promise<boolean> {
+    const enrollment = await this.findOne(id);
+    await countEnd(this.userEnrolledCourseRepo, enrollment.userId, enrollment.exam);
+    return await super.remove(id);
+  }
+
   /** Older graded attempts stayed in the current exam slot. */
   private async legacyAttempt(userId: string, chapterId?: string) {
     return await this.userEnrolledCourseRepo.findOneBy({
@@ -261,6 +285,20 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       current.chapter.quizLength,
       await this.historyOf(enrollment, current.id),
     );
+    const ruled = hasRetakeRules(current.chapter);
+    const owner = { userId, chapterId: current.id };
+    const counted = ruled ? await findCounted(this.userEnrolledCourseRepo, owner) : null;
+    if (ruled) {
+      const standing = standingUnder(current.chapter, counted);
+      if (standing.blocked) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: standing.blocked === 'limit' ? 'no-attempts-left' : 'retake-wait',
+          message: standing.blocked === 'limit' ? 'No attempts are left for this exam' : 'Wait before retaking this exam',
+          access: { ...standing, now: new Date() },
+        });
+      }
+    }
     const exam: ExamAttempt = {
       chapterId: current.id,
       lessonNum: current.count,
@@ -271,11 +309,18 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       answers: questions.map((q) => sanitizeFor(q, null)),
       tab: 0,
       result: null,
+      ...(ruled ? { counted: attemptToken() } : {}),
     };
+    if (ruled && !(await countStart(this.userEnrolledCourseRepo, { ...owner, courseId: enrollment.courseId }, exam, counted))) {
+      throw new ConflictException('Progress has already changed');
+    }
     const { modifiedCount } = await this.userEnrolledCourseRepo.updateOne(unchanged(enrollment.id, enrollment), {
       $set: { exam, completedChapters: enrollment.completedChapters, currentChapter: current.id },
     });
-    if (modifiedCount === 0) throw new ConflictException('Progress has already changed');
+    if (modifiedCount === 0) {
+      if (ruled) await uncountStart(this.userEnrolledCourseRepo, userId, exam, counted);
+      throw new ConflictException('Progress has already changed');
+    }
     return this.view(enrollment, exam);
   }
 
@@ -286,6 +331,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   }
 
   private async refuseEmptyExam(enrollment: UserEnrolledCourse): Promise<never> {
+    await countEnd(this.userEnrolledCourseRepo, enrollment.userId, enrollment.exam);
     await this.userEnrolledCourseRepo.updateOne({ _id: enrollment.id }, { $set: { exam: null } });
     throw new ForbiddenException('This exam has no questions');
   }
@@ -364,6 +410,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       const latest = await this.requireExam(userId);
       return this.view(latest.enrollment, latest.exam);
     }
+    await countEnd(this.userEnrolledCourseRepo, userId, exam, result.passed, true);
     if (result.passed) {
       const earned = await this.activitiesService.award(userId, exam.chapterId, graded.XP);
       if (earned !== result.XP) {
@@ -388,6 +435,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     }
     // An attempt dropped after its time ran out still counts toward the next draw.
     const open = await this.findExamEnrollment(userId);
+    // Leaving a counted attempt ends it, even before its time is up.
+    await countEnd(this.userEnrolledCourseRepo, userId, open?.exam);
     if (open?.exam && Date.now() >= new Date(open.exam.finishesAt).getTime() - GRACE_MS) {
       const { chapterId } = open.exam;
       const ids = (await this.questionsOf(open.exam)).map((q) => q.id);

@@ -72,7 +72,10 @@ export class MemoryDb {
         this.data[name] = (this.data[name] ?? []).filter((other) => !gone.includes(other));
         return { deletedCount: gone.length };
       },
-      insertOne: async (doc: any) => ({ insertedId: this.add(name, doc)._id }),
+      insertOne: async (doc: any) => {
+        if (doc._id !== undefined && all({ _id: doc._id }).length) throw Object.assign(new Error('duplicate'), { code: 11000 });
+        return { insertedId: this.add(name, doc)._id };
+      },
       save: async (doc: any) => this.add(name, doc),
       create: (doc: any) => doc,
       manager: {

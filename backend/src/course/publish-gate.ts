@@ -6,6 +6,7 @@ import { correctOptions } from 'src/question/exam-grading';
 import { validLength } from 'src/question/exam-draw';
 import { UserRole } from 'src/utils/types';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { validLimit, validWait } from 'src/user-enrolled-courses/retakes';
 import { hasEntry, keyFaults } from 'src/answers/answer-key';
 import { isTyped, practiceKeyFaults, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
@@ -96,6 +97,19 @@ async function load<T>(repo: Repo, kind: Kind, ids: string[], change: Change): P
   return byId;
 }
 
+/** Refuses retake rules outside their range. */
+export function retakeFaults(chapter: Pick<Chapter, 'attemptLimit' | 'retakeWait'>, where = `Module "${nameOf((chapter as Chapter).title, '…')}"`) {
+  const faults: string[] = [];
+  if (chapter.attemptLimit != null && !validLimit(chapter.attemptLimit)) faults.push(`${where} needs an attempt limit that is a whole number from 1 to 1000.`);
+  if (chapter.retakeWait != null && !validWait(chapter.retakeWait)) faults.push(`${where} needs a waiting period that is a whole number of minutes from 1 to 525600.`);
+  return faults;
+}
+
+export function assertRetakeRules(chapter: Partial<Chapter>) {
+  const faults = retakeFaults(chapter);
+  if (faults.length) throw new BadRequestException(faults);
+}
+
 /** Lists everything a course still needs before students can take it. Drafts count only when asked for. */
 export async function courseProblems(repo: Repo, chapterIds: string[] = [], change: Change = {}, withDrafts = false): Promise<string[]> {
   const removed = change.chapters ?? {};
@@ -136,6 +150,7 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
       if (missing.length) problems.push(`${where}, lesson "${nameOf(lesson.title, String(i + 1))}" needs ${missing.join('; ')}.`);
     });
     if (!((chapter.quizDuration ?? 0) > 0)) problems.push(`${where} needs an exam duration above 0 minutes.`);
+    problems.push(...retakeFaults(chapter, where));
     const questionIds = kept('questions', chapter.quizQuestions);
     if (questionIds.length === 0) problems.push(`${where} needs at least one exam question.`);
     const length = chapter.quizLength;
