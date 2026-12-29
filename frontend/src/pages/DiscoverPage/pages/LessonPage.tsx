@@ -140,6 +140,7 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.video:
                         return (
                             <VideoLesson
+                                key={lesson.id}
                                 onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}
@@ -148,6 +149,7 @@ export const LessonPage: FC = () => {
                     case LessonTypeEnum.reading:
                         return (
                             <ReadingLesson
+                                key={lesson.id}
                                 onComplete={onComplete}
                                 lesson={lesson}
                                 enrollment={enrollment_}

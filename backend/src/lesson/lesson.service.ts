@@ -126,7 +126,8 @@ export class LessonService extends BaseService<Lesson> {
     const correct = lesson.practiceAnswer ?? [];
     const isCorrect = answersMatch(chosen, correct);
     const practiced = new Set(enrollment.practicedLessons ?? []);
-    practiced.add(lesson.id.toHexString());
+    // Matches the lesson page, which waits for a correct answer.
+    if (isCorrect) practiced.add(lesson.id.toHexString());
     await this.enrolledRepo.updateOne(
       { _id: enrollment.id },
       { $set: { practicedLessons: [...practiced] } },

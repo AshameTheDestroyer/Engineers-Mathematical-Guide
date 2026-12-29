@@ -92,6 +92,7 @@ export const ReadingLesson: FC<ReadingLessonProps> = ({
             </Flexbox>
             {ready && lesson.practice != null && lesson["backend-id"] != null && (
                 <LessonPractice
+                    key={lesson["backend-id"]}
                     lessonID={lesson["backend-id"]}
                     question={lesson.practice.question}
                     options={lesson.practice.options}
