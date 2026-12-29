@@ -1,0 +1,32 @@
+import { LocalString } from 'src/utils/local-string';
+import { toPublicQuestion } from './exam-grading';
+import { Question } from './entities/question.entity';
+
+/** An exam question as it was when a student drew it. */
+export type ExamQuestion = {
+  id: string;
+  question: LocalString;
+  options: string[];
+  optionsAr: string[];
+  answer: string[];
+  explanation: LocalString;
+  XP: number;
+};
+
+const both = (value: LocalString | undefined): LocalString =>
+  typeof value === 'string' ? value : { en: value?.en ?? '', ar: value?.ar ?? '' };
+
+export function copyQuestion(question: Question): ExamQuestion {
+  return {
+    id: question.id.toHexString(),
+    question: both(question.question),
+    options: [...(question.options ?? [])],
+    optionsAr: [...(question.optionsAr ?? [])],
+    answer: [...(question.answer ?? [])],
+    explanation: both(question.explanation),
+    XP: question.XP ?? 0,
+  };
+}
+
+/** The copy without its key; graded attempts carry the key in their result. */
+export const publicCopy = (question: ExamQuestion) => toPublicQuestion(question);

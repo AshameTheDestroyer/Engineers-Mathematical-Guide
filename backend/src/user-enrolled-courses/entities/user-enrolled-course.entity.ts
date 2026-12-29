@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, ObjectId, ObjectIdColumn } from 'typeorm';
 
 import { ExamAnswer } from 'src/question/exam-grading';
+import { ExamQuestion } from 'src/question/exam-copy';
 
 export type ExamResult = {
   grade: number;
@@ -18,6 +19,8 @@ export type ExamAttempt = {
   finishesAt: Date;
   finalizedAt?: Date | null;
   answers: ExamAnswer[];
+  /** The questions as drawn. Attempts from earlier versions have none. */
+  questions?: ExamQuestion[];
   tab: number;
   result?: ExamResult | null;
 };

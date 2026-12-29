@@ -179,6 +179,11 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
     }
 
+    const questions =
+        examinationInformation?.questions?.map(
+            (question) => question[language == "ar" ? "ar" : "en"]
+        ) ?? lesson.questions;
+
     const isExaminationDue =
         examinationInformation != null &&
         [
@@ -396,7 +401,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Typography>
                         )}
                         {(() => {
-                            const question = lesson.questions[tab];
+                            const question = questions[tab];
                             const solution =
                                 examinationInformation.result?.solutions[tab] ??
                                 [];
@@ -467,7 +472,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         <Flexbox
                             className={twJoin(
                                 "mt-auto",
-                                lesson.questions.length == 0 && "hidden"
+                                questions.length == 0 && "hidden"
                             )}
                             placeContent="space-between"
                         >
@@ -498,7 +503,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Typography>
                             <Button
                                 className="min-w-[calc(8ch+1rem)]"
-                                disabled={tab == lesson.questions.length - 1}
+                                disabled={tab >= questions.length - 1}
                                 icon={{
                                     placement: "right",
                                     source: arrow_icon,

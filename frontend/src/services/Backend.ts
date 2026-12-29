@@ -448,14 +448,21 @@ export async function FetchModule(
 
 /* Lessons and exams */
 
-function ToQuestion(question: BackendQuestion): QuestionDTO {
-    const language =
-        LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
+function InLanguage(value: LocalString, language: "en" | "ar"): string {
+    return typeof value == "string" ? value : (value?.[language] ?? "");
+}
+
+function ToQuestion(
+    question: BackendQuestion,
+    language: "en" | "ar" = LocalStorageManager.Instance.items.language == "ar"
+        ? "ar"
+        : "en"
+): QuestionDTO {
     const options = (
         language == "ar" ? (question.optionsAr ?? []) : question.options
     ).slice(0, 4);
     const base = {
-        title: PublishedText(question.question),
+        title: InLanguage(question.question, language),
         options,
         points: Math.max(0, Math.round(question.XP ?? 0)),
     };
@@ -525,7 +532,7 @@ export async function FetchLessons(
             id: `${chapter.id}-${result.length + 1}`,
             title: `${Text(studyText["examination"])}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
-            questions: questions.map(ToQuestion),
+            questions: questions.map((question) => ToQuestion(question)),
             time: Math.round(chapter.quizDuration ?? 0),
         });
     }
@@ -1028,7 +1035,11 @@ export type ExamResult = {
     explanations?: Array<LocalString>;
 };
 
+/** The questions one attempt was given, in the order it shows them. */
+type ExamCopy = Array<{ en: QuestionDTO; ar: QuestionDTO }>;
+
 export type Examination = {
+    questions?: ExamCopy;
     courseID: string;
     moduleID: string;
     lessonID: string;
@@ -1050,6 +1061,7 @@ type BackendExam = {
     finishesAt: string;
     finalizedAt?: string | null;
     answers: Array<ExamAnswer>;
+    questions?: Array<BackendQuestion>;
     tab: number;
     result?: ExamResult | null;
 };
@@ -1058,6 +1070,11 @@ const EXAM_PATH = "/user-enrolled-courses/exam";
 
 function ToExamination(exam: BackendExam): Examination {
     return {
+        // Both languages, because an attempt outlives a change of language.
+        questions: exam.questions?.map((question) => ({
+            en: ToQuestion(question, "en"),
+            ar: ToQuestion(question, "ar"),
+        })),
         courseID: exam.courseId,
         moduleID: exam.chapterId,
         lessonID: String(exam.lessonNum),
