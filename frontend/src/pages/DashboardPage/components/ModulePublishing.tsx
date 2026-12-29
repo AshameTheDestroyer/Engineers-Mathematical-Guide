@@ -67,7 +67,7 @@ export const DraftEdits: FC<{ chapterID: string; open: boolean; applyNow?: Admin
     const path = `/module-edits/${chapterID}`;
 
     return (
-        <div data-edits-controls className="flex w-full flex-col items-start gap-2">
+        <div data-edits-controls className={`flex ${open || error ? "w-full" : ""} flex-col items-start gap-2`}>
             {!open ? (
                 <Button type="button" thickness="thin" variant="secondary" disabled={busy} onClick={() => Run(() => HTTPManager.post(path), "edits-started", onChange)}>
                     {T("edits-start")}
@@ -122,7 +122,7 @@ function ZoneOf(date: Date) {
     const minutes = -date.getTimezoneOffset();
     const two = (n: number) => String(n).padStart(2, "0");
     const offset = `UTC${minutes < 0 ? "-" : "+"}${two(Math.floor(Math.abs(minutes) / 60))}:${two(Math.abs(minutes) % 60)}`;
-    return `${Zone()} (${offset})`;
+    return Zone() === "UTC" ? offset : `${Zone()} (${offset})`;
 }
 
 function ToInput(value: string) {
@@ -152,7 +152,7 @@ export const ScheduleRelease: FC<{ chapterID: string; schedule?: Schedule; onCha
     const shown = schedule && InLocalTime(schedule.at, language);
     const when = shown && (
         <>
-            {shown.text} <bdi dir="ltr">{shown.zone}</bdi>
+            {shown.text} <bdi dir="ltr" className="inline-block">{shown.zone}</bdi>
         </>
     );
     const chosen = value && !isNaN(new Date(value).getTime()) ? new Date(value) : new Date();
@@ -190,7 +190,7 @@ export const ScheduleRelease: FC<{ chapterID: string; schedule?: Schedule; onCha
                     <Field label={T("schedule-time")} htmlFor={id}>
                         <input id={id} type="datetime-local" className={`${controlClassName} min-w-0`} aria-describedby={`${id}-zone`} value={value} onChange={(e) => setValue(e.target.value)} />
                     </Field>
-                    <p id={`${id}-zone`} className="text-sm break-words">{T("schedule-zone")}: <bdi dir="ltr">{ZoneOf(chosen)}</bdi></p>
+                    <p id={`${id}-zone`} className="text-sm break-words">{T("schedule-zone")}: <bdi dir="ltr" className="inline-block">{ZoneOf(chosen)}</bdi></p>
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit" thickness="thin" variant="primary" disabled={busy}>{T("schedule-save")}</Button>
                         <Button type="button" thickness="thin" onClick={() => { setValue(undefined); setError(undefined); }}>{T("cancel")}</Button>
@@ -216,7 +216,7 @@ export const CopyModule: FC<{ chapterID: string; courseID: string; hasEdits?: bo
     };
 
     return (
-        <div data-copy className="flex w-full min-w-0 flex-col items-start gap-2">
+        <div data-copy className={`flex ${courses || error ? "w-full" : ""} min-w-0 flex-col items-start gap-2`}>
             {courses == null ? (
                 <Button type="button" thickness="thin" variant="secondary" disabled={busy} onClick={async () => {
                     setError(undefined);
