@@ -664,9 +664,12 @@ const countryAliases: Record<string, string> = {
 };
 
 function FlagOf(country: string) {
+    if (country == null || country == "") {
+        return "";
+    }
     return (
         countryAliases[country] ??
-        countries.find((item) => item.name == country)?.code.toLowerCase() ??
+        countries.find((item) => item.name == country || item.code == country.toUpperCase())?.code.toLowerCase() ??
         ""
     );
 }
