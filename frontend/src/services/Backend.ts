@@ -1251,6 +1251,15 @@ export async function FetchWebsitePage(slug: WebsitePageSlug) {
     return Text(page.content);
 }
 
+export async function FetchWebsitePageContent(slug: WebsitePageSlug) {
+    const page = await Get<{ content: LocalString }>(`/pages/${slug}`);
+    const content = page.content;
+    if (content == null || typeof content == "string") {
+        return { en: typeof content == "string" ? content : "", ar: typeof content == "string" ? content : "" };
+    }
+    return { en: content.en ?? "", ar: content.ar ?? "" };
+}
+
 /* Course ratings */
 
 export type CourseRating = {

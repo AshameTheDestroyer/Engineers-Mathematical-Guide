@@ -60,7 +60,7 @@ export const LocalizationProvider: FC<LocalizationProviderProps> = ({
         language: LocalStorageManager.Instance.items.language,
         "direction-mode": LocalStorageManager.Instance.items["direction-mode"],
         direction: GetDirection(
-            LocalStorageManager.Instance.items["direction-mode"],
+            WritingDirectionModeEnum.auto,
             LocalStorageManager.Instance.items.language
         ),
     });
@@ -68,7 +68,7 @@ export const LocalizationProvider: FC<LocalizationProviderProps> = ({
     useEffect(() => {
         setState((state) => ({
             ...state,
-            direction: GetDirection(state["direction-mode"], state.language),
+            direction: GetDirection(WritingDirectionModeEnum.auto, state.language),
         }));
     }, [state["direction-mode"], state.language]);
 
