@@ -53,6 +53,16 @@ describe('the request barrier', () => {
     expect(await within(alone(async () => 'release'))).toBe('answered');
   });
 
+  it('still handles a request whose body was already read', async () => {
+    const { req, res } = request('/user-enrolled-courses');
+    req.destroyed = true;
+    let ran = false;
+    const context = { switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }) } as any;
+    const answer = firstValueFrom(new BarrierInterceptor().intercept(context, { handle: () => new Observable((s) => { ran = true; s.next('enrolled'); s.complete(); }) }), { defaultValue: undefined });
+    expect(await answer).toBe('enrolled');
+    expect(ran).toBe(true);
+  });
+
   it('keeps the turn until a finished response has been sent', async () => {
     let finish!: () => void;
     const normal = run('/lessons/1', () => new Promise((resolve) => (finish = () => resolve('ok'))));

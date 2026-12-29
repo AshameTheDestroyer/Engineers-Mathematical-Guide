@@ -38,8 +38,8 @@ function enter(alone: boolean, request?: Request, response?: Response) {
         waiting.splice(at, 1);
         waiter.cancel();
       };
-      // A request aborted while its body was read, or whose connection closed while waiting.
-      if (request.readableAborted || request.destroyed) return resolve(false);
+      // A request aborted while its body was read. A finished body can mark the request destroyed while the client is still waiting.
+      if (request.readableAborted) return resolve(false);
       request.once('aborted', leave);
       response.once('close', () => !response.writableEnded && leave());
     }
