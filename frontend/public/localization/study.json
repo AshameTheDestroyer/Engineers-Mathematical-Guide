@@ -1,4 +1,6 @@
 {
+    "review-correct": {"en": "Correct answer", "ar": "الإجابة الصحيحة"},
+    "review-yours": {"en": "Your answer", "ar": "إجابتك"},
     "practice-count": {"en": "{done} of {total} solved", "ar": "تم حل {done} من {total}"},
     "practice-problem": {"en": "Problem {name}", "ar": "المسألة {name}"},
     "practice-solved": {"en": "Solved", "ar": "تم حلها"},
