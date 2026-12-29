@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, ObjectId, ObjectIdColumn } from 'typeorm';
 
 import { Entry, EntryKind } from 'src/answers/answer-key';
+import { Draw } from 'src/answers/generated';
 import { ExamAnswer } from 'src/question/exam-grading';
 import { ExamQuestion } from 'src/question/exam-copy';
 import { ExamHistory } from 'src/question/exam-draw';
@@ -93,4 +94,8 @@ export class UserEnrolledCourse {
   /** Solved practice as `lessonId:problemId`. A bare lesson id is that lesson's original problem. */
   @Column({ default: [] })
   practicedLessons?: string[];
+
+  /** Values drawn for generated practice, by `lessonId:problemId`. */
+  @Column()
+  practiceDraws?: Record<string, Draw>;
 }

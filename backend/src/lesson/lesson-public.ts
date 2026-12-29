@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { hasEntry, keyFaults, kindOf, shapeOf, storedKey } from 'src/answers/answer-key';
+import { generatedFaults, isGenerated, storedParameters } from 'src/answers/generated';
 import { Lesson, PracticeProblem } from './entities/lesson.entity';
 
 export function lessonHasTeachingContent(lesson: Pick<Lesson, 'content' | 'type' | 'video'>): boolean {
@@ -35,7 +36,8 @@ export function practiceProblems(lesson: Partial<Lesson>): PracticeProblem[] {
 }
 
 export const isTyped = (problem: Partial<PracticeProblem>) => hasEntry(problem);
-export const validKey = (problem: PracticeProblem) => keyFaults(problem).length === 0;
+export const practiceKeyFaults = (problem: PracticeProblem) => (isGenerated(problem) ? generatedFaults(problem) : keyFaults(problem));
+const validKey = (problem: PracticeProblem) => practiceKeyFaults(problem).length === 0;
 
 /**
  * Gives every saved problem a stable id, so solved problems survive edits and reordering.
@@ -56,6 +58,7 @@ export function withProblemIds(problems: Partial<PracticeProblem>[] | null, save
       return {
           id,
           ...key,
+          ...(isGenerated(problem) ? { parameters: storedParameters(problem.parameters!) } : {}),
           question: { en: problem.question?.en ?? '', ar: problem.question?.ar ?? '' },
           explanation: { en: problem.explanation?.en ?? '', ar: problem.explanation?.ar ?? '' },
       };
@@ -106,7 +109,7 @@ export function toPublicLesson(lesson: Lesson) {
     ...withoutLegacy(lesson),
     practice: solvableProblems(lesson).map((problem) => {
       const { id, question, options, optionsAr, answer } = problem;
-      if (isTyped(problem)) return { id, ...shapeOf(problem), question, options: [], optionsAr: [], multiple: false };
+      if (isTyped(problem)) return { id, ...shapeOf(problem), ...(isGenerated(problem) ? { generated: true } : {}), question, options: [], optionsAr: [], multiple: false };
       return {
         id,
         question,

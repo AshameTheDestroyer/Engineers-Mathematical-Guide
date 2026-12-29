@@ -1,9 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BaseService } from 'src/base/base.service';
 import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { DeepPartial, MongoRepository } from 'typeorm';
-import { Lesson } from './entities/lesson.entity';
+import { Lesson, PracticeProblem } from './entities/lesson.entity';
 import { collectionOf, objectIds } from 'src/utils/collections';
 import { toObjectId } from 'src/utils/object-id';
 import {
@@ -11,6 +11,7 @@ import {
   answersMatch, solvableProblems, solvedKey, solvedProblems, toAdminLesson, toPublicLesson, withProblemIds,
 } from './lesson-public';
 import { Entry, expectedOf, isRight, readEntry } from 'src/answers/answer-key';
+import { Draw, draw, expectedFor, fill, fits, generatedFaults, isGenerated } from 'src/answers/generated';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson, liveModules, settle } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
@@ -145,14 +146,75 @@ export class LessonService extends BaseService<Lesson> {
     if (chapter?.draft === true && !(await isAdmin(this.lessonRepo, userId))) throw new NotFoundException('There is No Document');
   }
 
+  /** The student's values for a generated problem, drawn the first time they are needed. */
+  private async drawFor(lesson: Lesson, enrollment: UserEnrolledCourse, problem: PracticeProblem, renew = false): Promise<Draw> {
+    const key = solvedKey(lesson.id.toHexString(), problem.id);
+    const stored = enrollment.practiceDraws?.[key];
+    if (!renew && fits(problem, stored)) return stored;
+    const next = draw(problem, stored);
+    const path = `practiceDraws.${key}`;
+    const filter = renew ? { _id: enrollment.id } : { _id: enrollment.id, [`${path}.version`]: stored?.version ?? null };
+    const { matchedCount } = await this.enrolledRepo.updateOne(
+      filter as any,
+      { $set: { [path]: next } },
+    );
+    if (matchedCount > 0) return next;
+    // Another request drew first.
+    const latest = (await this.enrolledRepo.findOneBy({ _id: enrollment.id } as any))?.practiceDraws?.[key];
+    return fits(problem, latest) ? latest : next;
+  }
+
+  private drawn(problem: PracticeProblem, values: Draw) {
+    return { problem: problem.id, values: values.values, question: fill(problem.question, values) };
+  }
+
   async practiceStatus(lessonId: string, userId: string) {
     const lesson = await this.findOne(lessonId);
     const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     await this.assertNoDraft(chapter, userId);
-    return { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
+    const status = { solved: solvedProblems(lesson, enrollment?.practicedLessons ?? []) };
+    const generated = solvableProblems(lesson).filter(isGenerated);
+    if (!chapter || !enrollment || generated.length === 0) return status;
+    try {
+      await this.assertUnlocked(chapter._id.toHexString(), chapter.courseId, userId);
+    } catch {
+      return status;
+    }
+    const draws: ReturnType<LessonService['drawn']>[] = [];
+    for (const problem of generated) draws.push(this.drawn(problem, await this.drawFor(lesson, enrollment, problem)));
+    return { ...status, draws };
   }
 
-  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: Entry) {
+  async redraw(lessonId: string, userId: string, problemId?: string) {
+    const lesson = await this.findOne(lessonId);
+    const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
+    await this.assertNoDraft(chapter, userId);
+    const problem = solvableProblems(lesson).find((p) => p.id === problemId && isGenerated(p));
+    if (!problem || !chapter) throw new NotFoundException('This lesson has no such practice problem');
+    if (!enrollment) throw new ForbiddenException('Enroll in this course first');
+    await this.assertUnlocked(chapter._id.toHexString(), chapter.courseId, userId);
+    return this.drawn(problem, await this.drawFor(lesson, enrollment, problem, true));
+  }
+
+  /** Sample draws for the editor. */
+  previewDraws(problem: Partial<PracticeProblem>) {
+    const sample = { ...problem, kind: 'typed' };
+    if (!isGenerated(sample)) throw new BadRequestException(['This generated problem needs at least one parameter.']);
+    const faults = generatedFaults(sample);
+    if (faults.length) throw new BadRequestException(faults.map((fault) => `This generated problem needs ${fault}.`));
+    const samples: object[] = [];
+    let values: Draw | undefined;
+    const total = sample.parameters!.reduce((n, p) => n * (p.max - p.min + 1), 1);
+    for (let i = 0; i < Math.min(3, total); i++) {
+      let next = draw(sample, values);
+      for (let tries = 0; tries < 20 && samples.some((s: any) => String(s.values) === String(next.values)); tries++) next = draw(sample, next);
+      values = next;
+      samples.push({ values: values.values, question: fill(sample.question, values), explanation: fill(sample.explanation, values), expected: expectedFor(sample, values) });
+    }
+    return { samples };
+  }
+
+  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: Entry, shown?: number[]) {
     const lesson = await this.findOne(lessonId);
     const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     await this.assertNoDraft(chapter, userId);
@@ -168,6 +230,15 @@ export class LessonService extends BaseService<Lesson> {
 
     const correct = problem.answer ?? [];
     let isCorrect = answersMatch(chosen, correct);
+    let values: Draw | undefined;
+    let key: PracticeProblem = problem;
+    if (isGenerated(problem)) {
+      values = await this.drawFor(lesson, enrollment, problem);
+      if (shown && String(shown) !== String(values.values)) {
+        throw new ConflictException({ statusCode: 409, code: 'stale-numbers', message: 'The numbers of this problem changed.', draw: this.drawn(problem, values) });
+      }
+      key = { ...problem, expected: expectedFor(problem, values) };
+    }
     if (isTyped(problem)) {
       if (readEntry(problem, typed) === null) {
         const [code, message] = problem.kind === 'expression'
@@ -177,7 +248,7 @@ export class LessonService extends BaseService<Lesson> {
             : ['invalid-grid', 'Fill every box with a whole number, a decimal or a fraction.'];
         throw new BadRequestException({ statusCode: 400, code, message });
       }
-      isCorrect = isRight(problem, typed);
+      isCorrect = isRight(key, typed);
     }
     const solved = [...(enrollment.practicedLessons ?? [])];
     // Matches the lesson page, which waits for a correct answer.
@@ -189,8 +260,8 @@ export class LessonService extends BaseService<Lesson> {
     return {
       correct: isCorrect,
       correctOptions: correct,
-      ...(isTyped(problem) ? { expected: expectedOf(problem) } : {}),
-      explanation: problem.explanation ?? { en: '', ar: '' },
+      ...(isTyped(problem) ? { expected: expectedOf(key) } : {}),
+      explanation: values ? fill(problem.explanation, values) : (problem.explanation ?? { en: '', ar: '' }),
       solved: solvedProblems(lesson, solved),
     };
   }

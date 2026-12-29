@@ -1,14 +1,32 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { AnswerKeyDto } from "src/answers/answer-key.dto"
 import { Type } from "class-transformer"
-import { IsArray, IsEnum, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
+import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { LocalString } from "src/utils/local-string"
 import { LessonType } from "src/utils/types"
+
+class ParameterDto {
+    @IsString()
+    name: string
+
+    @IsNumber()
+    min: number
+
+    @IsNumber()
+    max: number
+}
 
 export class PracticeProblemDto extends AnswerKeyDto {
     @IsOptional()
     @IsString()
     id?: string
+
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(10)
+    @ValidateNested({ each: true })
+    @Type(() => ParameterDto)
+    parameters?: ParameterDto[]
 
     @IsOptional()
     @ValidateNested()

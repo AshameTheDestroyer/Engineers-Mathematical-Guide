@@ -7,7 +7,7 @@ import { validLength } from 'src/question/exam-draw';
 import { UserRole } from 'src/utils/types';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { hasEntry, keyFaults } from 'src/answers/answer-key';
-import { isTyped, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
+import { isTyped, practiceKeyFaults, MAX_CHOICES, MIN_CHOICES, practiceProblems, validChoiceCount } from 'src/lesson/lesson-public';
 import { Lesson } from 'src/lesson/entities/lesson.entity';
 import { Question } from 'src/question/entities/question.entity';
 
@@ -46,7 +46,7 @@ export function lessonProblems(lesson: Partial<Lesson>): string[] {
     const missing: string[] = [];
     if (!both(problem.question)) missing.push('a question in English and Arabic');
     if (isTyped(problem)) {
-      missing.push(...keyFaults(problem));
+      missing.push(...practiceKeyFaults(problem));
     } else {
       const options = list(problem.options);
       if (!validChoiceCount(options.length)) {
