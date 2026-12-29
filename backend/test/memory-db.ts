@@ -24,6 +24,7 @@ function apply(doc: any, update: any) {
     const last = keys.pop()!;
     keys.reduce((target, key) => (target[key] ??= {}), doc)[last] = value;
   }
+  for (const [path, value] of Object.entries<any>(update.$inc ?? {})) doc[path] = (doc[path] ?? 0) + value;
   for (const [path, value] of Object.entries<any>(update.$pull ?? {})) {
     if (doc[path]) doc[path] = doc[path].filter((v: any) => !same(v, value));
   }

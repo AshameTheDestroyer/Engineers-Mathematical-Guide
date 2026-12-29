@@ -139,6 +139,7 @@ export class CourseService extends BaseService<Course> {
       'course-ratings',
       'users-enrolled-courses',
       'exam-attempts',
+      'question-stats',
       'users-bookmarked-courses',
       'users-passed-courses',
     ]) {

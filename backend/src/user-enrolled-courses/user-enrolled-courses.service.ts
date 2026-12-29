@@ -25,6 +25,7 @@ import { isObjectId } from 'src/utils/object-id';
 import { ObjectId } from 'mongodb';
 import { advance, averageGrade, isSettled, settle, storedStanding, unchanged } from './progress-fit';
 import { attemptToken, countEnd, countStart, findCounted, hasRetakeRules, standingUnder, uncountStart } from './retakes';
+import { countAnswer, examKey } from 'src/statistics/counts';
 import { CompleteLessonDto, StartExamDto, UpdateExamDto } from './dto/progress.dto';
 
 const GRACE_MS = 15_000;
@@ -315,7 +316,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       throw new ConflictException('Progress has already changed');
     }
     const { modifiedCount } = await this.userEnrolledCourseRepo.updateOne(unchanged(enrollment.id, enrollment), {
-      $set: { exam, completedChapters: enrollment.completedChapters, currentChapter: current.id },
+      $set: { exam, lastStudied: exam.startedAt, completedChapters: enrollment.completedChapters, currentChapter: current.id },
     });
     if (modifiedCount === 0) {
       if (ruled) await uncountStart(this.userEnrolledCourseRepo, userId, exam, counted);
@@ -391,6 +392,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const reviewKey = `examReviews.${exam.chapterId}`;
     const changes: Record<string, unknown> = {
       'exam.result': result,
+      lastStudied: new Date(),
       [reviewKey]: { ...exam, tab: 0, result },
       [`examHistory.${exam.chapterId}`]: recordAttempt(await this.historyOf(enrollment, exam.chapterId), questions.map((q) => q.id)),
     };
@@ -411,6 +413,8 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       return this.view(latest.enrollment, latest.exam);
     }
     await countEnd(this.userEnrolledCourseRepo, userId, exam, result.passed, true);
+    // Partial credit is a miss too.
+    await Promise.all(questions.map((q, i) => countAnswer(this.userEnrolledCourseRepo, enrollment.courseId, examKey(q.id), shareFor(q, exam.answers[i]) < 1)));
     if (result.passed) {
       const earned = await this.activitiesService.award(userId, exam.chapterId, graded.XP);
       if (earned !== result.XP) {
@@ -437,6 +441,10 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
     const open = await this.findExamEnrollment(userId);
     // Leaving a counted attempt ends it, even before its time is up.
     await countEnd(this.userEnrolledCourseRepo, userId, open?.exam);
+    if (open?.exam) {
+      const ended = new Date(Math.min(Date.now(), new Date(open.exam.finishesAt).getTime() || Date.now()));
+      await this.userEnrolledCourseRepo.updateOne({ _id: open.id }, { $set: { lastStudied: ended } });
+    }
     if (open?.exam && Date.now() >= new Date(open.exam.finishesAt).getTime() - GRACE_MS) {
       const { chapterId } = open.exam;
       const ids = (await this.questionsOf(open.exam)).map((q) => q.id);

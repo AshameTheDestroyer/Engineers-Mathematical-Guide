@@ -12,6 +12,7 @@ import {
 } from './lesson-public';
 import { Entry, expectedOf, isRight, readEntry } from 'src/answers/answer-key';
 import { Draw, draw, expectedFor, fill, fits, generatedFaults, isGenerated } from 'src/answers/generated';
+import { countAnswer } from 'src/statistics/counts';
 import { UserEnrolledCourse } from 'src/user-enrolled-courses/entities/user-enrolled-course.entity';
 import { followRemovedLesson, liveModules, settle } from 'src/user-enrolled-courses/progress-fit';
 import { assertAddition, assertChapterChange, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
@@ -214,7 +215,18 @@ export class LessonService extends BaseService<Lesson> {
     return { samples };
   }
 
-  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: Entry, shown?: number[]) {
+  /** Records activity and counts the answer, once per submission. */
+  private async count(lesson: Lesson, enrollment: UserEnrolledCourse, problem: PracticeProblem, correct: boolean, submission?: string) {
+    const key = solvedKey(lesson.id.toHexString(), problem.id);
+    const path = `countedSubmissions.${key}`;
+    const { matchedCount } = await this.enrolledRepo.updateOne(
+      { _id: enrollment.id, ...(submission ? { [path]: { $ne: submission } } : {}) } as any,
+      { $set: { lastStudied: new Date(), ...(submission ? { [path]: submission } : {}) } },
+    );
+    if (matchedCount > 0) await countAnswer(this.lessonRepo, enrollment.courseId, key, !correct);
+  }
+
+  async checkPractice(lessonId: string, userId: string, chosen: number[], problemId?: string, typed?: Entry, shown?: number[], submission?: string) {
     const lesson = await this.findOne(lessonId);
     const { chapter, enrollment } = await this.enrollmentFor(lesson, userId);
     await this.assertNoDraft(chapter, userId);
@@ -250,6 +262,7 @@ export class LessonService extends BaseService<Lesson> {
       }
       isCorrect = isRight(key, typed);
     }
+    await this.count(lesson, enrollment, problem, isCorrect, submission);
     const solved = [...(enrollment.practicedLessons ?? [])];
     // Matches the lesson page, which waits for a correct answer.
     if (isCorrect) {

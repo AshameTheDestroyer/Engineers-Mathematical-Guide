@@ -74,6 +74,7 @@ export class UserEnrolledCourse {
   @ApiProperty()
   progress: number
   
+  /** The latest study activity in this course. */
   @Column()
   @ApiProperty()
   lastStudied: Date
@@ -100,4 +101,8 @@ export class UserEnrolledCourse {
   /** Values drawn for generated practice, by `lessonId:problemId`. */
   @Column()
   practiceDraws?: Record<string, Draw>;
+
+  /** Id of the latest submission counted for each practice problem. */
+  @Column()
+  countedSubmissions?: Record<string, string>;
 }

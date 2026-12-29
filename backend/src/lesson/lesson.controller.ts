@@ -8,7 +8,7 @@ import { Lesson } from './entities/lesson.entity';
 import { QueryOptionsDto } from 'src/query-builder/dto/query-builder.dto';
 import { PaginatedResult, QueryOptions } from 'src/query-builder/query-builder.service';
 import { AuthRequest } from 'src/utils/types';
-import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString } from 'class-validator';
+import { Matches, ArrayMaxSize, IsArray, IsInt, IsOptional, IsString } from 'class-validator';
 import { OptionalAuthorizedGuard } from 'src/auth/guards/optional-authorized.guard';
 
 class PracticeDto {
@@ -37,6 +37,11 @@ class PracticeDto {
   @ArrayMaxSize(3)
   @IsInt({ each: true })
   drawn?: number[];
+
+  /** Lets a repeated request count once. */
+  @IsOptional()
+  @Matches(/^[\w-]{8,64}$/)
+  submission?: string;
 }
 
 @Controller('lessons')
@@ -111,7 +116,7 @@ export class LessonController {
   @Authenticated()
   @UsePipes(ValidationPipe)
   async checkPractice(@Param('id') id: string, @Body() dto: PracticeDto, @Req() request: AuthRequest) {
-    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem, dto.values ?? dto.value, dto.drawn);
+    return await this.lessonService.checkPractice(id, currentUserId(request), dto.answer ?? [], dto.problem, dto.values ?? dto.value, dto.drawn, dto.submission);
   }
 
   @Patch(':id')
