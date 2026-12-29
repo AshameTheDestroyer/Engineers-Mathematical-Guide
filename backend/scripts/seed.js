@@ -95,7 +95,8 @@ async function main() {
   const auth = process.env.DATABASE_USER
     ? `${encodeURIComponent(process.env.DATABASE_USER)}:${encodeURIComponent(process.env.DATABASE_PASSWORD || '')}@`
     : '';
-  const client = new MongoClient(`mongodb://${auth}${host}:${port}`);
+  const authQuery = process.env.DATABASE_USER ? '/?authSource=admin' : '';
+  const client = new MongoClient(`mongodb://${auth}${host}:${port}${authQuery}`);
   await client.connect();
   const db = client.db('Mathware');
   await uploadImages();

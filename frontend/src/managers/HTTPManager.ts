@@ -8,7 +8,7 @@ export const ArabicDashboard = () =>
     /^#\/dashboard(\/|\?|$)/.test(window.location.hash);
 
 export const HTTPManager = axios.create({
-    timeout: 5000,
+    timeout: 120000,
     baseURL: EnvironmentVariables.BACKEND_API_URL,
     headers: { "Content-Type": "application/json" },
 });

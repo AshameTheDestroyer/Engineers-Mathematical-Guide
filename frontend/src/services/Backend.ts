@@ -1379,6 +1379,6 @@ export async function SetProfileImage(
     body.append("image", file);
     await HTTPManager.post(path, body, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 30000,
+        timeout: 120000,
     });
 }

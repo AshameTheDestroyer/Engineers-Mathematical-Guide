@@ -12,12 +12,12 @@
 
 @font-face {
     font-family: "offline-font-en";
-    src: url("offline_font_en.ttf");
+    src: url("/offline_font_en.ttf");
 }
 
 @font-face {
     font-family: "offline-font-ar";
-    src: url("offline_font_ar.ttf");
+    src: url("/offline_font_ar.ttf");
 }
 
 :root {
