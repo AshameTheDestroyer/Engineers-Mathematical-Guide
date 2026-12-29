@@ -1,7 +1,7 @@
 {
     "title": {
-        "en": "Learning Track Dashboard",
-        "ar": "لوحة تحكم المسارات الدراسية"
+        "en": "Tracks",
+        "ar": "المسارات"
     },
     "inputs": {
         "search": {

@@ -1,6 +1,6 @@
 {
     "test": { "en": "TEST", "ar": "للاختبار" },
-    "about": { "en": "About", "ar": "حول" },
+    "about": { "en": "About", "ar": "من نحن" },
     "help": { "en": "Help", "ar": "مساعدة" },
     "colours": { "en": "Colours", "ar": "الألوان" },
     "home": { "en": "Home", "ar": "الصفحة الرئيسية" },
@@ -16,20 +16,20 @@
     "application": { "en": "Application", "ar": "التطبيق" },
     "contact-us": { "en": "Contact Us", "ar": "تواصل معنا" },
     "user-dashboard": {
-        "en": "User Dashboard",
-        "ar": "لوحة تحكم المستخدمين"
+        "en": "Users",
+        "ar": "المستخدمون"
     },
     "course-dashboard": {
-        "en": "Course Dashboard",
-        "ar": "لوحة تحكم المقررات"
+        "en": "Courses",
+        "ar": "المقررات"
     },
     "learning-track-dashboard": {
-        "en": "Learning Track Dashboard",
-        "ar": "لوحة تحكم المسارات الدراسية"
+        "en": "Tracks",
+        "ar": "المسارات"
     },
     "math-equation-dashboard": {
-        "en": "Math Equation Dashboard",
-        "ar": "لوحة تحكم المعادلات الرياضية"
+        "en": "Formulas",
+        "ar": "الصيغ"
     },
     "forgot-password": {
         "en": "Forgot Password",
@@ -49,7 +49,7 @@
         "ar": "المعادلات الرياضية"
     },
     "pages-dashboard": {
-        "en": "Pages Dashboard",
-        "ar": "لوحة تحكم الصفحات"
+        "en": "Pages",
+        "ar": "الصفحات"
     }
 }
