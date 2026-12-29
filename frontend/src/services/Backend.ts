@@ -44,6 +44,7 @@ type BackendChapter = {
     title: LocalString;
     description: LocalString;
     quizDuration?: number;
+    quizLength?: number | null;
     quizXP?: number;
     sortNumber?: number;
     quizQuestions?: Array<string>;
@@ -553,6 +554,10 @@ export async function FetchLessons(
             title: `${Text(studyText["examination"])}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
             questions: questions.map((question) => ToQuestion(question)),
+            asked:
+                chapter.quizLength != null && chapter.quizLength > 0
+                    ? Math.min(chapter.quizLength, questions.length)
+                    : questions.length,
             time: Math.round(chapter.quizDuration ?? 0),
         });
     }

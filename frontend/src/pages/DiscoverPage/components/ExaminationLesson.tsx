@@ -338,9 +338,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                   )
                                 : enrollment == "passed"
                                   ? T("no-review")
-                                  : (language == "ar"
-                                      ? `هذا الامتحان فيه ${lesson.questions.length} أسئلة، ومدته ${lesson.time} دقيقة. تحتاج إلى 70٪ للنجاح. لا يمكنك فتح صفحات أخرى حتى ينتهي الامتحان.`
-                                      : `This exam has ${lesson.questions.length} questions and lasts ${lesson.time} minutes. You need 70% to pass. Other pages are unavailable until the exam ends.`)
+                                  : (() => {
+                                      const asked = lesson.asked ?? lesson.questions.length;
+                                      return language == "ar"
+                                          ? `هذا الامتحان فيه ${asked == 1 ? "سؤال واحد" : `${asked} أسئلة`}، ومدته ${lesson.time} دقيقة. تحتاج إلى 70٪ للنجاح. لا يمكنك فتح صفحات أخرى حتى ينتهي الامتحان.`
+                                          : `This exam has ${asked} ${asked == 1 ? "question" : "questions"} and lasts ${lesson.time} minutes. You need 70% to pass. Other pages are unavailable until the exam ends.`;
+                                  })()
                         }
                         buttons={
                             <>
