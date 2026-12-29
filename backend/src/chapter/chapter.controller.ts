@@ -56,6 +56,13 @@ export class ChapterController {
     return await this.chapterService.release(id);
   }
 
+  @Patch(':id/questions')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Set Exam Question Order' })
+  async reorderQuestions(@Param('id') id: string, @Body() body: { quizQuestions: string[] }) {
+    return await this.chapterService.reorderQuestions(id, body.quizQuestions ?? []);
+  }
+
   @Patch(':id/lessons')
   @AdminOnly()
   @ApiOperation({ summary: 'Set Lesson Order' })

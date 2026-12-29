@@ -298,6 +298,7 @@ const ExamLength: FC<{ chapterID: string; bank: number }> = ({
 
 export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
     const T = useAdminLocale();
+    const { language } = useLocalization();
     const [view, setView] = useState<{
         kind: "lessons" | "questions";
         chapterID: string;
@@ -452,16 +453,39 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     heading="questions"
                     titleKey="question"
                     tools={(bank) => (
-                        <ExamLength chapterID={view.chapterID} bank={bank} />
+                        <>
+                            <ExamLength chapterID={view.chapterID} bank={bank} />
+                            {bank > 1 && <p id="question-order-hint">{T("question-order-hint")}</p>}
+                        </>
                     )}
                     config={questions}
-                    load={async () =>
-                        AdminListByIDs(
-                            "questions",
-                            (await AdminGet(`/chapters/${view.chapterID}`))
-                                .quizQuestions ?? []
+                    load={async () => {
+                        const chapter = await AdminGet(`/chapters/${view.chapterID}`);
+                        const [bank, lessons] = await Promise.all([
+                            AdminListByIDs("questions", chapter.quizQuestions ?? []),
+                            AdminListByIDs("lessons", chapter.lessons ?? []),
+                        ]);
+                        return bank.map((question) => {
+                            const index = lessons.findIndex((lesson) => lesson.id == question.lessonId);
+                            return index < 0
+                                ? question
+                                : { ...question, lesson: { number: index + 1, title: ToBilingual(lessons[index].title) } };
+                        });
+                    }}
+                    badge={({ lesson }) =>
+                        lesson && (
+                            <span data-linked-lesson className="mt-1 block text-sm opacity-80">
+                                {T("row-lesson")} {lesson.number}:{" "}
+                                {lesson.title[language] || lesson.title.en || lesson.title.ar}
+                            </span>
                         )
                     }
+                    reorder={async (ids) => {
+                        await HTTPManager.patch(
+                            `/chapters/${view.chapterID}/questions`,
+                            { quizQuestions: ids }
+                        );
+                    }}
                 />
             </div>
         );

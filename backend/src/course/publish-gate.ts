@@ -136,6 +136,11 @@ export async function courseProblems(repo: Repo, chapterIds: string[] = [], chan
     if (questionIds.length === 0) problems.push(`${where} needs at least one exam question.`);
     const length = chapter.quizLength;
     if (length != null && !validLength(length, questionIds.length)) {
+      const left = questionIds.length;
+      if (left > 0 && left < list(chapter.quizQuestions).length && Number.isInteger(length) && length > left) {
+        problems.push(`${where} asks ${length} questions per attempt, and deleting this question would leave only ${left}. Lower questions per attempt to ${left} or fewer first.`);
+        return;
+      }
       const range = questionIds.length ? `from 1 to ${questionIds.length}` : 'only once the module has questions';
       problems.push(`${where} needs questions per attempt to be a whole number ${range}, no more than its ${questionIds.length} exam question(s). It is set to ${length}.`);
     }
@@ -197,10 +202,11 @@ export async function assertStaysComplete(repo: Repo, filter: object, change: Ch
     const ids: string[] = list<string>(course.chapters);
     const problems = await courseProblems(repo, ids, change);
     if (problems.length > 0) {
+      const fixable = problems.every((problem) => problem.includes('Lower questions per attempt'));
       throw new BadRequestException([
         'This change was not saved because the course is published.',
         ...problems,
-        'To make this change, unpublish the course first.',
+        ...(fixable ? [] : ['To make this change, unpublish the course first.']),
       ]);
     }
   }

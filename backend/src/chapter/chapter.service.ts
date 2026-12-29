@@ -6,6 +6,7 @@ import { toObjectId } from 'src/utils/object-id';
 import { QueryBuilderService, QueryOptions } from 'src/query-builder/query-builder.service';
 import { Chapter } from './entities/chapter.entity';
 import { BaseService } from 'src/base/base.service';
+import { keepEarlierOrder } from 'src/question/keep-earlier-order';
 import { changeModules } from 'src/user-enrolled-courses/progress-fit';
 import { assertReleasable, assertStaysComplete, drafts, isAdmin, offeredCourses } from 'src/course/publish-gate';
 
@@ -62,6 +63,9 @@ export class ChapterService extends BaseService<Chapter> {
     if (chapter.draft !== true) {
       await assertStaysComplete(this.chapterRepo, { chapters: chapterId }, { chapters: { [chapterId]: changes } });
     }
+    if (Array.isArray(changes.quizQuestions)) {
+      await keepEarlierOrder(this.chapterRepo, chapterId, chapter.quizQuestions, changes.quizQuestions);
+    }
     return await super.update(id, changes);
   }
 
@@ -96,6 +100,15 @@ export class ChapterService extends BaseService<Chapter> {
       ),
     );
     return await this.findOne(id);
+  }
+
+  async reorderQuestions(id: string, quizQuestions: string[]) {
+    const chapter = await this.findOne(id);
+    const current = new Set(chapter.quizQuestions ?? []);
+    if (!Array.isArray(quizQuestions) || quizQuestions.length !== current.size || new Set(quizQuestions).size !== current.size || quizQuestions.some((questionId) => !current.has(questionId))) {
+      throw new BadRequestException('Question order must include each exam question of this module once');
+    }
+    return await this.update(id, { quizQuestions });
   }
 
   async remove(id: string): Promise<boolean> {
