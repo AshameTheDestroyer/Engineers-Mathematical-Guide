@@ -130,7 +130,10 @@ export const LessonDropView: FC<LessonDropViewProps> = ({
                     orientation={orientation}
                     enrollment={
                         enrollment == null
-                            ? "unenrolled"
+                            ? // Visitors may preview the first lesson.
+                              i == 0
+                                ? "enrolled"
+                                : "unenrolled"
                             : moduleEnrollment == null
                               ? "unenrolled"
                               : i < moduleEnrollment["finished-lessons"]
