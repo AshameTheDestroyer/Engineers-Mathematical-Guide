@@ -1,4 +1,5 @@
 {
+    "review-lesson": {"en": "Study this again in the lesson: {name}", "ar": "راجع هذا في الدرس: {name}"},
     "examination": {"en": "Examination", "ar": "الامتحان"},
     "lesson-missing": {"en": "Lesson not found", "ar": "الدرس غير موجود"},
     "lesson-missing-text": {"en": "This lesson does not exist or is not available.", "ar": "هذا الدرس غير موجود أو غير متاح."},

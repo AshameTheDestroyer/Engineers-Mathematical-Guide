@@ -18,8 +18,20 @@ export class QuestionService extends BaseService<Question> {
   }
 
 
+  /** Accepts only a lesson of the question's own module. Empty clears the link. */
+  private async checkLink(dto: DeepPartial<Question>, filter: object) {
+    if (dto.lessonId === undefined) return;
+    if (!dto.lessonId) {
+      dto.lessonId = null;
+      return;
+    }
+    const chapter = await collectionOf(this.questionRepo, 'chapters').findOne({ ...filter, lessons: dto.lessonId });
+    if (!chapter) throw new BadRequestException('An exam question can only link to a lesson of its own module');
+  }
+
   async create(createDto: DeepPartial<Question>): Promise<Question> {
     const chapterId = toObjectId(createDto.chapterId as string);
+    await this.checkLink(createDto, { _id: chapterId });
     await assertAddition(this.questionRepo, chapterId.toHexString(), 'quizQuestions', createDto);
     const question = await super.create(createDto);
     await collectionOf(this.questionRepo, 'chapters').updateOne(
@@ -35,6 +47,7 @@ export class QuestionService extends BaseService<Question> {
     if (chapterId !== undefined && chapterId !== question.chapterId) {
       throw new BadRequestException('A question cannot move to another module');
     }
+    await this.checkLink(changes, { quizQuestions: question.id.toHexString() });
     await assertChapterChange(this.questionRepo, 'quizQuestions', question.id.toHexString(), changes);
     return await super.update(id, changes);
   }

@@ -11,6 +11,7 @@ export type ExamQuestion = {
   answer: string[];
   explanation: LocalString;
   XP: number;
+  lessonId?: string | null;
 };
 
 const both = (value: LocalString | undefined): LocalString =>
@@ -25,8 +26,9 @@ export function copyQuestion(question: Question): ExamQuestion {
     answer: [...(question.answer ?? [])],
     explanation: both(question.explanation),
     XP: question.XP ?? 0,
+    lessonId: question.lessonId ?? null,
   };
 }
 
 /** The copy without its key; graded attempts carry the key in their result. */
-export const publicCopy = (question: ExamQuestion) => toPublicQuestion(question);
+export const publicCopy = ({ lessonId, ...question }: ExamQuestion) => toPublicQuestion(question);

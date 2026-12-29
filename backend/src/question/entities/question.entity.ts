@@ -38,4 +38,9 @@ export class Question {
   @Column()
   @ApiProperty()
   courseId: string
+
+  /** The lesson of the same module that teaches this question. */
+  @Column({ nullable: true })
+  @ApiProperty({ required: false, nullable: true, type: String })
+  lessonId?: string | null
 }

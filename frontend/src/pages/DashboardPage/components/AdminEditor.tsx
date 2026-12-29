@@ -18,6 +18,7 @@ import {
     SetStateAction,
 } from "react";
 import {
+    AdminListByIDs,
     AdminDelete,
     AdminGet,
     AdminList,
@@ -61,6 +62,7 @@ export type AdminField = FieldBase &
         | { kind: "image" }
         | { kind: "tags" }
         | { kind: "courses" }
+        | { kind: "module-lesson"; moduleID: string }
         | { kind: "choices" }
         | { kind: "practice" }
     );
@@ -329,6 +331,48 @@ const ImageField: FC<{
     );
 };
 
+/** One lesson of a module, or none. */
+const ModuleLessonField: FC<{
+    name: string;
+    label: string;
+    moduleID: string;
+    value: string;
+    onChange: (value: string) => void;
+}> = ({ name, label, moduleID, value, onChange }) => {
+    const T = useAdminLocale();
+    const { language } = useLocalization();
+    const [lessons, setLessons] = useState<Array<AdminRecord>>();
+    useEffect(() => {
+        AdminGet(`/chapters/${moduleID}`)
+            .then((chapter) => AdminListByIDs("lessons", chapter.lessons ?? []))
+            .then(setLessons)
+            .catch(console.error);
+    }, [moduleID]);
+    const known = lessons?.some((lesson) => lesson.id == value);
+    return (
+        <Field label={label} htmlFor={`input-${name}`}>
+            <select
+                id={`input-${name}`}
+                className={`${controlClassName} bg-background-light`}
+                disabled={lessons == null}
+                value={known ? value : ""}
+                onChange={(e) => onChange(e.target.value)}
+            >
+                <option value="">{T("no-lesson")}</option>
+                {lessons?.map((lesson, i) => {
+                    const title = ToBilingual(lesson.title);
+                    return (
+                        <option key={lesson.id} value={lesson.id}>
+                            {i + 1}.{" "}
+                            {title[language as "en" | "ar"] || title.en || title.ar}
+                        </option>
+                    );
+                })}
+            </select>
+        </Field>
+    );
+};
+
 export const AdminForm: FC<{
     config: AdminResource;
     id?: string;
@@ -503,6 +547,17 @@ export const AdminForm: FC<{
                                     onChange={Change}
                                     onError={setError}
                                     setBusy={setBusy}
+                                />
+                            );
+                        case "module-lesson":
+                            return (
+                                <ModuleLessonField
+                                    key={field.name}
+                                    name={field.name}
+                                    label={label}
+                                    moduleID={field.moduleID}
+                                    value={value}
+                                    onChange={Change}
                                 />
                             );
                         case "courses":

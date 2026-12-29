@@ -201,12 +201,19 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
   private async reviewView(enrollment: UserEnrolledCourse, exam: ExamAttempt) {
     const chapter = await this.chapterRepo.findOneBy({ _id: new ObjectId(exam.chapterId) });
     const lessons = chapter ? await findOrdered(this.lessonRepo, chapter.lessons ?? []) : [];
-    return this.view(enrollment, {
+    const copies = await this.questionsOf(exam);
+    // A deleted lesson leaves its questions in the review without a link.
+    const linked = copies.map((question) => {
+      const index = lessons.findIndex((lesson) => lesson.id.toHexString() === question.lessonId);
+      return index < 0 ? null : { lessonNum: index + 1, title: lessons[index].title };
+    });
+    const view = this.view(enrollment, {
       ...exam,
       // The exam follows the module's lessons, whose number may have changed.
       lessonNum: chapter ? lessons.length + 1 : exam.lessonNum,
-      questions: await this.questionsOf(exam),
+      questions: copies,
     });
+    return { ...view, questions: view.questions.map((question, i) => ({ ...question, lesson: linked[i] })) };
   }
 
   async findExam(userId: string) {
@@ -356,7 +363,7 @@ export class UserEnrolledCoursesService extends BaseService<UserEnrolledCourse> 
       }
     }
     if (finishedCourse) await this.recordPassedCourse(enrollment, grades);
-    return this.view(enrollment, { ...exam, result });
+    return await this.reviewView(enrollment, { ...exam, result });
   }
 
   async endExam(userId: string) {

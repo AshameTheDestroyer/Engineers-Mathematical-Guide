@@ -76,6 +76,7 @@ type BackendQuestion = {
     optionsAr?: Array<string>;
     multiple?: boolean;
     XP?: number;
+    lesson?: { lessonNum: number; title: LocalString } | null;
 };
 
 export type UserSettings = {
@@ -1036,7 +1037,28 @@ export type ExamResult = {
 };
 
 /** The questions one attempt was given, in the order it shows them. */
-type ExamCopy = Array<{ en: QuestionDTO; ar: QuestionDTO }>;
+export type ExamQuestion = QuestionDTO & {
+    /** The lesson that teaches this question, given in reviews. */
+    lesson?: { number: string; title: string };
+};
+
+type ExamCopy = Array<{ en: ExamQuestion; ar: ExamQuestion }>;
+
+function ToExamQuestion(
+    question: BackendQuestion,
+    language: "en" | "ar"
+): ExamQuestion {
+    const { lesson } = question;
+    return {
+        ...ToQuestion(question, language),
+        lesson: lesson
+            ? {
+                  number: String(lesson.lessonNum),
+                  title: InLanguage(lesson.title, language),
+              }
+            : undefined,
+    };
+}
 
 export type Examination = {
     questions?: ExamCopy;
@@ -1072,8 +1094,8 @@ function ToExamination(exam: BackendExam): Examination {
     return {
         // Both languages, because an attempt outlives a change of language.
         questions: exam.questions?.map((question) => ({
-            en: ToQuestion(question, "en"),
-            ar: ToQuestion(question, "ar"),
+            en: ToExamQuestion(question, "en"),
+            ar: ToExamQuestion(question, "ar"),
         })),
         courseID: exam.courseId,
         moduleID: exam.chapterId,

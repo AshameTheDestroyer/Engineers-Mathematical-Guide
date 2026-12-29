@@ -259,6 +259,12 @@ export const CourseContentEditor: FC<{ courseID: string }> = ({ courseID }) => {
                     multiline: true,
                 },
                 { name: "XP", label: "xp", kind: "number", min: 0 },
+                {
+                    name: "lessonId",
+                    label: "linked-lesson",
+                    kind: "module-lesson",
+                    moduleID: view.chapterID,
+                },
             ],
             load: async (id) => {
                 const question = await AdminGet(`/questions/${id}`);

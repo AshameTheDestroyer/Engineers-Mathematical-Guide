@@ -1,4 +1,6 @@
 {
+    "linked-lesson": {"en": "Linked lesson (students who miss this question are sent here)", "ar": "الدرس المرتبط (يُوجَّه إليه الطلاب الذين يخطئون في هذا السؤال)"},
+    "no-lesson": {"en": "No linked lesson", "ar": "بدون درس مرتبط"},
     "exam-choice-range": {"en": "Each exam question needs 2 to 4 choices.", "ar": "يحتاج كل سؤال امتحان إلى ما بين 2 و4 خيارات."},
     "invalid-exam-choices": {"en": "Enter 2 to 4 choices, fill in the English text of each, and mark the correct one.", "ar": "أدخل من 2 إلى 4 خيارات، واملأ النص الإنجليزي لكل منها، وحدّد الخيار الصحيح."},
     "duplicate-choices": {"en": "Each choice needs different English text.", "ar": "يجب أن يكون لكل خيار نص إنجليزي مختلف."},

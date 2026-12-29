@@ -1,9 +1,14 @@
 import { useMain } from "@/contexts";
+import { Link } from "react-router-dom";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
 import { FC, ReactNode, useEffect, useState } from "react";
 import { useStudyText } from "@/hooks/useStudyText";
-import { Examination, FetchExamReview } from "@/services/Backend";
+import {
+    Examination,
+    ExamQuestion,
+    FetchExamReview,
+} from "@/services/Backend";
 import { ExaminationResultModal } from "./ExaminationResultModal";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Button } from "@/components/Button/Button";
@@ -179,7 +184,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
     }
 
-    const questions =
+    const questions: Array<ExamQuestion> =
         examinationInformation?.questions?.map(
             (question) => question[language == "ar" ? "ar" : "en"]
         ) ?? lesson.questions;
@@ -457,6 +462,14 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                         );
                                 }
                             })();
+                            const chosen =
+                                examinationInformation["chosen-answers"][tab];
+                            const picked = Array.isArray(chosen)
+                                ? chosen
+                                : [chosen];
+                            const missed =
+                                picked.length != solution.length ||
+                                solution.some((index) => !picked.includes(index));
                             return (
                                 <>
                                     {questionView}
@@ -465,6 +478,19 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                             variant="p">
                                             {explanation}
                                         </FormulaText>
+                                    )}
+                                    {showCorrectAnswers && missed && question?.lesson && (
+                                        <Link
+                                            data-review-lesson
+                                            className="text-primary-normal self-start break-words font-bold underline"
+                                            to={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                                                courseID,
+                                                moduleID,
+                                                lessonID: question.lesson.number,
+                                            })}
+                                        >
+                                            {T("review-lesson", question.lesson.title)}
+                                        </Link>
                                     )}
                                 </>
                             );

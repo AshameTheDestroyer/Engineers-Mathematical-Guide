@@ -59,6 +59,7 @@ export class LessonService extends BaseService<Lesson> {
     const key = lesson.id.toHexString();
     const chapters = await collectionOf(this.lessonRepo, 'chapters').find({ lessons: key }).toArray();
     await collectionOf(this.lessonRepo, 'chapters').updateMany({}, { $pull: { lessons: key } } as any);
+    await collectionOf(this.lessonRepo, 'questions').updateMany({ lessonId: key }, { $set: { lessonId: null } });
     const removed = await super.remove(id);
     for (const chapter of chapters) {
       await followRemovedLesson(this.lessonRepo, chapter._id.toHexString(), chapter.lessons.indexOf(key) + 1);
