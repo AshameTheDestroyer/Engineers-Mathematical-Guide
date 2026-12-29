@@ -15,7 +15,7 @@
     "modules-of": {"en": "Modules of {name}", "ar": "وحدات {name}"},
     "courses-of": {"en": "Courses of {name}", "ar": "مقررات {name}"},
     "module-short": {"en": "M{name}", "ar": "و{name}"},
-    "xp": {"en": "{name} XP", "ar": "{name} نقطة خبرة"},
+    "xp": {"en": "{name} XP", "ar": "{name} نُقطة"},
     "open-reading": {"en": "Open reading: {name}", "ar": "افتح القراءة: {name}"},
     "open-video": {"en": "Open video: {name}", "ar": "افتح الفيديو: {name}"},
     "open-examination": {"en": "Open exam: {name}", "ar": "افتح الامتحان: {name}"},
