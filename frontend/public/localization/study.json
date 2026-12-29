@@ -1,4 +1,13 @@
 {
+    "entry-vector": {"en": "vector", "ar": "متجه"},
+    "entry-matrix": {"en": "matrix", "ar": "مصفوفة"},
+    "entry-expression": {"en": "expression", "ar": "عبارة رياضية"},
+    "entry-cell": {"en": "Entry {name}", "ar": "العنصر {name}"},
+    "entry-position": {"en": "Row {row}, column {column}", "ar": "الصف {row}، العمود {column}"},
+    "grid-hint": {"en": "Fill every box with one number, such as [12], [-3], [0.5] or [3/4].", "ar": "املأ كل خانة بعدد واحد مثل [12] أو [-3] أو [0.5] أو [3/4]."},
+    "expression-variables": {"en": "Variables: [{name}].", "ar": "المتغيرات: [{name}]."},
+    "expression-syntax": {"en": "Use numbers, [{operators}] and the functions {functions} with brackets, as in [sqrt(9)]. Constants: [pi], [e]. Angles are in radians.", "ar": "استخدم الأعداد والرموز [{operators}] والدوال {functions} متبوعة بأقواس مثل [sqrt(9)]. الثوابت: [pi]، [e]. الزوايا بالراديان."},
+    "expression-hint": {"en": "Enter a valid expression of up to 200 characters, using only the variables and syntax listed. Do not include an equals sign.", "ar": "أدخل عبارة صحيحة لا تزيد على 200 حرف، باستخدام المتغيرات والرموز المذكورة فقط، ودون إشارة المساواة."},
     "go-to-current": {"en": "Go to my current step", "ar": "اذهب إلى خطوتي الحالية"},
     "review-blocked": {"en": "Another exam is in progress. Finish or end that exam to review these answers.", "ar": "لديك امتحان آخر قيد التقدم. أنهِ ذلك الامتحان لتراجع هذه الإجابات."},
     "join-module": {"en": "Enroll in the course to continue past the first lesson and save your progress.", "ar": "سجّل في المقرر لتتابع بعد الدرس الأول وتحفظ تقدمك."},

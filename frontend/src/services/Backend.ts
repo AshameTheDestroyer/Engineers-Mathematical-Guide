@@ -5,6 +5,7 @@ import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { CourseDTO, DetailedCourseDTO } from "@/schemas/CourseSchema";
 import { ModuleDTO } from "@/schemas/ModuleSchema";
 import { HasValidPracticeChoices, LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
+import { Entry, EntryShape, ToEntryShape } from "@/schemas/EntrySchema";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { EnrollmentDTO } from "@/schemas/EnrollmentSchema";
 import { DetailedUserDTO, RoleEnum, UserDTO } from "@/schemas/UserSchema";
@@ -51,6 +52,8 @@ type BackendChapter = {
     draft?: boolean;
 };
 
+type PracticeItem = NonNullable<LessonDTO["practice"]>[number];
+
 type BackendLesson = {
     id: string;
     title: LocalString;
@@ -61,9 +64,8 @@ type BackendLesson = {
     type: "video" | "reading";
     XP?: number;
     ready?: boolean;
-    practice?: Array<{
+    practice?: Array<Partial<EntryShape> & {
         id: string;
-        kind?: "typed";
         question?: LocalString;
         options?: Array<string>;
         optionsAr?: Array<string>;
@@ -503,11 +505,12 @@ export async function FetchLessons(
         LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
 
     const result: Array<LessonDTO> = lessons.map((lesson, i) => {
-        const practice = (lesson.practice ?? []).flatMap((problem) => {
+        const practice = (lesson.practice ?? []).flatMap((problem): Array<PracticeItem> => {
             const question = PublishedText(problem.question);
-            if (problem.kind == "typed") {
+            const shape = ToEntryShape(problem);
+            if (shape != null) {
                 return question != ""
-                    ? [{ id: problem.id, question, options: [], multiple: false, typed: true }]
+                    ? [{ id: problem.id, question, options: [], multiple: false, shape }]
                     : [];
             }
             const options =
@@ -589,16 +592,20 @@ export async function FetchSolvedPractice(lessonID: string) {
 export async function CheckLessonPractice(
     lessonID: string,
     problem: string,
-    answer: Array<number> | string
+    answer: Array<number> | Entry,
 ) {
     return (
         await HTTPManager.post<{
             solved: Array<string>;
             correct: boolean;
             correctOptions: Array<number>;
-            expected?: string;
+            expected?: Entry;
             explanation: LocalString;
-        }>(`/lessons/${lessonID}/practice`, typeof answer == "string" ? { problem, value: answer } : { problem, answer })
+        }>(`/lessons/${lessonID}/practice`, typeof answer == "string"
+                ? { problem, value: answer }
+                : typeof answer[0] == "string"
+                  ? { problem, values: answer }
+                  : { problem, answer })
     ).data;
 }
 

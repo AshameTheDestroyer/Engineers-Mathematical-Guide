@@ -1,3 +1,5 @@
+import { EntryInput, EntryView } from "@/components/EntryInput/EntryInput";
+import { Entry, EntryShape, FitEntry } from "@/schemas/EntrySchema";
 import axios from "axios";
 import { CheckLessonPractice } from "@/services/Backend";
 import { FC, useState } from "react";
@@ -16,23 +18,8 @@ export type PracticeProblem = {
     question: string;
     options: Array<string>;
     multiple: boolean;
-    typed?: boolean;
+    shape?: EntryShape;
 };
-
-/** Fills a translated sentence with a number, kept left to right inside Arabic text. */
-const WithNumbers: FC<{ text: string }> = ({ text }) => (
-    <>
-        {text.split(/\[([^\]]+)\]/).map((part, i) =>
-            i % 2 ? (
-                <bdi key={i} dir="ltr" className="[unicode-bidi:isolate] whitespace-nowrap">
-                    {part}
-                </bdi>
-            ) : (
-                part
-            )
-        )}
-    </>
-);
 
 type Result = Awaited<ReturnType<typeof CheckLessonPractice>>;
 
@@ -43,9 +30,9 @@ const PracticeItem: FC<{
     solved: boolean;
     onSolved: (solved: Array<string>) => void;
 }> = ({ lessonID, number, problem, solved, onSolved }) => {
-    const { id, question, options, multiple, typed } = problem;
+    const { id, question, options, multiple, shape } = problem;
     const inputID = `practice-${lessonID}-${id}-value`;
-    const [typedValue, setTypedValue] = useState("");
+    const [typedValue, setTypedValue] = useState<Entry>("");
     const [invalid, setInvalid] = useState(false);
     const { language, GetLocale } = useLocalization();
     const [chosen, setChosen] = useState<Array<number>>([]);
@@ -71,15 +58,15 @@ const PracticeItem: FC<{
             const checked = await CheckLessonPractice(
                 lessonID,
                 id,
-                typed ? typedValue : chosen
+                shape ? FitEntry(shape, typedValue) : chosen
             );
             setResult(checked);
             onSolved(checked.solved);
         } catch (error) {
-            if (typed) {
+            if (shape) {
                 setResult(undefined);
             }
-            if (axios.isAxiosError(error) && error.response?.data?.code == "invalid-number") {
+            if (axios.isAxiosError(error) && String(error.response?.data?.code).startsWith("invalid-")) {
                 setInvalid(true);
             } else {
                 console.error(error);
@@ -106,46 +93,18 @@ const PracticeItem: FC<{
                 )}
             </div>
             <FormulaText variant="p">{question}</FormulaText>
-            {typed && (
-                <div className="flex min-w-0 flex-col gap-2">
-                    <label className="font-bold" htmlFor={inputID}>
-                        {T("typed-label")}
-                    </label>
-                    {/* A full keyboard, because phone number pads can lack "-" or "/". */}
-                    <input
-                        id={inputID}
-                        className="border-tertiary-light-active focus:border-tertiary-normal-active w-full max-w-xs rounded-xl border-2 bg-transparent px-4 py-2 outline-none"
-                        type="text"
-                        inputMode="text"
-                        dir="ltr"
-                        style={{ direction: "ltr", unicodeBidi: "isolate", textAlign: "left" }}
-                        autoComplete="off"
-                        autoCorrect="off"
-                        autoCapitalize="off"
-                        spellCheck={false}
-                        maxLength={100}
-                        aria-invalid={invalid}
-                        aria-describedby={invalid ? `${inputID}-hint` : undefined}
-                        value={typedValue}
-                        onChange={(e) => {
-                            setTypedValue(e.target.value);
-                            setInvalid(false);
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key == "Enter" && !e.nativeEvent.isComposing) Check();
-                        }}
-                    />
-                    {invalid && (
-                        <p
-                            id={`${inputID}-hint`}
-                            role="alert"
-                            dir={language == "ar" ? "rtl" : "ltr"}
-                            className="text-vibrant-red-normal font-bold"
-                        >
-                            <WithNumbers text={T("typed-hint")} />
-                        </p>
-                    )}
-                </div>
+            {shape && (
+                <EntryInput
+                    id={inputID}
+                    shape={shape}
+                    value={typedValue}
+                    invalid={invalid}
+                    onChange={(next) => {
+                        setTypedValue(next);
+                        setInvalid(false);
+                    }}
+                    onEnter={Check}
+                />
             )}
             {options.map((option, i) => (
                 <Checkbox
@@ -168,7 +127,7 @@ const PracticeItem: FC<{
             ))}
             <Button
                 variant="primary"
-                disabled={busy || (!typed && chosen.length == 0)}
+                disabled={busy || (!shape && chosen.length == 0)}
                 onClick={() => Check()}
             >
                 {GetLocale(locales.lessons.practice.check, language)}
@@ -196,12 +155,10 @@ const PracticeItem: FC<{
                         )}
                     </Typography>
                     {!result.correct && result.expected != null && (
-                        <p data-expected>
-                            {GetLocale(locales.lessons.practice.answer, language)}{" "}
-                            <bdi dir="ltr" className="[unicode-bidi:isolate] font-bold">
-                                {result.expected}
-                            </bdi>
-                        </p>
+                        <div data-expected className="flex flex-wrap items-center gap-2">
+                            <span>{GetLocale(locales.lessons.practice.answer, language)}</span>
+                            <EntryView shape={shape ?? { kind: "typed" }} value={result.expected} />
+                        </div>
                     )}
                     <FormulaText variant="p">{explanation}</FormulaText>
                     {!result.correct && result.expected == null && (
