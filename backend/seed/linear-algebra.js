@@ -1,4 +1,6 @@
 /** Published Linear Algebra course: English and Arabic teaching text, practice, and checked exams. */
+const morePractice = require('./more-practice');
+
 const L = (en, ar) => ({ en, ar });
 
 function lesson(key, title, content, practice) {
@@ -7,7 +9,8 @@ function lesson(key, title, content, practice) {
     title,
     content,
     duration: 420,
-    practice,
+    // Id '1' keeps credit for students who solved this problem before there were two.
+    practice: [{ id: '1', ...practice }, { id: '2', ...morePractice[key] }],
   };
 }
 
@@ -1135,8 +1138,8 @@ module.exports = {
     'مقرر أول في الأنظمة والمصفوفات وفضاءات المتجهات والقيم الذاتية.',
   ),
   detailedDescription: L(
-    'After this course you can solve a linear system, read its geometry, compute with matrices, test independence, and use eigenvalues and projections. Every lesson teaches the idea, shows a worked example, and asks you to try a problem with feedback.',
-    'بعد هذا المقرر تستطيع حل نظام خطي وقراءة هندسته والحساب بالمصفوفات واختبار الاستقلال واستخدام القيم الذاتية والإسقاطات. كل درس يشرح الفكرة ويعرض مثالًا محلولًا ويطلب مسألة مع تغذية راجعة.',
+    'After this course you can solve a linear system, read its geometry, compute with matrices, test independence, and use eigenvalues and projections. Every lesson teaches the idea, shows a worked example, and asks you to try problems with feedback.',
+    'بعد هذا المقرر تستطيع حل نظام خطي وقراءة هندسته والحساب بالمصفوفات واختبار الاستقلال واستخدام القيم الذاتية والإسقاطات. كل درس يشرح الفكرة ويعرض مثالًا محلولًا ويطلب حل مسائل مع تغذية راجعة.',
   ),
   image: 'images/linear_algebra.jpg',
   tags: ['algebra', 'linear-algebra'],

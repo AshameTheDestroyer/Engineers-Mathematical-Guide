@@ -157,11 +157,7 @@ async function main() {
         duration: lesson.duration,
         type: 'reading',
         XP: 0,
-        practiceQuestion: lesson.practice.question,
-        practiceOptions: lesson.practice.options,
-        practiceOptionsAr: lesson.practice.optionsAr,
-        practiceAnswer: lesson.practice.answer,
-        practiceExplanation: lesson.practice.explanation,
+        practice: lesson.practice,
       });
       return lessonId;
     });
