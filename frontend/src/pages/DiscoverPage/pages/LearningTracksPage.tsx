@@ -25,6 +25,7 @@ export const LearningTracksPage: FC = () => {
     } = useGetLearningTracks(debouncedSearchQuery);
 
     const skeletonArray = new Array(20).fill(null);
+    const listed = learningTracks?.filter((track) => track["courses-count"] >= 2);
 
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
@@ -55,6 +56,14 @@ export const LearningTracksPage: FC = () => {
                             </Button>
                         }
                     />
+                ) : (listed?.length ?? 0) == 0 ? (
+                    <SearchResultDisplay
+                        className="grow"
+                        iconType="empty"
+                        title={language == "ar" ? "لا توجد مسارات بعد" : "No tracks to show"}
+                        paragraph={language == "ar" ? "لا يوجد مسار فيه مقرران منشوران بعد." : "No track has two published courses yet."}
+                        buttons={<Button link="/discover/courses">{language == "ar" ? "الذهاب إلى المقررات" : "Go to Courses"}</Button>}
+                    />
                 ) : learningTracks.length == 0 ? (
                     <SearchResultDisplay
                         className="grow"
@@ -74,7 +83,7 @@ export const LearningTracksPage: FC = () => {
                         }
                     />
                 ) : (
-                    <LearningTracksDisplay learningTracks={learningTracks} />
+                    <LearningTracksDisplay learningTracks={listed!} />
                 )}
             </Flexbox>
         </Flexbox>
