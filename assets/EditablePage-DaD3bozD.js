@@ -1,0 +1,1 @@
+import{u as o,x as r,j as a,F as n,l as c,y as l}from"./index-C5JikIIo.js";const x=({slug:e})=>{const{language:s,GetLocale:t}=o(),{data:i}=r({queryKey:["get-website-page",e],queryFn:()=>l(e)});return a.jsx(n,{className:"grow",variant:"main",direction:"column",gap:"8",children:a.jsx("div",{className:"whitespace-pre-line",dir:"auto",children:i??t(c[e],s)})})};export{x as E};
