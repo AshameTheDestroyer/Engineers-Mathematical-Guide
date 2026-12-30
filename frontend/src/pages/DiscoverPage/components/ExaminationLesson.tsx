@@ -11,6 +11,7 @@ import {
 } from "@/services/Backend";
 import { Entry } from "@/schemas/EntrySchema";
 import { ExamEntry, ExamEntryReview } from "./ExamEntry";
+import { ExaminationResultModal } from "./ExaminationResultModal";
 import { RetakeNotice, useRetakeRules } from "./RetakeRules";
 import { ExamAccess } from "@/services/Backend";
 import { RefreshUserData } from "@/contexts";
@@ -285,6 +286,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
     return (
         <Flexbox className="grow" gap="8" direction="column">
+            <ExaminationResultModal />
             {notice}
             <Flexbox gap="4" placeItems="end" placeContent="space-between">
                 <Typography
@@ -468,7 +470,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Button>
                         }
                     />
-                ) : examinationInformation.result != null && !examinationInformation["check-my-answers"] ? (
+                ) : examinationInformation.result != null && !examinationInformation["check-my-answers"] && examinationInformation.result.passed == false ? (
                     <ExamResult
                         courseID={courseID}
                         moduleID={moduleID}
