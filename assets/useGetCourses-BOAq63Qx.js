@@ -1,0 +1,1 @@
+import{ac as t,q as m,aB as l,ax as y}from"./index-Bud95RkS.js";const C="get-courses",F=(u,r,c)=>t({schema:l,queryFn:async()=>(await m()).filter(y(u,{title:(e,s)=>e.title.toLowerCase().includes(s),tags:(e,s)=>e.tags.some(a=>a.includes(s))})),parseFn:(e,s)=>(e==null?void 0:e.map(a=>s.parse(a)))??[],...r,queryKey:[C,u,...(r==null?void 0:r.queryKey)??[]]},c);export{C as G,F as u};

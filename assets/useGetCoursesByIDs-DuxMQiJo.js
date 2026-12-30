@@ -1,0 +1,1 @@
+import{ac as m,aP as a,aB as S}from"./index-Bud95RkS.js";const h="get-courses-by-ids",C=(r,e,u)=>m({schema:S,queryFn:()=>a(r),parseFn:(s,c)=>(s==null?void 0:s.map(y=>c.parse(y)))??[],...e,queryKey:[h,...r,...(e==null?void 0:e.queryKey)??[]]},u);export{C as u};
