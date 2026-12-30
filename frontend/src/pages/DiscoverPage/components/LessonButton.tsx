@@ -1,4 +1,6 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useStudyText } from "@/hooks/useStudyText";
+import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { twJoin, twMerge } from "tailwind-merge";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
@@ -40,6 +42,29 @@ export const LessonButton: FC<LessonButtonProps> = ({
     const { courseID, moduleID } =
         useParams<keyof typeof DISCOVER_ROUTES.base.routes>();
 
+    const T = useStudyText();
+    const { language } = useLocalization();
+    const number = lesson.id.match(/\d*$/)?.[0] ?? "";
+    const label = `${number}. ${lesson.title}`;
+    const href = DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+        courseID: courseID!,
+        moduleID: moduleID!,
+        lessonID: number,
+    });
+    const isOpen = enrollment != "unenrolled";
+    const iconLabel = isOpen
+        ? T(`open-${lesson.type}` as const, label)
+        : T("lesson-closed", label);
+    const title = (
+        <Typography
+            className="text-center font-bold sm:text-lg"
+            variant="h3"
+            dir={language == "ar" ? "rtl" : "ltr"}
+        >
+            {label}
+        </Typography>
+    );
+
     return (
         <Flexbox
             id={id}
@@ -58,12 +83,10 @@ export const LessonButton: FC<LessonButtonProps> = ({
                 <IconButton
                     className="max-w-28 sm:active:[&>[data-content]]:translate-y-2.5 sm:[&>[data-thickness]]:translate-y-1"
                     thickness="thick"
-                    disabled={enrollment == "unenrolled"}
-                    link={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
-                        courseID: courseID!,
-                        moduleID: moduleID!,
-                        lessonID: lesson.id.replace(/^[^]*-/, ""),
-                    })}
+                    disabled={!isOpen}
+                    link={isOpen ? href : undefined}
+                    aria-label={iconLabel}
+                    title={iconLabel}
                     icon={{
                         className:
                             "sm:w-[64px] sm:h-[64px] w-[40px] h-[40px] [&>svg]:w-full [&>svg]:h-full",
@@ -92,15 +115,21 @@ export const LessonButton: FC<LessonButtonProps> = ({
                         enrollment == "passed" &&
                             "bg-vibrant-green-normal border-vibrant-green-dark",
                         enrollment == "enrolled" &&
-                            "bg-secondary-normal border-secondary-dark"
+                            "bg-secondary-normal border-secondary-dark",
+                        isOpen && "p-0! transition hover:brightness-95"
                     )}
                 >
-                    <Typography
-                        className="text-center font-bold sm:text-lg"
-                        variant="h3"
-                    >
-                        {lesson.id.match(/\d*$/)}. {lesson.title}
-                    </Typography>
+                    {isOpen ? (
+                        <Link
+                            to={href}
+                            tabIndex={-1}
+                            className="block rounded-2xl p-2 sm:p-4"
+                        >
+                            {title}
+                        </Link>
+                    ) : (
+                        title
+                    )}
                 </Flexbox>
             </Flexbox>
 

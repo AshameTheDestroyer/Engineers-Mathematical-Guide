@@ -1,11 +1,9 @@
 import { z } from "zod";
+import { PasswordSchema } from "./PasswordSchema";
 
 export const LoginSchema = z.object({
     email: z.string({ required_error: "required" }).email("pattern"),
-    password: z
-        .string({ required_error: "required" })
-        .min(8, "minimum")
-        .max(20, "maximum"),
+    password: PasswordSchema,
 });
 
 export type LoginDTO = z.infer<typeof LoginSchema>;

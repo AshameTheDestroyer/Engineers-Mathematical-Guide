@@ -22,6 +22,7 @@ export const PIAssistantButton: FC<PIAssistantButtonProps> = ({
         <>
             <IconButton
                 id={id}
+                data-assistant-button
                 ref={ref}
                 className={twMerge(
                     "bottom-page fixed z-50 opacity-75",

@@ -43,8 +43,12 @@
     },
     "card": {
         "enrollment": {
-            "en": "Enrolled Students",
-            "ar": "طالِبٍ مُسَجِّل"
+            "en": "{count} enrolled students",
+            "ar": "عدد الطلاب المسجلين: {count}"
+        },
+        "enrollment-one": {
+            "en": "{count} enrolled student",
+            "ar": "طالب واحد مسجل"
         },
         "reviews": {
             "en": "Reviews",
@@ -146,7 +150,7 @@
                 "ar": "افتَحْ المُقَرَّر"
             },
             "deroll": {
-                "en": "Deroll",
+                "en": "Leave Course",
                 "ar": "إلغاءُ التَّسجيل"
             }
         }

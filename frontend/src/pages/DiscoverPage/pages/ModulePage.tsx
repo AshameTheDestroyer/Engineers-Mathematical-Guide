@@ -1,9 +1,13 @@
 import { FC } from "react";
+import { useMain } from "@/contexts";
+import { EnrollmentPrompt } from "../components/EnrollmentPrompt";
+import { useGetEnrollmentByID } from "@/services/Enrollments/useGetEnrollmentByID";
 import { useParams } from "react-router-dom";
 import { Title } from "@/components/Title/Title";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { CogIcon } from "@/components/CogIcon/CogIcon";
 import { DISCOVER_ROUTES } from "@/routes/discover.routes";
+import { LockedModule, useModuleLock } from "../components/LockedModule";
 import { LessonDropView } from "../components/LessonDropView";
 import { useGetModuleByID } from "@/services/Modules/useGetModuleByID";
 import { DoubleCogIcon } from "@/components/DoubleCogIcon/DoubleCogIcon";
@@ -23,6 +27,14 @@ export const ModulePage: FC = () => {
         usesSuspense: true,
     });
 
+    const unlockedBy = useModuleLock(courseID, moduleID);
+    const { myUser } = useMain();
+    const { data: enrollment } = useGetEnrollmentByID(
+        courseID,
+        myUser?.username,
+        { usesSuspense: true, enabled: courseID != null && myUser != null }
+    );
+
     if (courseID == null || moduleID == null || module == null) {
         return (
             <SearchResultDisplay
@@ -37,11 +49,25 @@ export const ModulePage: FC = () => {
         );
     }
 
+    if (unlockedBy != null) {
+        return <LockedModule courseID={courseID} unlockedBy={unlockedBy} />;
+    }
+
     return (
-        <Flexbox className="grow" variant="main">
+        <Flexbox className="grow" variant="main" direction="column">
             <Title>{module.title}</Title>
 
-            <LessonDropView className="-m-page" />
+            {enrollment == null ? (
+                <>
+                    <EnrollmentPrompt
+                        courseID={courseID}
+                        message={myUser == null ? "join-course" : "join-module"}
+                    />
+                    <LessonDropView className="-mx-page -mb-page min-w-0" />
+                </>
+            ) : (
+                <LessonDropView className="-m-page" />
+            )}
 
             <DoubleCogIcon
                 className="text-background-dark -left-page -bottom-1/10 fixed z-[-1]"

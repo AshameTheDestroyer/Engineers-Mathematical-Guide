@@ -7,7 +7,6 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { OfflineModal } from "@/components/OfflineModal/OfflineModal";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { ApplicationBar } from "@/components/ApplicationBar/ApplicationBar";
-import { ExaminationResultModal } from "./components/ExaminationResultModal";
 import { ExaminationDisclaimerModal } from "./components/ExaminationDisclaimerModal";
 
 export const DiscoverPage: FC = () => {
@@ -39,7 +38,6 @@ export const DiscoverPage: FC = () => {
                     <ExaminationDisclaimerModal />
                 </>
             )}
-            <ExaminationResultModal />
         </Page>
     );
 };

@@ -1,17 +1,19 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { Locale } from "@/components/Locale/Locale";
-import { Dispatch, FC, SetStateAction } from "react";
+import { Dispatch, FC, ReactNode, SetStateAction } from "react";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { Checkbox } from "@/components/Checkbox/Checkbox";
-import { RichText } from "@/components/RichText/RichText";
+import { FormulaText } from "@/components/MathExpression/FormulaText";
 import { Typography } from "@/components/Typography/Typography";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
-import { MathExpression } from "@/components/MathExpression/MathExpression";
 
 import locales from "@localization/modules_page.json";
 
 export type QuestionContainerProps = QuestionDTO & {
     index: number;
     showCorrectAnswers: boolean;
+    /** Replaces the choices. */
+    children?: ReactNode;
 } & Either<
         {
             type: QuestionTypeEnum.choose;
@@ -38,7 +40,10 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
     setChosenAnswer,
     setChosenAnswers,
     showCorrectAnswers,
+    children,
 }) => {
+    const T = useStudyText();
+
     function GetVariant(i: number): Variant {
         if (!showCorrectAnswers) {
             return "default";
@@ -86,34 +91,40 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
         return "default";
     }
 
+    function Mark({ i }: { i: number }) {
+        const variant = GetVariant(i);
+        if (variant == "default") {
+            return null;
+        }
+        const marks = [
+            ...(variant == "error" ? [] : [`✓ ${T("review-correct")}`]),
+            ...(variant == "primary" ? [] : [`${variant == "error" ? "✗ " : ""}${T("review-yours")}`]),
+        ];
+        return marks.map((mark) => (
+            <span
+                key={mark}
+                className={`ms-2 inline-block rounded-full border-2 px-2 text-sm font-bold ${variant == "error" ? "border-vibrant-red-normal" : "border-current"}`}
+            >
+                {mark}
+            </span>
+        ));
+    }
+
     return (
         <Flexbox gap="8" direction="column">
             <Flexbox
                 className="gap-4 max-sm:gap-2"
                 placeContent="space-between"
             >
-                <RichText
+                <FormulaText
                     variant="h3"
-                    className="font-bold sm:text-lg"
-                    extractor="$"
-                    dir="ltr"
-                    ExtractedTextRenders={(text) => (
-                        <MathExpression
-                            className="inline-block"
-                            inline
-                            variant="span"
-                        >
-                            {text}
-                        </MathExpression>
-                    )}
-                >
+                    className="font-bold sm:text-lg">
                     {`${index}. ${title}`}
-                </RichText>
+                </FormulaText>
 
                 <Typography
                     className="bg-tertiary-normal text-tertiary-light place-self-start text-nowrap rounded-full px-4 py-2 font-bold"
-                    variant="span"
-                >
+                    variant="span">
                     {points}{" "}
                     <Locale>
                         {
@@ -125,8 +136,9 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                 </Typography>
             </Flexbox>
 
-            <Flexbox
-                key={`${chosenAnswer ?? -1}-${chosenAnswers?.length ?? 0}`}
+            {children ?? <Flexbox
+                // Each choice places its circle on mount, so every question needs fresh ones.
+                key={`${index}-${chosenAnswer ?? -1}-${chosenAnswers?.length ?? 0}`}
                 gap="4"
                 direction="column"
             >
@@ -144,21 +156,10 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                                 : chosenAnswers.includes(i)
                         }
                         label={
-                            <RichText
-                                variant="label"
-                                extractor="$"
-                                ExtractedTextRenders={(text) => (
-                                    <MathExpression
-                                        className="inline-block"
-                                        inline
-                                        variant="span"
-                                    >
-                                        {text}
-                                    </MathExpression>
-                                )}
-                            >
-                                {option}
-                            </RichText>
+                            <span>
+                                <FormulaText variant="span">{option}</FormulaText>
+                                {showCorrectAnswers && Mark({ i })}
+                            </span>
                         }
                         onChange={(e) =>
                             !showCorrectAnswers &&
@@ -174,7 +175,7 @@ export const QuestionContainer: FC<QuestionContainerProps> = ({
                         }
                     />
                 ))}
-            </Flexbox>
+            </Flexbox>}
         </Flexbox>
     );
 };

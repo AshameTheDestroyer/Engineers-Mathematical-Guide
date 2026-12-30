@@ -13,6 +13,9 @@ import {
     WritingDirectionMode,
 } from "./managers/LocalStorageManager";
 import { GET_MY_USER_KEY, useGetMyUser } from "./services/Users/useGetMyUser";
+import { GET_LESSONS_KEY } from "./services/Lessons/useGetLessons";
+import { GET_LESSON_BY_ID_KEY } from "./services/Lessons/useGetLessonByID";
+import { GET_MARKDOWN_BY_ID_KEY } from "./services/Markdown/useGetMarkdownByID";
 import { GET_USER_BY_ID_KEY } from "./services/Users/useGetUserByID";
 import { GET_USERS_BY_IDS_KEY } from "./services/Users/useGetUsersByIDs";
 import { GET_COURSE_BY_ID_KEY } from "./services/Courses/useGetCourseByID";
@@ -52,10 +55,19 @@ export const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 3000 * 60 * 10 } },
 });
 
+const LESSON_KEYS = [
+    GET_LESSON_BY_ID_KEY,
+    GET_LESSONS_KEY,
+    GET_MARKDOWN_BY_ID_KEY,
+];
+
 export async function StartSession(token: string) {
     LocalStorageManager.Instance.SetItem("token", token);
     queryClient.removeQueries({ queryKey: [GET_ENROLLMENT_BY_ID_KEY] });
     queryClient.removeQueries({ queryKey: [GET_USER_BY_ID_KEY] });
+    LESSON_KEYS.forEach((key) =>
+        queryClient.removeQueries({ queryKey: [key] })
+    );
     queryClient.setQueryData([GET_MY_USER_KEY], (await FetchMyUser()) ?? null);
 }
 
@@ -65,6 +77,9 @@ export function EndSession() {
     queryClient.removeQueries({ queryKey: [GET_ENROLLMENT_BY_ID_KEY] });
     queryClient.removeQueries({ queryKey: [GET_USER_BY_ID_KEY] });
     queryClient.removeQueries({ queryKey: [GET_USERS_BY_IDS_KEY] });
+    LESSON_KEYS.forEach((key) =>
+        queryClient.removeQueries({ queryKey: [key] })
+    );
 }
 
 export async function RefreshUserData() {
@@ -78,6 +93,7 @@ export async function RefreshUserData() {
             GET_LEARNING_TRACK_BY_ID_KEY,
             GET_LEARNING_TRACKS_KEY,
             GET_SPECIALIZED_USERS_KEY,
+            ...LESSON_KEYS,
         ].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
     );
 }

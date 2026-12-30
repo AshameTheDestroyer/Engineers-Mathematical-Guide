@@ -12,6 +12,7 @@ import { useLocalization } from "@/components/LocalizationProvider/LocalizationP
 
 import { useAdminControls } from "../components/AdminEditor";
 import { CourseResource } from "../components/AdminResources";
+import { CourseStatistics } from "../components/CourseStatistics";
 import { CourseContentEditor } from "../components/CourseContentEditor";
 
 import locales from "@localization/course_dashboard_page.json";
@@ -29,6 +30,10 @@ export const CourseDashboardPage: FC = () => {
             label: "content",
             Render: (id) => <CourseContentEditor courseID={id} />,
         },
+        more: {
+            label: "statistics",
+            Render: (id) => <CourseStatistics courseID={id} />,
+        },
     });
 
     return (
@@ -45,9 +50,13 @@ export const CourseDashboardPage: FC = () => {
                 actions={admin.actions}
                 className="max-h-[calc(100dvh-15rem)] grow [&_.cell[role=cell]]:place-content-center [&_.cell[role=cell]]:place-items-center"
                 {...coursesQuery}
+                data={coursesQuery.data?.map(({ locked, ...course }) => ({
+                    ...course,
+                    published: !locked,
+                }))}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
-                keys={ZodGetKeys(CourseSchema)}
+                keys={[...ZodGetKeys(CourseSchema).filter((key) => key != "locked"), "published"]}
                 keysClassNames={{
                     description:
                         "[&[role=cell]]:min-w-[32rem] [&[role=cell]]:text-wrap",
@@ -56,12 +65,12 @@ export const CourseDashboardPage: FC = () => {
                 prioritizedKeys={[
                     "image",
                     "title",
+                    "published",
                     "id",
                     "description",
                     "rating",
                     "rating-count",
                     "enrollment-count",
-                    "locked",
                     "tags",
                 ]}
                 loadingTypography={{
@@ -110,7 +119,7 @@ export const CourseDashboardPage: FC = () => {
                                     maximumFractionDigits: 1,
                                 }
                             ).format(value);
-                        case "locked":
+                        case "published":
                             return <BooleanBadge value={value} />;
                     }
                 }}

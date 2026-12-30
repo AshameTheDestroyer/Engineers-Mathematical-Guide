@@ -1,5 +1,6 @@
+import { IsPassword } from 'src/utils/password-policy';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class LoginDTO {
   @IsEmail()
@@ -7,8 +8,7 @@ export class LoginDTO {
   @ApiProperty()
   email: string;
   
-  @IsString()
-  @MinLength(8)
+  @IsPassword()
   @ApiProperty()
   password: string;
 }

@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { IsArray, IsOptional, ValidateNested } from "class-validator";
+import { IsArray, IsBoolean, IsOptional, ValidateNested } from "class-validator";
 import { LocalString } from "src/utils/local-string";
 
 export class CreateCourseDto {
@@ -67,5 +67,11 @@ export class CreateCourseDto {
         required: false
     })
     image: any;
+
+    @IsOptional()
+    @IsBoolean()
+    @Transform(({ value }) => value === true || value === 'true')
+    @ApiProperty({ required: false })
+    published?: boolean;
 
 }

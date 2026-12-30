@@ -1,8 +1,22 @@
+.math-parallax-scene {
+    --travel: 1;
+    contain: layout paint;
+    isolation: isolate;
+}
+
+/* Keep the edge fade, but do not blur the layers that are moving. */
 .math-parallax-scene,
 .math-parallax-scene.rectangular-blur > div {
     mask: var(--gradient);
-    backdrop-filter: blur(10px);
     -webkit-mask: var(--gradient);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.math-parallax-fade {
+    pointer-events: none;
+    z-index: 0;
+    backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
 
@@ -35,19 +49,38 @@
     );
 }
 
-.math-parallax-scene > div > div {
+.math-parallax-layer {
+    z-index: 1;
     animation-delay: 0;
     animation-fill-mode: normal;
     animation-direction: normal;
     animation-duration: var(--duration);
     animation-iteration-count: infinite;
     animation-timing-function: cubic-bezier(1, 1, 1, 1);
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+}
+
+.math-parallax-scene.is-paused .math-parallax-layer {
+    animation-play-state: paused;
+    will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .math-parallax-scene {
+        --travel: 0.35;
+    }
+
+    .math-parallax-layer {
+        animation-duration: calc(var(--duration, 25s) * 3);
+        animation-timing-function: linear;
+    }
 }
 
 @keyframes math-equation-movement1 {
     0% {
         opacity: 0;
-        transform: translate(0, 0);
+        transform: translate3d(0, 0, 0);
     }
     20%,
     80% {
@@ -55,14 +88,18 @@
     }
     100% {
         opacity: 0;
-        transform: translate(calc(-100% * var(--x)), calc(-100% * var(--y)));
+        transform: translate3d(
+            calc(-100% * var(--x) * var(--travel)),
+            calc(-100% * var(--y) * var(--travel)),
+            0
+        );
     }
 }
 
 @keyframes math-equation-movement2 {
     0% {
         opacity: 0;
-        transform: translate(calc(100% * var(--x)), 0%);
+        transform: translate3d(calc(100% * var(--x) * var(--travel)), 0%, 0);
     }
     20%,
     80% {
@@ -70,14 +107,18 @@
     }
     100% {
         opacity: 0;
-        transform: translate(0%, calc(-100% * var(--y)));
+        transform: translate3d(0%, calc(-100% * var(--y) * var(--travel)), 0);
     }
 }
 
 @keyframes math-equation-movement3 {
     0% {
         opacity: 0;
-        transform: translate(calc(100% * var(--x)), calc(100% * var(--y)));
+        transform: translate3d(
+            calc(100% * var(--x) * var(--travel)),
+            calc(100% * var(--y) * var(--travel)),
+            0
+        );
     }
     20%,
     80% {
@@ -85,14 +126,14 @@
     }
     100% {
         opacity: 0;
-        transform: translate(0%, 0%);
+        transform: translate3d(0%, 0%, 0);
     }
 }
 
 @keyframes math-equation-movement4 {
     0% {
         opacity: 0;
-        transform: translate(0, calc(100% * var(--y)));
+        transform: translate3d(0, calc(100% * var(--y) * var(--travel)), 0);
     }
     20%,
     80% {
@@ -100,6 +141,6 @@
     }
     100% {
         opacity: 0;
-        transform: translate(calc(-100% * var(--x)), 0%);
+        transform: translate3d(calc(-100% * var(--x) * var(--travel)), 0%, 0);
     }
 }

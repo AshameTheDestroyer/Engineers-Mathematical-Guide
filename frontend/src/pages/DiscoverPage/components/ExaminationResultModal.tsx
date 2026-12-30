@@ -1,7 +1,11 @@
 import { RefreshUserData, useMain } from "@/contexts";
 import { Examination } from "@/services/Backend";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { useStudyText } from "@/hooks/useStudyText";
+import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { createPortal } from "react-dom";
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon/Icon";
 import { twJoin, twMerge } from "tailwind-merge";
 import { Modal } from "@/components/Modal/Modal";
@@ -17,6 +21,7 @@ import Fireworks from "react-canvas-confetti/dist/presets/fireworks";
 import { useGetLessonByID } from "@/services/Lessons/useGetLessonByID";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
+import { RetakeNotice, useRetakeRules } from "./RetakeRules";
 import { useExamination } from "@/components/ExaminationProvider/ExaminationProvider";
 
 import face_sad_icon from "@icons/face_sad.svg";
@@ -44,8 +49,16 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         TerminateExamination,
         CheckMyAnswers,
         SubmitExamination,
+        StartExamination,
     } = useExamination();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const rules = useRetakeRules(
+        examinationInformation?.moduleID,
+        examinationInformation?.["finishes-at"] ?? "",
+        examinationInformation?.result?.passed == false && !examinationInformation["check-my-answers"]
+    );
+    const T = useStudyText();
+    const Navigate = useNavigate();
 
     const { data: examination } = useGetLessonByID(
         examinationInformation?.courseID,
@@ -58,18 +71,13 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         }
     );
 
-    const [results, setResults] = useState<{
-        rank: Rank;
-        time: string;
-        grade: string;
-        points: string;
-    }>();
 
-    useEffect(() => {
-        if (examinationInformation == null) {
-            setResults(undefined);
-        }
-    }, [examinationInformation == null]);
+    const results =
+        examinationInformation?.result != null && examination != null
+            ? ToResults(examinationInformation)
+            : undefined;
+
+    type ResultKey = ReturnType<typeof ToResults>;
 
     const rankInformation = useMemo(() => {
         if (results == null) {
@@ -144,13 +152,21 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         const finishTime = new Date(finishedAt).getTime();
         const difference = Math.max(0, finishTime - startTime);
 
-        const totalMinutes = Math.floor(difference / 1000 / 60);
-        const clampedMinutes = Math.min(totalMinutes, examinationTime);
-
-        return `${clampedMinutes.toString().padStart(2, "0")}:00`;
+        const totalSeconds = Math.min(
+            Math.round(difference / 1000),
+            examinationTime * 60
+        );
+        const pad = (value: number) => value.toString().padStart(2, "0");
+        return `${pad(Math.floor(totalSeconds / 60))}:${pad(totalSeconds % 60)}`;
     }
 
-    function CalculateRank(grade: number): Rank {
+    function CalculateRank(grade: number, passed: boolean): Rank {
+        if (!passed) {
+            return grade < 40 ? "failed" : "close";
+        }
+        if (grade < 80) {
+            return "passed";
+        }
         return (
             [
                 { limit: 20, rank: "failed" },
@@ -162,11 +178,13 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
         ).find((level) => grade < level.limit)!.rank;
     }
 
-    function ToResults(examination_: Examination): typeof results & {} {
+    function ToResults(examination_: Examination) {
         const finishesAt = new Date(examination_["finishes-at"]);
-        const startedAt = new Date(
-            finishesAt.getTime() - examination.time * 60 * 1000
-        ).toISOString();
+        const startedAt =
+            examination_["started-at"] ??
+            new Date(
+                finishesAt.getTime() - examination.time * 60 * 1000
+            ).toISOString();
 
         const time = CalculateTime(
             startedAt,
@@ -174,13 +192,13 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
             examination.time
         );
 
-        const { grade, XP } = examination_.result!;
+        const { grade, XP, passed } = examination_.result!;
 
         return {
             time,
-            rank: CalculateRank(grade),
+            rank: CalculateRank(grade, passed),
             grade: `${grade}%`,
-            points: `${XP} XP`,
+            points: T("xp", `${XP}`),
         };
     }
 
@@ -217,11 +235,16 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                     onClick={(_e) => {
                         setIsSubmitting(true);
                         SubmitExamination()
-                            .then((graded) => {
-                                setResults(ToResults(graded));
-                                return RefreshUserData();
+                            .then(() => RefreshUserData())
+                            .catch((error) => {
+                                console.error(error);
+                                const status = axios.isAxiosError(error)
+                                    ? error.response?.status
+                                    : undefined;
+                                if ([403, 404, 409].includes(status ?? 0)) {
+                                    TerminateExamination();
+                                }
                             })
-                            .catch(console.error)
                             .finally(() => setIsSubmitting(false));
                     }}
                 >
@@ -291,7 +314,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                     <div className="columns-3 gap-4">
                         {(
                             ["time", "points", "grade"] as Array<
-                                keyof Omit<typeof results & {}, "rank">
+                                keyof Omit<ResultKey, "rank">
                             >
                         ).map((key, i) => (
                             <Flexbox
@@ -311,7 +334,7 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                                 <div className="p-4">
                                     <Typography
                                         className="text-center font-bold max-sm:scale-125 max-sm:text-sm"
-                                        dir="ltr"
+                                        dir="auto"
                                         variant="p"
                                     >
                                         {results![key]}
@@ -330,13 +353,32 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                             </Flexbox>
                         ))}
                     </div>
+                    {examinationInformation?.result?.passed == false && (
+                      <>
+                        <RetakeNotice access={rules.access} />
+                        <Button
+                            className={rules.blocked ? "w-full opacity-50 grayscale" : "w-full"}
+                            variant="secondary"
+                            disabled={isSubmitting || rules.blocked}
+                            onClick={() => {
+                                setIsSubmitting(true);
+                                StartExamination(
+                                    examinationInformation.courseID,
+                                    examinationInformation.moduleID
+                                )
+                                    .catch((error) => {
+                                        if (!rules.Refused(error)) console.error(error);
+                                    })
+                                    .finally(() => setIsSubmitting(false));
+                            }}
+                        >
+                            {T("retake")}
+                        </Button>
+                      </>
+                    )}
                     <ButtonBox className="w-full">
                         <Button
-                            className={
-                                examinationInformation?.result?.passed
-                                    ? "flex-[0.4]"
-                                    : "flex-1"
-                            }
+                            className="flex-[0.4]"
                             onClick={(_e) => TerminateExamination()}
                         >
                             <Locale>
@@ -347,11 +389,21 @@ export const ExaminationResultModal: FC<ExaminationResultModalProps> = ({
                                 }
                             </Locale>
                         </Button>
-                        {examinationInformation?.result?.passed && (
+                        {examinationInformation?.result != null && (
                             <Button
                                 className="flex-1"
                                 variant="primary"
-                                onClick={(_e) => CheckMyAnswers()}
+                                onClick={(_e) => {
+                                    const { courseID, moduleID, lessonID } =
+                                        examinationInformation;
+                                    CheckMyAnswers();
+                                    Navigate(
+                                        DISCOVER_ROUTES.base.routes.lessonID.MapVariables(
+                                            { courseID, moduleID, lessonID }
+                                        ),
+                                        { replace: true }
+                                    );
+                                }}
                             >
                                 <Locale>
                                     {

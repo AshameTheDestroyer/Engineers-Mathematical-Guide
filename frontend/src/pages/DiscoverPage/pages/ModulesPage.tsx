@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { FC } from "react";
 import { useMain } from "@/contexts";
 import { twJoin } from "tailwind-merge";
@@ -5,6 +6,7 @@ import { useParams } from "react-router-dom";
 import { Title } from "@/components/Title/Title";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
+import { UnlockedBy } from "../components/LockedModule";
 import { ModuleCard } from "../components/ModuleCard";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
 import { CourseBanner } from "../components/CourseBanner";
@@ -26,6 +28,7 @@ import locales from "@localization/modules_page.json";
 
 export const ModulesPage: FC = () => {
     const { orientation } = useScreenSize();
+    const StudyText = useStudyText();
     const { isDarkThemed } = useThemeMode();
     const { direction, language, GetLocale } = useLocalization();
 
@@ -79,7 +82,7 @@ export const ModulesPage: FC = () => {
         (accumulator, module, i) => {
             accumulator.array.push({
                 value: (accumulator.counter += module["lesson-count"]),
-                label: `M${i + 1}`,
+                label: StudyText("module-short", `${i + 1}`),
             });
             return accumulator;
         },
@@ -126,7 +129,7 @@ export const ModulesPage: FC = () => {
 
     return (
         <Flexbox className="grow" variant="main" direction="column" gap="8">
-            <Title>{`Modules of ${course.title}`}</Title>
+            <Title>{StudyText("modules-of", course.title)}</Title>
             <CourseBanner course={course} />
 
             <Locale className="order-2 text-2xl font-bold" variant="h1">
@@ -147,6 +150,17 @@ export const ModulesPage: FC = () => {
                         className="flex-1"
                         courseID={course.id}
                         enrollment={enrollment}
+                        unlockedBy={
+                            modules.find(
+                                (other) =>
+                                    other.id ==
+                                    UnlockedBy(
+                                        modules.map((item) => item.id),
+                                        module.id,
+                                        enrollment
+                                    )
+                            )?.title
+                        }
                     />
                 ))}
             </Flexbox>

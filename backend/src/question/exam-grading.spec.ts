@@ -10,6 +10,10 @@ describe('exam grading', () => {
     expect(gradeExam(questions, [1, []])).toEqual({ grade: 0, XP: 0, passed: false });
   });
 
+  it('does not pass an exam with no questions', () => {
+    expect(gradeExam([], [])).toEqual({ grade: 0, XP: 0, passed: false });
+  });
+
   it('drops invalid and duplicate answers', () => {
     expect(sanitizeAnswer([1, 1, 9, 'x'], true)).toEqual([1]);
     expect(sanitizeAnswer([1], false)).toBeNull();
@@ -18,6 +22,7 @@ describe('exam grading', () => {
   it('hides answers from public questions', () => {
     const shown = toPublicQuestion(question(['a', 'b']));
     expect(shown).not.toHaveProperty('answer');
+    expect(shown).not.toHaveProperty('explanation');
     expect(shown.multiple).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { AppImage } from "@/services/AppImage";
 import { FC, useMemo } from "react";
 import { UserDTO } from "@/schemas/UserSchema";
@@ -26,6 +27,7 @@ export const ProfileAvatar: FC<ProfileAvatarProps> = ({
     className,
     ...props
 }) => {
+    const StudyText = useStudyText();
     const { isDarkThemed } = useThemeMode();
 
     const primaryOutlines = useOutlines([
@@ -55,7 +57,7 @@ export const ProfileAvatar: FC<ProfileAvatarProps> = ({
                 <Image
                     className="overflow-visible! [&>img]:bg-background-normal [&>img]:rounded-full"
                     source={user?.avatar ?? default_avatar}
-                    alternative={`Avatar of ${user?.name}'s Profile.`}
+                    alternative={StudyText("image-profile", user?.name)}
                     style={{
                         boxShadow: primaryOutlines,
                         filter:
@@ -69,7 +71,7 @@ export const ProfileAvatar: FC<ProfileAvatarProps> = ({
                 <Image
                     className="overflow-visible! [&>img]:bg-background-normal [&>img]:rounded-full"
                     source={user?.["personal-image"] ?? default_personal_image}
-                    alternative={`Personal Image of ${user?.name}'s Profile.`}
+                    alternative={StudyText("image-profile", user?.name)}
                     style={{
                         boxShadow: tertiaryOutlines,
                         filter:

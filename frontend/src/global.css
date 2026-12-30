@@ -12,16 +12,21 @@
 
 @font-face {
     font-family: "offline-font-en";
-    src: url("offline_font_en.ttf");
+    src: url("/offline_font_en.ttf");
 }
 
 @font-face {
     font-family: "offline-font-ar";
-    src: url("offline_font_ar.ttf");
+    src: url("/offline_font_ar.ttf");
 }
 
 :root {
     scroll-behavior: smooth;
+}
+
+mjx-container {
+    direction: ltr !important;
+    unicode-bidi: isolate;
 }
 
 body {
@@ -468,5 +473,12 @@ body.dark-themed {
 
     ::-webkit-scrollbar-thumb:hover {
         @apply bg-background-normal-hover;
+    }
+}
+
+/* On phones the floating assistant button would cover lesson and exam content. */
+@media (width < 40rem) {
+    body:has([data-lesson-page]) [data-assistant-button] {
+        display: none;
     }
 }

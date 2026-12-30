@@ -30,10 +30,23 @@ export const CourseResource: AdminResource = {
         title,
         description,
         detailedDescription,
+        {
+            name: "showcaseNotice",
+            label: "showcase-notice",
+            kind: "localized",
+            multiline: true,
+            shownBy: "showcase",
+        },
         image,
         tags,
         { name: "prerequisites", label: "prerequisites", kind: "courses" },
         { name: "postrequisites", label: "postrequisites", kind: "courses" },
+        {
+            name: "published",
+            label: "published",
+            kind: "select",
+            options: ["false", "true"],
+        },
     ],
     load: async (id) => {
         const [course, links] = await Promise.all([
@@ -42,13 +55,17 @@ export const CourseResource: AdminResource = {
         ]);
         return {
             ...course,
+            published: course.published ? "true" : "false",
             tags: links
                 .filter((link) => link.tag)
                 .map((link) => link.tag.title),
         };
     },
     save: async (id, { tags, ...data }) => {
-        const course = await AdminSave("courses", id, data);
+        const course = await AdminSave("courses", id, {
+            ...data,
+            published: data.published == "true" || data.published == true,
+        });
         await HTTPManager.patch(`/courses-tags/to-course/${course.id}`, {
             tags,
         });
@@ -124,12 +141,7 @@ export const UserResource: AdminResource = {
         { name: "name", label: "name", kind: "localized", required: true },
         { name: "surname", label: "surname", kind: "localized" },
         { name: "bio", label: "bio", kind: "localized", multiline: true },
-        {
-            name: "phoneNumber",
-            label: "phone",
-            kind: "text",
-            required: true,
-        },
+        { name: "phoneNumber", label: "phone", kind: "text" },
         { name: "country", label: "country", kind: "text", required: true },
         { name: "city", label: "city", kind: "text" },
         {

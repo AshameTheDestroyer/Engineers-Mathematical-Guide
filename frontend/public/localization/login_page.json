@@ -1,4 +1,6 @@
 {
+    "invalid-credentials": {"en": "Incorrect email or password. Please try again.", "ar": "البريد الإلكتروني أو كلمة المرور غير صحيحة. حاول مرة أخرى."},
+    "failed": {"en": "Could not log in. Check your connection and try again.", "ar": "تعذّر تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى."},
     "title": {
         "en": "Enter your information",
         "ar": "أدخلْ مَعلوماتِك"
@@ -43,8 +45,8 @@
                     "ar": "يَجبُ على كَلمةِ المُرورِ أنْ تَتألّفَ مِن أكثرِ مِن 8 حُروف."
                 },
                 "maximum": {
-                    "en": "Password should not exceed 20 characters.",
-                    "ar": "يَجبُ على كَلمةِ المُرورِ ألّا تَتعدّى 20 حَرفاً."
+                    "en": "Password should not exceed 72 characters.",
+                    "ar": "يَجبُ على كَلمةِ المُرورِ ألّا تَتعدّى 72 حَرفاً."
                 }
             }
         }

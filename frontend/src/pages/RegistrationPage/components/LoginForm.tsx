@@ -17,11 +17,15 @@ import locales from "@localization/login_page.json";
 export type LoginFormProps = {
     mutationProps: MutationProps;
     SubmitData: (data: LoginDTO) => void;
+    error?: "invalid-credentials" | "failed";
+    ClearError?: () => void;
 };
 
 export const LoginForm: FC<LoginFormProps> = ({
     SubmitData,
     mutationProps,
+    error,
+    ClearError,
 }) => {
     const { GetLocale, GetErrorLocale, language } = useLocalization();
 
@@ -61,7 +65,7 @@ export const LoginForm: FC<LoginFormProps> = ({
             }
             buttons={
                 <>
-                    <Button type="reset" onClick={(_e) => reset()}>
+                    <Button type="reset" onClick={(_e) => (reset(), ClearError?.())}>
                         <Locale>{locales.buttons.clear}</Locale>
                     </Button>
                     <StateButton
@@ -119,6 +123,14 @@ export const LoginForm: FC<LoginFormProps> = ({
                     language
                 )}
             />
+            {error != null && (
+                <p
+                    role="alert"
+                    className="text-vibrant-red-normal border-vibrant-red-normal col-span-full rounded-xl border-2 px-4 py-2 font-bold"
+                >
+                    {GetLocale(locales[error], language)}
+                </p>
+            )}
         </Form>
     );
 };

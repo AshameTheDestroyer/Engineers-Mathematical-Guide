@@ -4,7 +4,8 @@ import { LocalStorageManager } from "@/managers/LocalStorageManager";
 import { EnvironmentVariables } from "@/managers/EnvironmentVariables";
 import { CourseDTO, DetailedCourseDTO } from "@/schemas/CourseSchema";
 import { ModuleDTO } from "@/schemas/ModuleSchema";
-import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
+import { HasValidPracticeChoices, LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
+import { Entry, EntryShape, ToEntryShape } from "@/schemas/EntrySchema";
 import { QuestionDTO, QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { EnrollmentDTO } from "@/schemas/EnrollmentSchema";
 import { DetailedUserDTO, RoleEnum, UserDTO } from "@/schemas/UserSchema";
@@ -16,6 +17,8 @@ import {
 } from "@/schemas/MathEquationSchema";
 
 import countries from "@json/countries.json";
+import studyText from "@localization/study.json";
+import { ParseLessonMarkdown } from "@/functions/ParseLessonMarkdown";
 
 type LocalString = { en?: string; ar?: string } | string | undefined;
 
@@ -24,6 +27,8 @@ type BackendCourse = {
     title: LocalString;
     description: LocalString;
     detailedDescription?: LocalString;
+    showcase?: boolean;
+    showcaseNotice?: LocalString;
     image?: string;
     enrollmentCount?: number;
     ratingsCount?: number;
@@ -31,6 +36,7 @@ type BackendCourse = {
     prerequisites?: Array<string>;
     postrequisites?: Array<string>;
     chapters?: Array<string>;
+    published?: boolean;
 };
 
 type BackendChapter = {
@@ -38,12 +44,16 @@ type BackendChapter = {
     title: LocalString;
     description: LocalString;
     quizDuration?: number;
+    quizLength?: number | null;
     quizXP?: number;
     sortNumber?: number;
     quizQuestions?: Array<string>;
     lessons?: Array<string>;
     courseId: string;
+    draft?: boolean;
 };
+
+type PracticeItem = NonNullable<LessonDTO["practice"]>[number];
 
 type BackendLesson = {
     id: string;
@@ -54,14 +64,25 @@ type BackendLesson = {
     duration?: number;
     type: "video" | "reading";
     XP?: number;
+    ready?: boolean;
+    practice?: Array<Partial<EntryShape> & {
+        id: string;
+        generated?: boolean;
+        question?: LocalString;
+        options?: Array<string>;
+        optionsAr?: Array<string>;
+        multiple?: boolean;
+    }>;
 };
 
-type BackendQuestion = {
+type BackendQuestion = Partial<EntryShape> & {
     id: string;
     question: LocalString;
     options: Array<string>;
+    optionsAr?: Array<string>;
     multiple?: boolean;
     XP?: number;
+    lesson?: { lessonNum: number; title: LocalString } | null;
 };
 
 export type UserSettings = {
@@ -111,11 +132,14 @@ type BackendEnrollment = {
     id: string;
     userId: string;
     courseId: string;
-    chapterNum?: number;
+    completedChapters?: Array<string>;
+    currentChapter?: string | null;
     lessonNum?: number;
     canDoExam?: boolean;
     progress?: number;
     grades?: Record<string, number>;
+    lastStudied?: string;
+    exam?: { startedAt?: string } | null;
     course: BackendCourse;
 };
 
@@ -191,6 +215,17 @@ function Text(value: LocalString): string {
     return value[language] || value.en || value.ar || "";
 }
 
+function PublishedText(value: LocalString): string {
+    if (value == null) {
+        return "";
+    }
+    if (typeof value == "string") {
+        return value;
+    }
+    const language = LocalStorageManager.Instance.items.language as "en" | "ar";
+    return value[language] ?? "";
+}
+
 function ImageURL(
     resource: "courses" | "user" | "learning-tracks",
     filename?: string
@@ -202,15 +237,16 @@ function ImageURL(
 
 const inflight = new Map<string, Promise<unknown>>();
 
-async function Get<T>(path: string): Promise<T> {
+async function Get<T>(path: string, localize = true): Promise<T> {
     const language =
         LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
-    const key = `${LocalStorageManager.Instance.items.token ?? ""} ${language} ${path}`;
+    const key = `${LocalStorageManager.Instance.items.token ?? ""} ${localize ? language : "raw"} ${path}`;
     let request = inflight.get(key) as Promise<T> | undefined;
     if (request == null) {
-        request = HTTPManager.get<T>(path, {
-            headers: { "X-Language": language },
-        })
+        request = HTTPManager.get<T>(
+            path,
+            localize ? { headers: { "X-Language": language } } : undefined
+        )
             .then((response) => response.data)
             .finally(() => inflight.delete(key));
         inflight.set(key, request);
@@ -241,7 +277,8 @@ async function GetAll<T>(resource: string): Promise<Array<T>> {
 
 async function GetMany<T extends { id: string }>(
     resource: string,
-    ids: Array<string>
+    ids: Array<string>,
+    localize = true
 ): Promise<Array<T>> {
     const valid = ids.filter(IsObjectID);
     if (valid.length == 0) {
@@ -254,7 +291,8 @@ async function GetMany<T extends { id: string }>(
     const pages = await Promise.all(
         chunks.map((chunk) =>
             Get<Page<T>>(
-                `/${resource}?ids=${chunk.join(",")}&page=1&limit=${chunk.length}`
+                `/${resource}?ids=${chunk.join(",")}&page=1&limit=${chunk.length}`,
+                localize
             )
         )
     );
@@ -324,7 +362,7 @@ function ToCourse(
             Math.round(course.enrollmentCount ?? 0)
         ),
         tags: tags.get(course.id) ?? [],
-        locked: (course.chapters ?? []).length == 0,
+        locked: course.published == false || (course.chapters ?? []).length == 0,
     };
 }
 
@@ -362,7 +400,10 @@ export async function FetchCourse(
     }
     const [tags, chapters, students] = await Promise.all([
         GetTags(),
-        GetMany<BackendChapter>("chapters", course.chapters ?? []),
+        // Drafts are edited in the dashboard. Study screens show what students see, for admins too.
+        GetMany<BackendChapter>("chapters", course.chapters ?? []).then((all) =>
+            all.filter((chapter) => !chapter.draft)
+        ),
         Get<Array<{ username: string; grade: number }>>(
             `/user-passed-courses/course/${course.id}`
         ),
@@ -372,6 +413,9 @@ export async function FetchCourse(
     return {
         ...ToCourse(course, tags),
         modules: chapters.map((chapter) => chapter.id),
+        "showcase-notice": course.showcase
+            ? PublishedText(course.showcaseNotice)
+            : undefined,
         "detailed-description":
             Text(course.detailedDescription) || Text(course.description),
         prerequisites: course.prerequisites ?? [],
@@ -384,7 +428,8 @@ export async function FetchCourse(
 
 /* Chapters */
 
-const HasExam = (chapter: BackendChapter) => (chapter.quizDuration ?? 0) > 0;
+const HasExam = (chapter: BackendChapter) =>
+    (chapter.quizDuration ?? 0) > 0 && (chapter.quizQuestions ?? []).length > 0;
 
 const LessonCount = (chapter: BackendChapter) =>
     (chapter.lessons ?? []).length + (HasExam(chapter) ? 1 : 0);
@@ -416,13 +461,28 @@ export async function FetchModule(
 
 /* Lessons and exams */
 
-function ToQuestion(question: BackendQuestion): QuestionDTO {
+function InLanguage(value: LocalString, language: "en" | "ar"): string {
+    return typeof value == "string" ? value : (value?.[language] ?? "");
+}
+
+function ToQuestion(
+    question: BackendQuestion,
+    language: "en" | "ar" = LocalStorageManager.Instance.items.language == "ar"
+        ? "ar"
+        : "en"
+): QuestionDTO {
+    const options = (
+        language == "ar" ? (question.optionsAr ?? []) : question.options
+    ).slice(0, 4);
     const base = {
-        title: Text(question.question),
-        options: question.options.slice(0, 4),
+        title: InLanguage(question.question, language),
+        options,
         points: Math.max(0, Math.round(question.XP ?? 0)),
     };
-    return question.multiple
+    const shape = ToEntryShape(question);
+    if (shape != null) return { ...base, options: [], shape, type: QuestionTypeEnum.choose };
+    const multiple = question.multiple == true;
+    return multiple
         ? { ...base, type: QuestionTypeEnum.select, answers: [] }
         : { ...base, type: QuestionTypeEnum.choose };
 }
@@ -436,38 +496,68 @@ export async function FetchLessons(
         return [];
     }
     const [lessons, questions] = await Promise.all([
-        GetMany<BackendLesson>("lessons", chapter.lessons ?? []),
+        GetMany<BackendLesson>("lessons", chapter.lessons ?? [], false),
         HasExam(chapter)
-            ? GetMany<BackendQuestion>("questions", chapter.quizQuestions ?? [])
+            ? GetMany<BackendQuestion>(
+                  "questions",
+                  chapter.quizQuestions ?? [],
+                  false
+              )
             : Promise.resolve([]),
     ]);
+    const language =
+        LocalStorageManager.Instance.items.language == "ar" ? "ar" : "en";
 
     const result: Array<LessonDTO> = lessons.map((lesson, i) => {
+        const practice = (lesson.practice ?? []).flatMap((problem): Array<PracticeItem> => {
+            const question = PublishedText(problem.question);
+            const shape = ToEntryShape(problem);
+            if (shape != null) {
+                return question != ""
+                    ? [{ id: problem.id, question, options: [], multiple: false, shape, generated: problem.generated == true }]
+                    : [];
+            }
+            const options =
+                (language == "ar" ? problem.optionsAr : problem.options) ?? [];
+            return question != "" &&
+                HasValidPracticeChoices(options.length) &&
+                options.every((option) => option.trim() != "")
+                ? [{
+                      id: problem.id,
+                      question,
+                      options,
+                      multiple: problem.multiple == true,
+                  }]
+                : [];
+        });
         const base = {
             id: `${lesson.id}-${i + 1}`,
-            title: Text(lesson.title),
+            title: PublishedText(lesson.title),
+            "backend-id": lesson.id,
+            ready:
+                lesson.ready != false &&
+                PublishedText(lesson.content) != "" &&
+                PublishedText(lesson.title) != "",
+            practice,
         };
         const duration = Math.max(0, Math.round(lesson.duration ?? 0));
-        return lesson.type == "video"
-            ? {
-                  ...base,
-                  type: LessonTypeEnum.video,
-                  url: lesson.video ?? "",
-                  duration,
-              }
-            : {
-                  ...base,
-                  type: LessonTypeEnum.reading,
-                  "estimated-reading-time": duration,
-              };
+        return {
+            ...base,
+            type: LessonTypeEnum.reading,
+            "estimated-reading-time": duration,
+        };
     });
 
     if (HasExam(chapter)) {
         result.push({
             id: `${chapter.id}-${result.length + 1}`,
-            title: `${Text({ en: "Examination", ar: "الامتِحان" })}: ${Text(chapter.title)}`,
+            title: `${Text(studyText["examination"])}: ${PublishedText(chapter.title) || Text(chapter.title)}`,
             type: LessonTypeEnum.examination,
-            questions: questions.map(ToQuestion),
+            questions: questions.map((question) => ToQuestion(question)),
+            asked:
+                chapter.quizLength != null && chapter.quizLength > 0
+                    ? Math.min(chapter.quizLength, questions.length)
+                    : questions.length,
             time: Math.round(chapter.quizDuration ?? 0),
         });
     }
@@ -487,19 +577,56 @@ export async function FetchLesson(
 }
 
 export async function FetchLessonContent(id: string | undefined) {
-    const lesson = await GetOne<BackendLesson>("lessons", id?.split("-")[0]);
-    const content = Text(lesson?.content);
+    const lessonID = id?.split("-")[0];
+    const lesson = IsObjectID(lessonID)
+        ? await Get<BackendLesson>(`/lessons/${lessonID}`, false)
+        : undefined;
+    const content = PublishedText(lesson?.content);
     if (content == "") {
         return [];
     }
-    try {
-        const parsed = JSON.parse(content);
-        return Array.isArray(parsed) ? parsed : [];
-    } catch {
-        return content
-            .split(/\n\s*\n/)
-            .map((paragraph) => ({ element: "p", children: paragraph }));
-    }
+    return ParseLessonMarkdown(content);
+}
+
+/** The values drawn for one generated problem, already written into its question. */
+export type PracticeDraw = { problem: string; values: Array<number>; question: { en?: string; ar?: string } };
+
+/** Solved practice of the signed-in student in a lesson, and the numbers drawn for it. */
+export async function FetchPracticeStatus(lessonID: string) {
+    return await Get<{ solved: Array<string>; draws?: Array<PracticeDraw> }>(
+        `/lessons/${lessonID}/practice`,
+        false
+    );
+}
+
+export async function DrawPracticeNumbers(lessonID: string, problem: string) {
+    return (await HTTPManager.post<PracticeDraw>(`/lessons/${lessonID}/practice/numbers`, { problem })).data;
+}
+
+export async function CheckLessonPractice(
+    lessonID: string,
+    problem: string,
+    answer: Array<number> | Entry,
+    drawn?: Array<number>,
+    submission?: string
+) {
+    return (
+        await HTTPManager.post<{
+            solved: Array<string>;
+            correct: boolean;
+            correctOptions: Array<number>;
+            expected?: Entry;
+            explanation: LocalString;
+        }>(`/lessons/${lessonID}/practice`, {
+            problem,
+            submission,
+            ...(typeof answer == "string"
+                ? { value: answer, drawn }
+                : typeof answer[0] == "string"
+                  ? { values: answer }
+                  : { answer }),
+        })
+    ).data;
 }
 
 /* Math equations */
@@ -702,7 +829,7 @@ export type ProfileChanges = {
     surname?: string;
     gender: Gender;
     country: string;
-    "phone-number": string;
+    "phone-number"?: string;
     city?: string;
     biography?: string;
 };
@@ -721,8 +848,8 @@ export async function UpdateProfile(changes: ProfileChanges) {
         name: LocalizedText(changes.name),
         surname: LocalizedText(changes.surname ?? ""),
         bio: LocalizedText(changes.biography ?? ""),
-        phoneNumber: changes["phone-number"],
-        country: changes.country,
+        phoneNumber: changes["phone-number"] ?? "",
+        country: changes.country || undefined,
         city: changes.city ?? "",
         type: changes.gender,
     });
@@ -832,6 +959,17 @@ export async function ToggleEnrollment(courseID: string) {
     }
 }
 
+export async function EnrollInCourse(courseID: string) {
+    const me = GetSessionUserID();
+    if (me == null) {
+        return;
+    }
+    if ((await GetEnrollments(me)).some((item) => item.courseId == courseID)) {
+        return;
+    }
+    await HTTPManager.post("/user-enrolled-courses", { courseId: courseID });
+}
+
 async function FindEnrollment(courseID: string | undefined) {
     const me = GetSessionUserID();
     if (me == null || courseID == null) {
@@ -850,6 +988,36 @@ async function FindEnrollment(courseID: string | undefined) {
     return { enrollment, chapters };
 }
 
+/** When the student last enrolled, advanced or began the running exam in a course. */
+function LastActivity({ id, lastStudied, exam }: BackendEnrollment) {
+    // Older records may lack a date. The start of an id holds its creation time in seconds.
+    const created = parseInt(id.slice(0, 8), 16) * 1000;
+    return Math.max(
+        ...[created, Date.parse(lastStudied ?? ""), Date.parse(exam?.startedAt ?? "")].filter(
+            Number.isFinite
+        ),
+        0
+    );
+}
+
+/**
+ * The courses the signed-in student is enrolled in, the one to continue first:
+ * unfinished before finished, and within each the most recently studied.
+ */
+export async function FetchEnrolledCourseIDs(): Promise<Array<string>> {
+    const me = GetSessionUserID();
+    if (me == null) {
+        return [];
+    }
+    return (await GetEnrollments(me))
+        .sort(
+            (a, b) =>
+                Number(a.currentChapter == null) - Number(b.currentChapter == null) ||
+                LastActivity(b) - LastActivity(a)
+        )
+        .map((enrollment) => enrollment.courseId);
+}
+
 export async function FetchEnrollment(
     courseID: string | undefined,
     username: string | undefined
@@ -859,26 +1027,55 @@ export async function FetchEnrollment(
     }
     const found = await FindEnrollment(courseID);
     if (found == null) {
-        return undefined;
+        const me = GetSessionUserID();
+        if (me == null || courseID == null) {
+            return undefined;
+        }
+        const passed = await Get<Array<BackendPassedCourse>>(
+            `/user-passed-courses/user/${me}`
+        );
+        if (!passed.some((item) => item.courseId == courseID)) {
+            return undefined;
+        }
+        const course = await GetOne<BackendCourse>("courses", courseID);
+        const chapters = await GetMany<BackendChapter>(
+            "chapters",
+            course?.chapters ?? []
+        );
+        return {
+            course: courseID,
+            username,
+            progress: chapters.map((chapter) => ({
+                module: chapter.id,
+                "finished-lessons": LessonCount(chapter),
+                grade: passed.find((item) => item.courseId == courseID)?.grade,
+            })),
+        };
     }
     const { enrollment, chapters } = found;
-    const chapterNum = enrollment.chapterNum ?? 1;
     const lessonNum = enrollment.lessonNum ?? 1;
+    const completed = enrollment.completedChapters ?? [];
+    const current = enrollment.currentChapter ?? undefined;
 
     return {
         course: enrollment.courseId,
         username,
-        progress: chapters.slice(0, chapterNum).map((chapter, i) => {
-            const count = LessonCount(chapter);
-            return {
-                module: chapter.id,
-                "finished-lessons":
-                    i < chapterNum - 1
-                        ? count
-                        : Math.min(count, Math.max(0, lessonNum - 1)),
-                grade: enrollment.grades?.[chapter.id],
-            };
-        }),
+        current,
+        // Only open modules appear here.
+        progress: chapters
+            .filter((chapter) => chapter.id == current || completed.includes(chapter.id))
+            .map((chapter) => {
+                const count = LessonCount(chapter);
+                return {
+                    module: chapter.id,
+                    "finished-lessons":
+                        chapter.id != current
+                            ? count
+                            : // Only passing the exam finishes the last step of the current module.
+                              Math.max(0, Math.min(count - 1, lessonNum - 1)),
+                    grade: enrollment.grades?.[chapter.id],
+                };
+            }),
     };
 }
 
@@ -905,21 +1102,52 @@ export async function CompleteLesson(
 
 /* Exams */
 
-type ExamAnswer = number | Array<number> | null;
+type ExamAnswer = number | Array<number> | Entry | null;
+
+/** The outcome of each typed answer, stored when the exam was graded. */
+type KeyResult = { kind: EntryShape["kind"]; expected: Entry; correct: boolean };
 
 export type ExamResult = {
+    keys?: Array<KeyResult | null>;
     grade: number;
     XP: number;
     passed: boolean;
     solutions: Array<Array<number>>;
+    explanations?: Array<LocalString>;
 };
 
+/** The questions one attempt was given, in the order it shows them. */
+export type ExamQuestion = QuestionDTO & {
+    /** The lesson that teaches this question, given in reviews. */
+    lesson?: { number: string; title: string };
+};
+
+type ExamCopy = Array<{ en: ExamQuestion; ar: ExamQuestion }>;
+
+function ToExamQuestion(
+    question: BackendQuestion,
+    language: "en" | "ar"
+): ExamQuestion {
+    const { lesson } = question;
+    return {
+        ...ToQuestion(question, language),
+        lesson: lesson
+            ? {
+                  number: String(lesson.lessonNum),
+                  title: InLanguage(lesson.title, language),
+              }
+            : undefined,
+    };
+}
+
 export type Examination = {
+    questions?: ExamCopy;
     courseID: string;
     moduleID: string;
     lessonID: string;
     finalized: boolean;
     "check-my-answers": boolean;
+    "started-at"?: string;
     "finished-at"?: string | null;
     "finishes-at": string;
     "last-tab": number;
@@ -931,9 +1159,11 @@ type BackendExam = {
     courseId: string;
     chapterId: string;
     lessonNum: number;
+    startedAt?: string;
     finishesAt: string;
     finalizedAt?: string | null;
     answers: Array<ExamAnswer>;
+    questions?: Array<BackendQuestion>;
     tab: number;
     result?: ExamResult | null;
 };
@@ -942,11 +1172,17 @@ const EXAM_PATH = "/user-enrolled-courses/exam";
 
 function ToExamination(exam: BackendExam): Examination {
     return {
+        // Both languages, because an attempt outlives a change of language.
+        questions: exam.questions?.map((question) => ({
+            en: ToExamQuestion(question, "en"),
+            ar: ToExamQuestion(question, "ar"),
+        })),
         courseID: exam.courseId,
         moduleID: exam.chapterId,
         lessonID: String(exam.lessonNum),
         finalized: exam.finalizedAt != null,
         "check-my-answers": false,
+        "started-at": exam.startedAt,
         "finished-at": exam.finalizedAt,
         "finishes-at": exam.finishesAt,
         "last-tab": exam.tab,
@@ -962,6 +1198,26 @@ export async function FetchExamination() {
     return data.exam == null ? undefined : ToExamination(data.exam);
 }
 
+export async function FetchExamReview(moduleID: string) {
+    const { data } = await HTTPManager.get<{ exam: BackendExam | null }>(
+        `${EXAM_PATH}/review/${moduleID}`
+    );
+    return data.exam == null ? undefined : ToExamination(data.exam);
+}
+
+export type ExamAccess = {
+    limit: number | null;
+    left: number | null;
+    waitMinutes: number | null;
+    blocked: "limit" | "wait" | null;
+    retryAt: string | null;
+    now: string;
+};
+
+export async function FetchExamAccess(moduleID: string) {
+    return (await HTTPManager.get<ExamAccess>(`${EXAM_PATH}/access/${moduleID}`)).data;
+}
+
 export async function BeginExamination(courseID: string, moduleID: string) {
     const { data } = await HTTPManager.post<BackendExam>(EXAM_PATH, {
         courseId: courseID,
@@ -975,10 +1231,11 @@ export async function SaveExamination(changes: {
     tab?: number;
     finalized?: boolean;
 }) {
-    await HTTPManager.patch(EXAM_PATH, {
+    const { data } = await HTTPManager.patch<BackendExam>(EXAM_PATH, {
         ...changes,
         answers: changes.answers?.map((answer) => answer ?? null),
     });
+    return data.answers;
 }
 
 export async function GradeExamination() {
@@ -1122,6 +1379,6 @@ export async function SetProfileImage(
     body.append("image", file);
     await HTTPManager.post(path, body, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 30000,
+        timeout: 120000,
     });
 }

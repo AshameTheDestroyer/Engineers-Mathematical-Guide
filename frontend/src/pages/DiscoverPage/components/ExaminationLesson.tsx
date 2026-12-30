@@ -1,8 +1,21 @@
-import { z } from "zod";
 import { useMain } from "@/contexts";
+import { Link, useSearchParams } from "react-router-dom";
 import { twJoin } from "tailwind-merge";
 import { Icon } from "@/components/Icon/Icon";
-import { FC, useEffect, useState } from "react";
+import { FC, ReactNode, useEffect, useState } from "react";
+import { useStudyText } from "@/hooks/useStudyText";
+import {
+    Examination,
+    ExamQuestion,
+    FetchExamReview,
+} from "@/services/Backend";
+import { Entry } from "@/schemas/EntrySchema";
+import { ExamEntry, ExamEntryReview } from "./ExamEntry";
+import { RetakeNotice, useRetakeRules } from "./RetakeRules";
+import { ExamAccess } from "@/services/Backend";
+import { RefreshUserData } from "@/contexts";
+import { useGetCourseByID } from "@/services/Courses/useGetCourseByID";
+import { DISCOVER_ROUTES } from "@/routes/discover.routes";
 import { Button } from "@/components/Button/Button";
 import { Locale } from "@/components/Locale/Locale";
 import { Flexbox } from "@/components/Flexbox/Flexbox";
@@ -10,14 +23,13 @@ import { QuestionTypeEnum } from "@/schemas/QuestionSchema";
 import { ButtonBox } from "@/components/ButtonBox/ButtonBox";
 import { Typography } from "@/components/Typography/Typography";
 import { LessonDTO, LessonTypeEnum } from "@/schemas/LessonSchema";
-import { useSchematicQueryParams } from "@/hooks/useSchematicQueryParams";
 import { QuestionContainer, QuestionContainerProps } from "./QuestionContainer";
+import { FormulaText, UnbrokenFormulas } from "@/components/MathExpression/FormulaText";
 import { useThemeMode } from "@/components/ThemeModeProvider/ThemeModeProvider";
 import { useExamination } from "@/components/ExaminationProvider/ExaminationProvider";
 import { useLocalization } from "@/components/LocalizationProvider/LocalizationProvider";
 import { SearchResultDisplay } from "@/components/SearchResultDisplay/SearchResultDisplay";
 
-import check_icon from "@icons/check.svg";
 import arrow_icon from "@icons/arrow.svg";
 import warning_icon from "@icons/warning.svg";
 import hourglass_icon from "@icons/hourglass.svg";
@@ -27,17 +39,12 @@ import locales from "@localization/modules_page.json";
 
 import "./examination_lesson.css";
 
-export const ExaminationLessonQueryParamsSchema = z.object({
-    tab: z
-        .string({ required_error: "required" })
-        .regex(/\d*/, "pattern")
-        .default("0"),
-});
-
 export type ExaminationLessonProps = {
     courseID: string;
     moduleID: string;
     lessonID: string;
+    prompt?: ReactNode;
+    notice?: ReactNode;
     enrollment: "passed" | "enrolled" | "unenrolled";
     lesson: LessonDTO & { type: LessonTypeEnum.examination };
 };
@@ -48,30 +55,85 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     moduleID,
     lessonID,
     enrollment,
+    prompt,
+    notice,
 }) => {
     const { myUser } = useMain();
     const { isDarkThemed } = useThemeMode();
     const { direction, language, GetGenderedLocale } = useLocalization();
 
-    const { queryParams, setQueryParams } = useSchematicQueryParams(
-        ExaminationLessonQueryParamsSchema
-    );
-
     const {
         StoreTab,
+        entries,
+        TypeEntry,
+        ReviewExamination,
+        LeaveReview,
         StartExamination,
         FinalizeExamination,
+        SubmitExamination,
         TerminateExamination,
-        examinationInformation,
+        examinationInformation: activeExam,
         SetExaminationChosenAnswers,
     } = useExamination();
+    const examinationInformation =
+        activeExam?.courseID == courseID && activeExam.moduleID == moduleID
+            ? activeExam
+            : undefined;
+    const otherExam =
+        examinationInformation == null && activeExam?.result == null
+            ? activeExam
+            : undefined;
+
+    const [searchParams, setSearchParams] = useSearchParams();
+    const questionCount =
+        examinationInformation?.questions?.length ??
+        lesson.questions?.length ??
+        0;
+    const QuestionIndex = (count: number, fallback: number) => {
+        const asked = Number(searchParams.get("tab"));
+        if (
+            searchParams.get("tab") != null &&
+            Number.isInteger(asked) &&
+            asked >= 1 &&
+            asked <= count
+        ) {
+            return asked - 1;
+        }
+        if (count <= 0) {
+            return Math.max(fallback, 0);
+        }
+        return Math.min(Math.max(fallback, 0), count - 1);
+    };
 
     const [timer, setTimer] = useState(CalculateTimeLeft());
     const [tab, setTab] = useState(
-        examinationInformation?.["last-tab"] ?? +queryParams.tab
+        QuestionIndex(questionCount, examinationInformation?.["last-tab"] ?? 0)
     );
 
     const [isStarting, setIsStarting] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const T = useStudyText();
+    const [review, setReview] = useState<Examination>();
+    const hasExam = examinationInformation?.moduleID == moduleID;
+
+    useEffect(() => {
+        if (myUser == null || hasExam) {
+            return;
+        }
+        let active = true;
+        FetchExamReview(moduleID)
+            .then((saved) => active && setReview(saved))
+            .catch(console.error);
+        return () => {
+            active = false;
+        };
+    }, [moduleID, hasExam, myUser?.username]);
+
+    const rules = useRetakeRules(
+        moduleID,
+        `${examinationInformation?.["finishes-at"]}:${examinationInformation?.result != null}`,
+        myUser != null && enrollment == "enrolled" && (examinationInformation == null || examinationInformation.result?.passed == false)
+    );
 
     const [loadedExam, setLoadedExam] = useState<string>();
     const examKey =
@@ -81,7 +143,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     if (examKey != loadedExam) {
         setLoadedExam(examKey);
         if (examKey != null) {
-            setTab(examinationInformation!["last-tab"]);
+            setTab(
+                QuestionIndex(
+                    questionCount,
+                    examinationInformation!["last-tab"]
+                )
+            );
         }
     }
 
@@ -89,11 +156,17 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         if (examKey != null) {
             StoreTab(tab);
         }
-        setQueryParams((queryParams) => ({
-            ...queryParams,
-            tab: `${tab + 1}`,
-        }));
-    }, [tab]);
+        if (examKey == null || questionCount == 0) {
+            return;
+        }
+        const next = `${tab + 1}`;
+        if (searchParams.get("tab") == next) {
+            return;
+        }
+        const updated = new URLSearchParams(searchParams);
+        updated.set("tab", next);
+        setSearchParams(updated, { replace: true });
+    }, [tab, examKey]);
 
     useEffect(() => {
         if (examinationInformation == null) {
@@ -164,6 +237,11 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
         return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
     }
 
+    const questions: Array<ExamQuestion> =
+        examinationInformation?.questions?.map(
+            (question) => question[language == "ar" ? "ar" : "en"]
+        ) ?? lesson.questions;
+
     const isExaminationDue =
         examinationInformation != null &&
         [
@@ -174,8 +252,7 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
 
     const isExaminationFinished =
         isExaminationDue &&
-        (examinationInformation["check-my-answers"] ||
-            (!examinationInformation.finalized &&
+        ((!examinationInformation.finalized &&
                 examinationInformation["chosen-answers"]
                     .map((answer) =>
                         Array.isArray(answer)
@@ -187,19 +264,35 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
     const showCorrectAnswers =
         isExaminationDue &&
         examinationInformation.finalized &&
-        examinationInformation.result?.passed == true &&
+        examinationInformation.result != null &&
         examinationInformation["check-my-answers"];
+
+    function Start() {
+        setIsStarting(true);
+        StartExamination(courseID, moduleID)
+            .catch((error) => {
+                if (!rules.Refused(error)) console.error(error);
+            })
+            .finally(() => setIsStarting(false));
+    }
+    const limited = rules.access?.left != null || rules.blocked;
+
+    useEffect(() => {
+        if (examinationInformation?.finalized && examinationInformation.result == null && examinationInformation.moduleID == moduleID) {
+            SubmitExamination().catch(console.error);
+        }
+    }, [examinationInformation?.finalized, examinationInformation?.result, moduleID]);
 
     return (
         <Flexbox className="grow" gap="8" direction="column">
+            {notice}
             <Flexbox gap="4" placeItems="end" placeContent="space-between">
                 <Typography
                     className="text-xl font-bold max-sm:text-lg"
-                    variant="h1"
-                >
+                    variant="h1">
                     {lesson.title}
                 </Typography>
-                {isExaminationDue && timer >= 0 && (
+                {isExaminationDue && !examinationInformation.finalized && timer >= 0 && (
                     <Flexbox
                         className={twJoin(
                             "border-background-darker max-sm:text-md translate-y-2 text-nowrap rounded-2xl border-2 px-4 py-2 text-lg",
@@ -228,46 +321,121 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                         : "sm:bg-background-dark/50"
                 )}
             >
-                {examinationInformation == null ? (
+                {otherExam != null && enrollment == "enrolled" ? (
                     <SearchResultDisplay
                         className="sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"
                         iconType="custom"
                         iconProps={{ source: warning_icon }}
-                        title={GetGenderedLocale(
-                            locales.lessons.examination.disclaimer.title,
-                            language,
-                            myUser?.gender ?? "male"
-                        )}
-                        paragraph={GetGenderedLocale(
-                            locales.lessons.examination.disclaimer.paragraph,
-                            language,
-                            myUser?.gender ?? "male"
-                        ).replace(/\*\*([^\*]+)\*\*/g, (text) =>
-                            text.startsWith("**#") ? `**${lesson.time}**` : text
-                        )}
+                        title={T("other-exam-title")}
+                        paragraph={T("other-exam")}
                         buttons={
                             <Button
                                 thickness="thick"
-                                disabled={
-                                    isStarting || enrollment != "enrolled"
-                                }
-                                onClick={(_e) => {
-                                    setIsStarting(true);
-                                    StartExamination(courseID, moduleID)
-                                        .catch(console.error)
-                                        .finally(() => setIsStarting(false));
-                                }}
-                            >
-                                <Locale gender={myUser?.gender ?? "male"}>
+                                link={DISCOVER_ROUTES.base.routes.lessonID.MapVariables(
                                     {
-                                        locales.lessons.examination.disclaimer
-                                            .buttons.proceed
+                                        courseID: otherExam.courseID,
+                                        moduleID: otherExam.moduleID,
+                                        lessonID: otherExam.lessonID,
                                     }
-                                </Locale>
+                                )}
+                            >
+                                {T("go-to-exam")}
                             </Button>
                         }
                     />
-                ) : timer == -1 && examinationInformation != null ? (
+                ) : examinationInformation == null ? (
+                    <SearchResultDisplay
+                        className={limited ? "m-auto py-4" : "sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"}
+                        iconType="custom"
+                        iconProps={{
+                            source:
+                                review?.result?.passed || enrollment == "passed"
+                                    ? check_filled_icon
+                                    : warning_icon,
+                        }}
+                        title={
+                            review?.result != null
+                                ? T("review-title", `${review.result.grade}%`)
+                                : GetGenderedLocale(
+                                      locales.lessons.examination.disclaimer
+                                          .title,
+                                      language,
+                                      myUser?.gender ?? "male"
+                                  )
+                        }
+                        paragraph={
+                            review != null && otherExam != null
+                                ? T("review-blocked")
+                                : review?.result != null
+                                ? T(
+                                      review.result.passed
+                                          ? "review-passed"
+                                          : rules.blocked
+                                            ? "review-failed-blocked"
+                                            : "review-failed"
+                                  )
+                                : enrollment == "passed"
+                                  ? T("no-review")
+                                  : (() => {
+                                      const asked = lesson.asked ?? lesson.questions.length;
+                                      return language == "ar"
+                                          ? `هذا الامتحان فيه ${asked == 1 ? "سؤال واحد" : `${asked} أسئلة`}، ومدته ${lesson.time} دقيقة. تحتاج إلى 70٪ للنجاح. لا يمكنك فتح صفحات أخرى حتى ينتهي الامتحان.`
+                                          : `This exam has ${asked} ${asked == 1 ? "question" : "questions"} and lasts ${lesson.time} minutes. You need 70% to pass. Other pages are unavailable until the exam ends.`;
+                                  })()
+                        }
+                        buttons={
+                            <>
+                            <RetakeNotice access={rules.access} />
+                            <ButtonBox className="justify-center">
+                                {review != null && otherExam != null ? (
+                                    <Button
+                                        thickness="thick"
+                                        variant="primary"
+                                        link={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                                            courseID: otherExam.courseID,
+                                            moduleID: otherExam.moduleID,
+                                            lessonID: otherExam.lessonID,
+                                        })}
+                                    >
+                                        {T("go-to-exam")}
+                                    </Button>
+                                ) : review != null && (
+                                    <Button
+                                        thickness="thick"
+                                        variant="primary"
+                                        onClick={() => ReviewExamination(review)}
+                                    >
+                                        {T("review-open")}
+                                    </Button>
+                                )}
+                                {enrollment != "passed" && (
+                                        <Button
+                                            thickness="thick"
+                                            disabled={
+                                                isStarting ||
+                                                rules.blocked ||
+                                                enrollment != "enrolled" ||
+                                                lesson.questions.length == 0
+                                            }
+                                            onClick={Start}
+                                        >
+                                            {review != null ? (
+                        T("retake")
+                    ) : (
+                    <Locale gender={myUser?.gender ?? "male"}>
+                                                {
+                                                    locales.lessons.examination.disclaimer
+                                                        .buttons.proceed
+                                                }
+                                            </Locale>
+                    )}
+                                        </Button>
+                                )}
+                            </ButtonBox>
+                            </>
+                        }
+                    />
+                ) : timer == -1 && !examinationInformation.finalized ? (
                     <SearchResultDisplay
                         className="sm:-translate-1/2 sm:absolute sm:left-1/2 sm:top-1/2"
                         iconType="custom"
@@ -300,62 +468,154 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Button>
                         }
                     />
+                ) : examinationInformation.result != null && !examinationInformation["check-my-answers"] ? (
+                    <ExamResult
+                        courseID={courseID}
+                        moduleID={moduleID}
+                        result={examinationInformation.result}
+                        blocked={rules.blocked}
+                        access={rules.access}
+                        onReview={() => ReviewExamination({ ...examinationInformation, "check-my-answers": true })}
+                        onRetake={Start}
+                    />
                 ) : (
                     <Flexbox
-                        className="w-full sm:p-4"
+                        className="exam-text w-full min-w-0 sm:p-4"
                         gap="8"
                         direction="column"
                     >
+                      <UnbrokenFormulas value>
+                        {showCorrectAnswers && (
+                            <Typography
+                                variant="p"
+                                className="text-primary-normal font-bold"
+                            >
+                                {T(
+                                    "reviewing",
+                                    `${examinationInformation.result!.grade}%`
+                                )}
+                            </Typography>
+                        )}
                         {(() => {
-                            const question = lesson.questions[tab];
+                            const question = questions[tab];
                             const solution =
                                 examinationInformation.result?.solutions[tab] ??
                                 [];
-                            switch (question?.type) {
-                                case QuestionTypeEnum.choose:
+                            const explanationValue =
+                                examinationInformation.result?.explanations?.[
+                                    tab
+                                ];
+                            const explanation =
+                                typeof explanationValue == "string"
+                                    ? explanationValue
+                                    : language == "ar"
+                                      ? explanationValue?.ar
+                                      : explanationValue?.en;
+                            const key = examinationInformation.result?.keys?.[tab];
+                            const questionView = (() => {
+                                if (question?.shape != null) {
+                                    const given = examinationInformation["chosen-answers"][tab] as Entry | undefined;
                                     return (
                                         <QuestionContainer
+                                            {...(question as QuestionContainerProps & { type: QuestionTypeEnum.choose })}
                                             index={tab + 1}
-                                            {...question}
-                                            answer={solution[0]}
-                                            showCorrectAnswers={
-                                                showCorrectAnswers
-                                            }
-                                            setChosenAnswer={CreateSetChosenAnswer(
-                                                tab
+                                            showCorrectAnswers={false}
+                                        >
+                                            {showCorrectAnswers && key ? (
+                                                <ExamEntryReview {...key} shape={question.shape} given={given} />
+                                            ) : (
+                                                <ExamEntry
+                                                    key={`${examKey}-${tab}`}
+                                                    index={tab + 1}
+                                                    shape={question.shape}
+                                                    typed={examinationInformation.finalized ? undefined : entries[tab]}
+                                                    saved={given}
+                                                    disabled={examinationInformation.finalized}
+                                                    onChange={(entry) => TypeEntry(tab, entry)}
+                                                />
                                             )}
-                                            chosenAnswer={
-                                                examinationInformation[
-                                                    "chosen-answers"
-                                                ][tab] as number | undefined
-                                            }
-                                        />
+                                        </QuestionContainer>
                                     );
-                                case QuestionTypeEnum.select:
-                                    return (
-                                        <QuestionContainer
-                                            index={tab + 1}
-                                            {...question}
-                                            answers={solution}
-                                            showCorrectAnswers={
-                                                showCorrectAnswers
-                                            }
-                                            setChosenAnswers={CreateSetChosenAnswers(
-                                                tab
-                                            )}
-                                            chosenAnswers={
-                                                examinationInformation[
-                                                    "chosen-answers"
-                                                ][tab] as Array<number>
-                                            }
-                                        />
-                                    );
-                            }
+                                }
+                                switch (question?.type) {
+                                    case QuestionTypeEnum.choose:
+                                        return (
+                                            <QuestionContainer
+                                                index={tab + 1}
+                                                {...question}
+                                                answer={solution[0]}
+                                                showCorrectAnswers={
+                                                    showCorrectAnswers
+                                                }
+                                                setChosenAnswer={CreateSetChosenAnswer(
+                                                    tab
+                                                )}
+                                                chosenAnswer={
+                                                    examinationInformation[
+                                                        "chosen-answers"
+                                                    ][tab] as number | undefined
+                                                }
+                                            />
+                                        );
+                                    case QuestionTypeEnum.select:
+                                        return (
+                                            <QuestionContainer
+                                                index={tab + 1}
+                                                {...question}
+                                                answers={solution}
+                                                showCorrectAnswers={
+                                                    showCorrectAnswers
+                                                }
+                                                setChosenAnswers={CreateSetChosenAnswers(
+                                                    tab
+                                                )}
+                                                chosenAnswers={
+                                                    examinationInformation[
+                                                        "chosen-answers"
+                                                    ][tab] as Array<number>
+                                                }
+                                            />
+                                        );
+                                }
+                            })();
+                            const chosen =
+                                examinationInformation["chosen-answers"][tab];
+                            const picked = Array.isArray(chosen)
+                                ? chosen
+                                : [chosen];
+                            const missed = key
+                                ? !key.correct
+                                : picked.length != solution.length ||
+                                  solution.some((index) => !(picked as Array<unknown>).includes(index));
+                            return (
+                                <>
+                                    {questionView}
+                                    {showCorrectAnswers && explanation && (
+                                        <FormulaText
+                                            variant="p">
+                                            {explanation}
+                                        </FormulaText>
+                                    )}
+                                    {showCorrectAnswers && missed && question?.lesson && (
+                                        <Link
+                                            data-review-lesson
+                                            className="text-primary-normal self-start break-words font-bold underline"
+                                            to={DISCOVER_ROUTES.base.routes.lessonID.MapVariables({
+                                                courseID,
+                                                moduleID,
+                                                lessonID: question.lesson.number,
+                                            })}
+                                        >
+                                            {T("review-lesson", question.lesson.title)}
+                                        </Link>
+                                    )}
+                                </>
+                            );
                         })()}
                         <Flexbox
                             className={twJoin(
                                 "mt-auto",
-                                lesson.questions.length == 0 && "hidden"
+                                questions.length == 0 && "hidden"
                             )}
                             placeContent="space-between"
                         >
@@ -381,13 +641,12 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                             </Button>
                             <Typography
                                 className="bg-tertiary-normal text-tertiary-light min-w-[calc(3ch+2rem)] place-self-start text-nowrap rounded-full px-4 py-2 text-center font-bold"
-                                variant="p"
-                            >
-                                {tab + 1}
+                                variant="p">
+                                {language == "ar" ? `${tab + 1} من ${questions.length}` : `${tab + 1} of ${questions.length}`}
                             </Typography>
                             <Button
                                 className="min-w-[calc(8ch+1rem)]"
-                                disabled={tab == lesson.questions.length - 1}
+                                disabled={tab >= questions.length - 1}
                                 icon={{
                                     placement: "right",
                                     source: arrow_icon,
@@ -406,63 +665,102 @@ export const ExaminationLesson: FC<ExaminationLessonProps> = ({
                                 </Locale>
                             </Button>
                         </Flexbox>
+                      </UnbrokenFormulas>
                     </Flexbox>
                 )}
             </Flexbox>
-            <ButtonBox direction="reverse-row">
-                <Button
-                    className={twJoin(
-                        enrollment == "passed" && "font-bold",
-                        enrollment == "unenrolled" &&
-                            "pointer-events-none opacity-0"
-                    )}
-                    thickness="thick"
-                    variant={enrollment == "passed" ? "success" : "default"}
-                    disabled={
-                        !showCorrectAnswers &&
-                        ((timer == 0 && examinationInformation != null) ||
-                            enrollment != "enrolled" ||
-                            !isExaminationFinished)
-                    }
-                    tabIndex={
-                        (timer == 0 && examinationInformation != null) ||
-                        enrollment != "enrolled" ||
-                        !isExaminationFinished
-                            ? 0
-                            : -1
-                    }
-                    icon={
-                        isExaminationDue && enrollment != "passed"
-                            ? undefined
-                            : {
-                                  placement: "right",
-                                  source:
-                                      enrollment == "passed"
-                                          ? check_filled_icon
-                                          : check_icon,
-                              }
-                    }
-                    onClick={(_e) =>
-                        examinationInformation?.["check-my-answers"]
-                            ? TerminateExamination()
-                            : isExaminationDue
-                              ? FinalizeExamination()
-                              : undefined
-                    }
-                >
-                    <Locale>
-                        {
-                            locales.lessons.buttons[
-                                enrollment == "passed"
-                                    ? "completed"
-                                    : isExaminationDue
-                                      ? "finish-exam"
-                                      : "mark-completeness"
-                            ]
-                        }
-                    </Locale>
-                </Button>
-            </ButtonBox>
+            {prompt}
+            {showCorrectAnswers && <RetakeNotice access={rules.access} />}
+            {showCorrectAnswers ? (
+                <ButtonBox direction="reverse-row">
+                    {!examinationInformation.result!.passed &&
+                        enrollment == "enrolled" && (
+                            <Button
+                                thickness="thick"
+                                variant="primary"
+                                className={rules.blocked ? "opacity-50 grayscale" : undefined}
+                                disabled={isStarting || rules.blocked}
+                                onClick={Start}
+                            >
+                                {T("retake")}
+                            </Button>
+                        )}
+                    <Button thickness="thick" onClick={() => LeaveReview()}>
+                        {T("close-review")}
+                    </Button>
+                </ButtonBox>
+            ) : (
+                isExaminationDue &&
+                !examinationInformation.finalized &&
+                timer != -1 && (
+                    <div className="flex flex-col items-end gap-2">
+                        {!isExaminationFinished && (
+                            <p>{language == "ar" ? "أجب عن كل سؤال قبل التسليم." : "Every question needs an answer before you submit."}</p>
+                        )}
+                        <Button
+                            thickness="thick"
+                            variant="primary"
+                            disabled={!isExaminationFinished || submitting}
+                            onClick={async () => {
+                                if (!window.confirm(language == "ar" ? "هل تريد تسليم الامتحان؟" : "Submit this exam?")) return;
+                                setSubmitting(true);
+                                try {
+                                    FinalizeExamination();
+                                    await SubmitExamination();
+                                    await RefreshUserData();
+                                } catch (error) {
+                                    console.error(error);
+                                } finally {
+                                    setSubmitting(false);
+                                }
+                            }}
+                        >
+                            {language == "ar" ? "تسليم" : "Submit"}
+                        </Button>
+                    </div>
+                )
+            )}
         </Flexbox>
+    );
+};
+
+const ExamResult: FC<{
+    courseID: string;
+    moduleID: string;
+    result: { grade: number; XP: number; passed: boolean };
+    blocked: boolean;
+    access?: ExamAccess;
+    onReview: () => void;
+    onRetake: () => void;
+}> = ({ courseID, moduleID, result, blocked, access, onReview, onRetake }) => {
+    const { language } = useLocalization();
+    const { data: course } = useGetCourseByID(courseID, { usesSuspense: true });
+    const index = course?.modules.indexOf(moduleID) ?? -1;
+    const next = index >= 0 ? course?.modules[index + 1] : undefined;
+    const nextHref = next == null
+        ? DISCOVER_ROUTES.base.routes.courseID.MapVariable(courseID)
+        : DISCOVER_ROUTES.base.routes.lessonID.MapVariables({ courseID, moduleID: next, lessonID: "1" });
+    return (
+        <section className="flex w-full flex-col gap-3 p-4" data-exam-result>
+            <h2 className="text-xl font-bold">
+                {result.passed
+                    ? (language == "ar" ? "نجحت في الامتحان" : "You passed")
+                    : (language == "ar" ? "لم تنجح في الامتحان" : "You did not pass")}
+            </h2>
+            <p>{language == "ar" ? `النتيجة ${result.grade}٪. حد النجاح 70٪. نقاط الخبرة ${result.XP}.` : `Score ${result.grade}%. Pass mark 70%. XP ${result.XP}.`}</p>
+            {result.passed ? (
+                <Button variant="primary" link={nextHref}>
+                    {next == null
+                        ? (language == "ar" ? "العودة إلى المقرر" : "Back to the course")
+                        : (language == "ar" ? "الوحدة التالية" : "Next module")}
+                </Button>
+            ) : (
+                <>
+                    <Button variant="primary" onClick={onReview}>{language == "ar" ? "مراجعة إجاباتي" : "Review my answers"}</Button>
+                    {!blocked && <Button onClick={onRetake}>{language == "ar" ? "إعادة المحاولة" : "Retake"}</Button>}
+                    <RetakeNotice access={access} />
+                </>
+            )}
+        </section>
     );
 };

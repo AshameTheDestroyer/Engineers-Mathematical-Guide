@@ -12,10 +12,8 @@ export default defineConfig({
     resolve: {
         alias: {
             "@json": "/public/json",
-            "@data": "/public/data",
             "@icons": "/public/icons",
             "@audios": "/public/audios",
-            "@images": "/public/images",
             "@videos": "/public/videos",
             "@": path.resolve(__dirname, "src"),
             "@localization": "/public/localization",

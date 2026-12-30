@@ -1,8 +1,58 @@
 import { ApiProperty } from "@nestjs/swagger"
+import { AnswerKeyDto } from "src/answers/answer-key.dto"
 import { Type } from "class-transformer"
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
+import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { LocalString } from "src/utils/local-string"
 import { LessonType } from "src/utils/types"
+
+class ParameterDto {
+    @IsString()
+    name: string
+
+    @IsNumber()
+    min: number
+
+    @IsNumber()
+    max: number
+}
+
+export class PracticeProblemDto extends AnswerKeyDto {
+    @IsOptional()
+    @IsString()
+    id?: string
+
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(10)
+    @ValidateNested({ each: true })
+    @Type(() => ParameterDto)
+    parameters?: ParameterDto[]
+
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => LocalString)
+    question?: LocalString
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    options?: string[]
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    optionsAr?: string[]
+
+    @IsOptional()
+    @IsArray()
+    @IsInt({ each: true })
+    answer?: number[]
+
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => LocalString)
+    explanation?: LocalString
+}
 
 export class CreateLessonDto {
     @ValidateNested()
@@ -46,4 +96,10 @@ export class CreateLessonDto {
     @IsNumber()
     @ApiProperty()
     XP: number
+
+    @IsOptional()
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => PracticeProblemDto)
+    practice?: PracticeProblemDto[]
 }

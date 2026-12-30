@@ -1,4 +1,137 @@
 {
+    "error-network": {"en": "The server could not be reached. Try again.", "ar": "تعذّر الوصول إلى الخادم. حاول مجددًا."},
+    "error-request": {"en": "The request could not be completed. Try again.", "ar": "تعذّر تنفيذ الطلب. حاول مجددًا."},
+    "copy-module": {"en": "Copy module", "ar": "نسخ الوحدة"},
+    "copy-to": {"en": "Copy to course", "ar": "النسخ إلى المقرر"},
+    "copy-here": {"en": "this course", "ar": "هذا المقرر"},
+    "copy-as-draft": {"en": "The copy goes last in that published course as a draft.", "ar": "تُضاف النسخة في آخر ذلك المقرر المنشور كمسودة."},
+    "copy-as-module": {"en": "The copy goes last in that unpublished course.", "ar": "تُضاف النسخة في آخر ذلك المقرر غير المنشور."},
+    "copy-live": {"en": "The live version is copied, without its draft edits.", "ar": "تُنسخ النسخة المتاحة دون تعديلات المسودة."},
+    "copy-done": {"en": "The module was copied.", "ar": "تم نسخ الوحدة."},
+    "copy-confirm": {"en": "Copy", "ar": "نسخ"},
+    "schedule": {"en": "Schedule release", "ar": "جدولة الإتاحة"},
+    "schedule-change": {"en": "Change time", "ar": "تغيير الوقت"},
+    "schedule-time": {"en": "Release date and time", "ar": "تاريخ الإتاحة ووقتها"},
+    "schedule-zone": {"en": "Time zone", "ar": "المنطقة الزمنية"},
+    "schedule-save": {"en": "Save schedule", "ar": "حفظ الجدولة"},
+    "schedule-saved": {"en": "The release is scheduled.", "ar": "تمت جدولة الإتاحة."},
+    "schedule-at": {"en": "Scheduled release:", "ar": "الإتاحة المجدولة:"},
+    "schedule-cancel": {"en": "Cancel schedule", "ar": "إلغاء الجدولة"},
+    "schedule-cancelled": {"en": "The schedule was cancelled.", "ar": "أُلغيت الجدولة."},
+    "schedule-now": {"en": "Release now", "ar": "إتاحة الآن"},
+    "schedule-failed": {"en": "The scheduled release did not happen and nothing was released. Planned for", "ar": "لم تتم الإتاحة المجدولة ولم يُنشر أي تغيير. كان الموعد"},
+    "schedule-dismiss": {"en": "Dismiss", "ar": "إخفاء"},
+    "edits-start": {"en": "Start draft edits", "ar": "بدء تعديلات المسودة"},
+    "edits-started": {"en": "Draft edits started. Edit, Lessons and Questions now open them.", "ar": "بدأت تعديلات المسودة. تفتحها الآن أزرار التعديل والدروس والأسئلة."},
+    "edits-open": {"en": "Draft edits", "ar": "تعديلات المسودة"},
+    "edits-notice": {"en": "You are editing the draft edits of this module. Students keep seeing the live version until you apply them.", "ar": "أنت تعمل على تعديلات المسودة لهذه الوحدة. يستمر الطلاب في رؤية النسخة المتاحة حتى تطبّق التعديلات."},
+    "edits-apply": {"en": "Apply draft edits", "ar": "تطبيق تعديلات المسودة"},
+    "edits-applied": {"en": "The draft edits are applied and students can now see them.", "ar": "طُبّقت تعديلات المسودة ويراها الطلاب الآن."},
+    "edits-discard": {"en": "Discard draft edits", "ar": "تجاهل تعديلات المسودة"},
+    "edits-discard-confirm": {"en": "Discard all draft edits of this module? The live module stays as it is.", "ar": "هل تريد تجاهل كل تعديلات المسودة لهذه الوحدة؟ تبقى الوحدة المتاحة كما هي."},
+    "edits-discarded": {"en": "The draft edits were discarded.", "ar": "تم تجاهل تعديلات المسودة."},
+    "statistics": {"en": "Statistics", "ar": "الإحصاءات"},
+    "stats-days": {"en": "Days without activity", "ar": "أيام دون نشاط"},
+    "stats-min": {"en": "Minimum attempts per question", "ar": "الحد الأدنى للمحاولات لكل سؤال"},
+    "stats-rows": {"en": "Questions shown", "ar": "عدد الأسئلة المعروضة"},
+    "stats-invalid": {"en": "Enter whole numbers of 1 or more.", "ar": "أدخل أعدادًا صحيحة لا تقل عن 1."},
+    "stats-enrolled": {"en": "Enrolled students", "ar": "الطلاب المسجّلون"},
+    "stats-finished": {"en": "Students who finished the course", "ar": "الطلاب الذين أنهوا المقرر"},
+    "stats-missed": {"en": "Most-missed questions", "ar": "الأسئلة الأكثر خطأً"},
+    "stats-since": {"en": "Answers are counted from the update that added statistics onward. Older answers are not included. Partial credit counts as a miss.", "ar": "تُحتسب الإجابات منذ التحديث الذي أضاف الإحصاءات فصاعدًا، ولا تشمل الإجابات الأقدم. العلامة الجزئية تُعدّ خطأً."},
+    "stats-none": {"en": "No question has this many attempts yet.", "ar": "لا يوجد سؤال بلغ هذا العدد من المحاولات بعد."},
+    "stats-module": {"en": "Module", "ar": "الوحدة"},
+    "stats-place": {"en": "Lesson or exam", "ar": "الدرس أو الامتحان"},
+    "stats-attempts": {"en": "Attempts", "ar": "المحاولات"},
+    "stats-misses": {"en": "Misses", "ar": "الأخطاء"},
+    "stats-rate": {"en": "Miss rate", "ar": "نسبة الخطأ"},
+    "stats-exam": {"en": "Exam", "ar": "الامتحان"},
+    "stats-stops": {"en": "Where students stop", "ar": "أين يتوقف الطلاب"},
+    "stats-step": {"en": "Step", "ar": "الخطوة"},
+    "stats-idle": {"en": "Inactive for {days} day(s) or more", "ar": "غير نشطين منذ {days} يوم أو أكثر"},
+    "stats-on-step": {"en": "All on this step", "ar": "الجميع في هذه الخطوة"},
+    "stats-blocked": {"en": "Students blocked by the attempt limit", "ar": "الطلاب المحجوبون بحدّ المحاولات"},
+    "stats-nobody": {"en": "No students are blocked.", "ar": "لا يوجد طلاب محجوبون."},
+    "reset-attempts": {"en": "Reset attempts", "ar": "إعادة ضبط المحاولات"},
+    "reset-hint": {"en": "Resetting clears the student's counted attempts and wait for this module. History, reviews and XP are kept.", "ar": "إعادة الضبط تمسح محاولات الطالب المحتسبة ومدة انتظاره في هذه الوحدة، مع إبقاء السجل والمراجعات والنقاط."},
+    "reset-done": {"en": "Attempts reset. The student can try again.", "ar": "أُعيد ضبط المحاولات. يمكن للطالب المحاولة مجددًا."},
+    "attempt-limit": {"en": "Maximum attempts", "ar": "الحد الأقصى للمحاولات"},
+    "attempt-limit-hint": {"en": "Leave empty for unlimited attempts. Only attempts started while a limit or waiting period is set are counted, including timed-out ones. A blocked student can be reset in Statistics.", "ar": "اتركه فارغًا لمحاولات غير محدودة. تُحتسب فقط المحاولات التي بدأت أثناء وجود حدّ أو مدة انتظار، بما فيها التي انتهى وقتها. يمكن إعادة ضبط محاولات الطالب المحجوب من صفحة الإحصاءات."},
+    "retake-wait": {"en": "Waiting period before a retake (minutes)", "ar": "مدة الانتظار قبل إعادة الامتحان (بالدقائق)"},
+    "retake-wait-hint": {"en": "Leave empty for no wait. Applies after any counted attempt that did not pass.", "ar": "اتركه فارغًا لإلغاء الانتظار. ينطبق بعد أي محاولة محتسبة لم تنجح."},
+    "shuffle": {"en": "Shuffle choices in each attempt", "ar": "خلط ترتيب الخيارات في كل محاولة"},
+    "keep-order": {"en": "Keep choice order", "ar": "الحفاظ على ترتيب الخيارات"},
+    "keep-order-hint": {"en": "Use this when a choice refers to the others, such as “All of the above”. It matters only when the module shuffles choices.", "ar": "استخدمه عندما يشير أحد الخيارات إلى غيره مثل «كل ما سبق». لا أثر له إلا إذا كانت الوحدة تخلط ترتيب الخيارات."},
+    "generated": {"en": "Generate random numbers", "ar": "توليد أرقام عشوائية"},
+    "generated-hint": {"en": "Define up to three parameters with whole-number ranges of at most 20 values each. Write each one in the question and explanation, in both languages, as [{{a}}]. Negative values appear in parentheses.", "ar": "عرّف حتى ثلاثة متغيرات بنطاقات من أعداد صحيحة لا يتجاوز كل منها 20 قيمة. اكتب كل متغير في السؤال والشرح باللغتين بصيغة [{{a}}]. تظهر القيم السالبة بين قوسين."},
+    "formula": {"en": "Formula for the expected value", "ar": "صيغة القيمة المتوقعة"},
+    "parameter-name": {"en": "Parameter name", "ar": "اسم المتغير"},
+    "parameter-min": {"en": "Minimum", "ar": "الحد الأدنى"},
+    "parameter-max": {"en": "Maximum", "ar": "الحد الأعلى"},
+    "add-parameter": {"en": "Add parameter", "ar": "أضف متغيرًا"},
+    "remove-parameter": {"en": "Remove parameter", "ar": "احذف المتغير"},
+    "preview-numbers": {"en": "Preview sample numbers", "ar": "عاين أرقامًا تجريبية"},
+    "kind-vector": {"en": "Vector", "ar": "متجه"},
+    "kind-matrix": {"en": "Matrix", "ar": "مصفوفة"},
+    "kind-expression": {"en": "Mathematical expression", "ar": "عبارة رياضية"},
+    "exam-kind-change": {"en": "Changing the type of a saved question makes it a new question. Attempts already started keep the old one.", "ar": "تغيير نوع سؤال محفوظ يجعله سؤالًا جديدًا. المحاولات التي بدأت تحتفظ بالسؤال القديم."},
+    "vector-size": {"en": "Number of entries", "ar": "عدد العناصر"},
+    "matrix-rows": {"en": "Rows", "ar": "الصفوف"},
+    "matrix-columns": {"en": "Columns", "ar": "الأعمدة"},
+    "grid-expected": {"en": "Expected entries", "ar": "العناصر المتوقعة"},
+    "grid-cell": {"en": "Row", "ar": "الصف"},
+    "grid-column": {"en": "column", "ar": "العمود"},
+    "grid-hint": {"en": "The tolerance applies to every entry. An answer is correct only when all of its entries are.", "ar": "ينطبق هامش السماح على كل عنصر، ولا تكون الإجابة صحيحة إلا إذا صحت جميع عناصرها."},
+    "expression-expected": {"en": "Expected expression", "ar": "العبارة المتوقعة"},
+    "expression-hint": {"en": "Any expression with the same value is correct. Use up to three single-letter Latin variables. Write functions such as [sqrt(x)] with brackets. The constants are [pi] and [e], and angles are in radians.", "ar": "تُعدّ كل عبارة لها القيمة نفسها صحيحة. استخدم حتى ثلاثة متغيرات يتكوّن كل منها من حرف لاتيني واحد، واكتب الدوال بين قوسين مثل [sqrt(x)]. الثابتان هما [pi] و[e]، والزوايا بالراديان."},
+    "rejected": {"en": "Rejected expressions (optional, one per line)", "ar": "عبارات مرفوضة (اختياري، عبارة في كل سطر)"},
+    "rejected-hint": {"en": "An answer written in one of these ways is wrong, for example the expression the question asks students to expand. Spaces and optional multiplication signs are ignored.", "ar": "الإجابة المكتوبة بإحدى هذه الصيغ تُعدّ خاطئة، مثل العبارة التي يطلب السؤال نشرها. لا تُحتسب المسافات ولا إشارات الضرب الاختيارية."},
+    "copy-choices": {"en": "Copy choices into empty boxes of the other language", "ar": "انسخ الخيارات إلى الحقول الفارغة في اللغة الأخرى"},
+    "question-order-hint": {"en": "The order applies to later attempts. With questions per attempt set, linked lessons come in lesson order and this order counts only among questions of the same lesson.", "ar": "ينطبق هذا الترتيب على المحاولات اللاحقة. عند تحديد عدد الأسئلة في كل محاولة تأتي الدروس المرتبطة بترتيب الدروس، ولا يُعتد بهذا الترتيب إلا بين أسئلة الدرس نفسه."},
+    "row-lesson": {"en": "Lesson", "ar": "الدرس"},
+    "draft": {"en": "Draft", "ar": "مسودة"},
+    "release": {"en": "Release", "ar": "إتاحة للطلاب"},
+    "released": {"en": "The module is released and students can now see it.", "ar": "أصبحت الوحدة متاحة ويراها الطلاب الآن."},
+    "draft-hint": {"en": "New modules on a published course start as drafts that students cannot see. Release a complete draft to show it. Releasing cannot be undone.", "ar": "تبدأ الوحدات الجديدة في المقرر المنشور كمسودات لا يراها الطلاب. أتِح المسودة المكتملة لإظهارها. لا يمكن التراجع عن الإتاحة."},
+    "problem-kind": {"en": "Answer type", "ar": "نوع الإجابة"},
+    "kind-choice": {"en": "Multiple choice", "ar": "اختيار من متعدد"},
+    "kind-typed": {"en": "Typed number", "ar": "إدخال عدد"},
+    "kind-change": {"en": "Changing the type of a saved problem makes it a new problem, so students must solve it again.", "ar": "تغيير نوع مسألة محفوظة يجعلها مسألة جديدة، فيجب على الطلاب حلها من جديد."},
+    "expected": {"en": "Expected value", "ar": "القيمة المتوقعة"},
+    "tolerance": {"en": "Tolerance", "ar": "هامش السماح"},
+    "tolerance-hint": {"en": "Use a whole number, a decimal or a fraction. Answers within the tolerance above or below the expected value are correct; 0 requires an exact match. If you expect rounding, say so in the question.", "ar": "استخدم عددًا صحيحًا أو عشريًا أو كسرًا. تُعدّ الإجابة صحيحة إذا لم تبتعد عن القيمة المتوقعة بأكثر من هامش السماح زيادةً أو نقصانًا، والقيمة 0 تتطلب تطابقًا تامًا. إذا كنت تتوقع تقريبًا فاذكره في السؤال."},
+    "quiz-length": {"en": "Questions per attempt", "ar": "عدد الأسئلة في كل محاولة"},
+    "quiz-bank": {"en": "Questions in this module's bank:", "ar": "عدد الأسئلة في بنك هذه الوحدة:"},
+    "quiz-length-hint": {"en": "Leave empty to ask every question. Otherwise each attempt draws this many, spreading them across linked lessons and preferring questions the student has not just seen.", "ar": "اتركه فارغًا لطرح جميع الأسئلة. وإلا فستختار كل محاولة هذا العدد وتوزّعه على الدروس المرتبطة، مع تفضيل الأسئلة التي لم يرها الطالب في محاولته الأخيرة."},
+    "clear-quiz-length": {"en": "Clear (ask all)", "ar": "مسح (اطرح الكل)"},
+    "linked-lesson": {"en": "Linked lesson (students who miss this question are sent here)", "ar": "الدرس المرتبط (يُوجَّه إليه الطلاب الذين يخطئون في هذا السؤال)"},
+    "no-lesson": {"en": "No linked lesson", "ar": "بدون درس مرتبط"},
+    "exam-choice-range": {"en": "Each exam question needs 2 to 4 choices.", "ar": "يحتاج كل سؤال امتحان إلى ما بين 2 و4 خيارات."},
+    "invalid-exam-choices": {"en": "Enter 2 to 4 choices, fill in the English text of each, and mark the correct one.", "ar": "أدخل من 2 إلى 4 خيارات، واملأ النص الإنجليزي لكل منها، وحدّد الخيار الصحيح."},
+    "duplicate-choices": {"en": "Each choice needs different English text.", "ar": "يجب أن يكون لكل خيار نص إنجليزي مختلف."},
+    "showcase-notice": {"en": "Showcase notice", "ar": "تنبيه المقرر التجريبي"},
+    "choice-range": {"en": "Each problem needs 2 to 4 choices.", "ar": "تحتاج كل مسألة إلى ما بين 2 و4 خيارات."},
+    "choices": {"en": "Choices", "ar": "الخيارات"},
+    "practice-problems": {"en": "Practice problems", "ar": "مسائل التدريب"},
+    "practice-number": {"en": "Practice problem", "ar": "مسألة التدريب"},
+    "add-practice": {"en": "Add practice problem", "ar": "أضف مسألة تدريب"},
+    "remove-practice": {"en": "Remove problem", "ar": "احذف المسألة"},
+    "edit-practice": {"en": "Edit problem", "ar": "عدّل المسألة"},
+    "hide-practice": {"en": "Hide fields", "ar": "أخفِ الحقول"},
+    "choice": {"en": "Choice", "ar": "الخيار"},
+    "add-choice": {"en": "Add choice", "ar": "أضف خيارًا"},
+    "remove-choice": {"en": "Remove choice", "ar": "احذف الخيار"},
+    "correct-choice": {"en": "Correct choice", "ar": "الخيار الصحيح"},
+    "option-true": {"en": "True", "ar": "نعم"},
+    "option-false": {"en": "False", "ar": "لا"},
+    "option-basic": {"en": "Basic", "ar": "أساسيّ"},
+    "option-intermediate": {"en": "Intermediate", "ar": "مُتَوسِّط"},
+    "option-advanced": {"en": "Advanced", "ar": "مُتَقدِّم"},
+    "option-male": {"en": "Male", "ar": "ذَكَر"},
+    "option-female": {"en": "Female", "ar": "أُنثى"},
+    "option-user": {"en": "User", "ar": "مستخدم"},
+    "option-admin": {"en": "Admin", "ar": "مشرف"},
+    "password-length": {"en": "Password must be 8 to 72 characters long.", "ar": "يجب أن تتكون كلمة المرور من 8 إلى 72 حرفًا."},
     "create": {
         "en": "Create",
         "ar": "إنشاء"
@@ -164,20 +297,8 @@
         "ar": "الأسئلة"
     },
     "quiz-duration": {
-        "en": "Exam duration (minutes, 0 for none)",
-        "ar": "مدة الامتحان (بالدقائق، 0 لعدم وجوده)"
-    },
-    "quiz-xp": {
-        "en": "Exam XP",
-        "ar": "نقاط خبرة الامتحان"
-    },
-    "type": {
-        "en": "Type",
-        "ar": "النوع"
-    },
-    "video": {
-        "en": "Video URL",
-        "ar": "رابط الفيديو"
+        "en": "Exam duration (minutes)",
+        "ar": "مدة الامتحان (بالدقائق)"
     },
     "duration": {
         "en": "Duration (seconds)",
@@ -191,14 +312,6 @@
         "en": "Question",
         "ar": "السؤال"
     },
-    "options": {
-        "en": "Options (one per line)",
-        "ar": "الخيارات (خيار في كل سطر)"
-    },
-    "answers": {
-        "en": "Correct option numbers (e.g. 1,3)",
-        "ar": "أرقام الخيارات الصحيحة (مثل 1,3)"
-    },
     "back": {
         "en": "Back",
         "ar": "رجوع"
@@ -207,16 +320,36 @@
         "en": "Nothing here yet.",
         "ar": "لا يوجد شيء هنا بعد."
     },
-    "invalid-options": {
-        "en": "Enter 2 to 4 options and at least one valid correct option number.",
-        "ar": "أدخل من 2 إلى 4 خيارات ورقم خيار صحيح واحد على الأقل."
-    },
-    "invalid-video": {
-        "en": "Video lessons need a valid URL.",
-        "ar": "تحتاج دروس الفيديو إلى رابط صالح."
-    },
     "saved": {
         "en": "Saved.",
         "ar": "تم الحفظ."
+    },
+    "published": {
+        "en": "Published",
+        "ar": "منشور"
+    },
+    "preview": {
+        "en": "Student preview",
+        "ar": "معاينة الطالب"
+    },
+    "move-up": {
+        "en": "Move up",
+        "ar": "أعلى"
+    },
+    "move-down": {
+        "en": "Move down",
+        "ar": "أسفل"
+    },
+    "explanation": {
+        "en": "Answer explanation",
+        "ar": "شرح الإجابة"
+    },
+    "practice-question": {
+        "en": "Practice question",
+        "ar": "سؤال التدريب"
+    },
+    "practice-explanation": {
+        "en": "Practice explanation",
+        "ar": "شرح التدريب"
     }
 }

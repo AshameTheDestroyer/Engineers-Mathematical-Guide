@@ -1,6 +1,8 @@
+import { IsPassword } from 'src/utils/password-policy';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength, ValidateNested } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { LocalString } from 'src/utils/local-string';
 import { UserGender } from "src/utils/types";
 
@@ -15,15 +17,15 @@ export class SignUpDTO {
   @ApiProperty()
   email: string;
 
-  @IsString()
-  @MinLength(8)
+  @IsPassword()
   @ApiProperty()
   password: string;
 
+  @Transform(({ value }) => (value === '' || value == null ? undefined : value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @ApiProperty()
-  phoneNumber: string;
+  @ApiProperty({ required: false })
+  phoneNumber?: string;
 
   @ValidateNested()
   @Type(() => LocalString)
@@ -36,10 +38,11 @@ export class SignUpDTO {
   @ApiProperty({example:{"ar":"مرحبا","en":"Hello"}})
   surname: LocalString;
 
+  @Transform(({ value }) => (value === '' || value == null ? undefined : value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @ApiProperty()
-  country: string;
+  @ApiProperty({ required: false })
+  country?: string;
 
   @IsOptional()
   @ValidateNested()
@@ -67,10 +70,11 @@ export class SignUpDTO {
 
     @ApiProperty({
         enum: UserGender,
-        example: UserGender.MALE
+        example: UserGender.MALE,
+        required: false
     })
+    @IsOptional()
     @IsEnum(UserGender, { message: 'Invalid UserGender male OR female' })
-    @IsNotEmpty({ message: 'UserGender is required' })
-    type: UserGender
+    type?: UserGender
 
 }

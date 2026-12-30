@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import { Image } from "../Image/Image";
 import { Button } from "../Button/Button";
 import { Flexbox } from "../Flexbox/Flexbox";
@@ -81,6 +82,7 @@ export const Table = <T extends Record<string, any>>({
     const ACTIONS_KEY = "$actions$";
 
     const { direction, language } = useLocalization();
+    const StudyText = useStudyText();
     const headers: Record<string, string> = arabic_headers;
     const { isDarkThemed } = useThemeMode();
 
@@ -223,7 +225,7 @@ export const Table = <T extends Record<string, any>>({
 
                                   switch (typeof datum[key]) {
                                       case "boolean":
-                                          return datum[key] ? "True" : "False";
+                                          return StudyText(datum[key] ? "true" : "false");
                                       case "object":
                                           if (Array.isArray(datum[key])) {
                                               return (
@@ -249,7 +251,7 @@ export const Table = <T extends Record<string, any>>({
                                                       <Image
                                                           className="-z-1 absolute inset-0 rounded-[inherit] [&>img]:h-full [&>img]:w-full [&>img]:object-cover"
                                                           source={datum[key]}
-                                                          alternative="Data image."
+                                                          alternative={StudyText("image-data")}
                                                       />
                                                       <div className="min-h-[64px] min-w-[128px]" />
                                                   </>
@@ -260,7 +262,7 @@ export const Table = <T extends Record<string, any>>({
                                           return datum[key];
                                   }
                               })() ??
-                              "None")}
+                              StudyText("none"))}
                     </Table.Cell>
                 ))
             )}

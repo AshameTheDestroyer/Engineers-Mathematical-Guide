@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 // @ts-expect-error
 import React, { useState } from "react";
 import MatrixCalculator from "./components/MatriciesCalculator";
@@ -27,6 +28,7 @@ type CalculatorName =
 function MathToolsBar() {
     const [calcName, setCalcName] = useState<CalculatorName | "">("");
     const [isShowMathToolsBar, setIsShowMathToolsBar] = useState(true);
+    const StudyText = useStudyText();
 
     if (isShowMathToolsBar) {
         return (
@@ -181,7 +183,7 @@ function MathToolsBar() {
                     <button
                         className="ml-auto rounded bg-gray-200 p-2 text-lg font-bold hover:bg-gray-300"
                         onClick={() => setIsShowMathToolsBar(false)}
-                        aria-label="Close math tools bar"
+                        aria-label={StudyText("close-tools")}
                     >
                         x
                     </button>

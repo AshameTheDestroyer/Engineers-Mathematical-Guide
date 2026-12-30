@@ -11,6 +11,36 @@
         "en": "Are you an engineering student or professional looking to sharpen your math skills? Meet **Mathware** , the revolutionary app designed specifically to help engineers master the mathematical foundations they need to excel in their careers.",
         "ar": "هَل أنتَ طالبُ هَندسةٍ أو مُهندِسٌ مُحترفٌ وتَسعى لِتطويرِ مَهاراتِكَ في الرّياضيّات؟ تَعرَّفْ على **Mathware**، التّطبيقُ المُبتَكَرُ الّذي صُمِّمَ خِصِّيصاً لِمُساعدةِ المُهندِسينَ على إتقانِ الأُسُسِ الرّياضيّةِ الّتي يَحتاجونَها لِلتّفوُّقِ في حَياتِهم المِهنيّة."
     },
+    "study": {
+        "title": {
+            "en": "Your course",
+            "ar": "مقررك"
+        },
+        "course": {
+            "en": "Published course",
+            "ar": "المقرر المنشور"
+        },
+        "lesson": {
+            "en": "Next lesson",
+            "ar": "الدرس التالي"
+        },
+        "finished": {
+            "en": "Course finished. Last lesson",
+            "ar": "اكتمل المقرر. الدرس الأخير"
+        },
+        "continue": {
+            "en": "Continue this lesson",
+            "ar": "تابع هذا الدرس"
+        },
+        "reread": {
+            "en": "Reread the last lesson",
+            "ar": "أعد قراءة الدرس الأخير"
+        },
+        "open": {
+            "en": "Open the course",
+            "ar": "افتح المقرر"
+        }
+    },
     "buttons": {
         "login": {
             "en": "Login",

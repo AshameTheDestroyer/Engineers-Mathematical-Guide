@@ -1,3 +1,4 @@
+import { useStudyText } from "@/hooks/useStudyText";
 import React from "react";
 import { CardSummary } from "./CardSummary";
 import { useShadow } from "@/hooks/useShadow";
@@ -37,6 +38,7 @@ export const LearningTrackCard: React.FC<LearningTrackCardProps> = ({
     learningTrack,
 }) => {
     const shadow = useShadow();
+    const StudyText = useStudyText();
     const Navigate = useNavigate();
 
     const { isDarkThemed } = useThemeMode();
@@ -79,7 +81,7 @@ export const LearningTrackCard: React.FC<LearningTrackCardProps> = ({
                     source={learningTrack?.image}
                     alternative={
                         learningTrack != null
-                            ? `Image of ${learningTrack.title} Course`
+                            ? StudyText("image-track", learningTrack.title)
                             : ""
                     }
                 />
