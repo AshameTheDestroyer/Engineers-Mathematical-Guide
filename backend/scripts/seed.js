@@ -85,10 +85,6 @@ async function main() {
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@mathware.local').trim();
   const adminPassword = process.env.ADMIN_PASSWORD;
   const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim();
-  // Same rule as src/utils/password-policy.ts.
-  if (!adminPassword || adminPassword.length < 8 || adminPassword.length > 72) {
-    throw new Error('Set ADMIN_PASSWORD in backend/.env to 8-72 characters before seeding.');
-  }
 
   const host = process.env.DATABASE_HOST || '127.0.0.1';
   const port = process.env.DATABASE_PORT || 27017;
@@ -99,10 +95,7 @@ async function main() {
   const client = new MongoClient(`mongodb://${auth}${host}:${port}${authQuery}`);
   await client.connect();
   const db = client.db('Mathware');
-  await uploadImages();
 
-  const salt = await bcrypt.genSalt(10);
-  const hash = await bcrypt.hash(adminPassword, salt);
   const users = db.collection('users');
   const existing = await users.find({}, { projection: { username: 1, email: 1, role: 1 } }).toArray();
   const isConfigured = (user) => user.email === adminEmail || user.username === adminUsername;
@@ -123,12 +116,24 @@ async function main() {
         .join(', ')}). Choose another one in backend/.env.`,
     );
   }
+
+  // An existing admin keeps the password already stored. A new admin still needs one.
+  const passwordReady = Boolean(adminPassword && adminPassword.length >= 8 && adminPassword.length <= 72);
+  if (matches.length === 0 && !passwordReady) {
+    await client.close();
+    throw new Error('Set ADMIN_PASSWORD in backend/.env to 8-72 characters before seeding.');
+  }
+
+  await uploadImages();
   if (samples.length) await users.deleteMany({ _id: { $in: samples.map((user) => user._id) } });
 
-  const credentials = { username: adminUsername, email: adminEmail, password: hash, salt, role: 'admin' };
-  if (matches.length === 1) {
-    await users.updateOne({ _id: matches[0]._id }, { $set: credentials });
+  const keptExistingAdmin = matches.length === 1;
+  if (keptExistingAdmin) {
+    console.log(`users: existing admin ${adminEmail} left unchanged, ${await users.countDocuments()} account(s) in total`);
   } else {
+    const salt = await bcrypt.genSalt(10);
+    const hash = await bcrypt.hash(adminPassword, salt);
+    const credentials = { username: adminUsername, email: adminEmail, password: hash, salt, role: 'admin' };
     await users.insertOne({
     ...credentials,
     _id: kept.some((user) => user._id.equals(idFor('user', adminUsername)))
@@ -151,8 +156,8 @@ async function main() {
       specialization: null,
       awardedChapters: [],
     });
+    console.log(`users: admin ${adminEmail} is ready, ${await users.countDocuments()} account(s) in total`);
   }
-  console.log(`users: admin ${adminEmail} is ready, ${await users.countDocuments()} account(s) in total`);
 
   const catalog = read('courses.json').map((course) =>
     course.id === courseSeed.id
@@ -397,7 +402,11 @@ async function main() {
   );
 
   await client.close();
-  console.log(`Seeded. Sign in as ${adminEmail} with the ADMIN_PASSWORD from backend/.env.`);
+  console.log(
+    keptExistingAdmin
+      ? `Seeded. Existing admin ${adminEmail} keeps its current password.`
+      : `Seeded. Sign in as ${adminEmail} with the ADMIN_PASSWORD from backend/.env.`,
+  );
 }
 
 main().catch((error) => {
