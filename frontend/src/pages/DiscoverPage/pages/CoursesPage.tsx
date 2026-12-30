@@ -23,7 +23,6 @@ export const CoursesPage: FC = () => {
         isLoading,
         data: courses,
     } = useGetCourses(debouncedSearchQuery);
-    const offered = courses?.filter((course) => !course.locked);
 
     const skeletonArray = new Array(20).fill(null);
 
@@ -53,7 +52,7 @@ export const CoursesPage: FC = () => {
                             </Button>
                         }
                     />
-                ) : offered == null || offered.length == 0 ? (
+                ) : courses.length == 0 ? (
                     <SearchResultDisplay
                         className="grow"
                         iconType="empty"
@@ -72,7 +71,7 @@ export const CoursesPage: FC = () => {
                         }
                     />
                 ) : (
-                    <CoursesDisplay courses={offered} />
+                    <CoursesDisplay courses={courses} />
                 )}
             </Flexbox>
         </Flexbox>
